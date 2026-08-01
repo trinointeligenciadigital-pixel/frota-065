@@ -1,0 +1,81 @@
+/* eslint-disable */
+/**
+ * Generated `api` utility.
+ *
+ * THIS CODE IS AUTOMATICALLY GENERATED.
+ *
+ * To regenerate, run `npx convex dev`.
+ * @module
+ */
+
+import type * as acessoMotorista from "../acessoMotorista.js";
+import type * as acessos from "../acessos.js";
+import type * as arquivos from "../arquivos.js";
+import type * as checklists from "../checklists.js";
+import type * as empresas from "../empresas.js";
+import type * as lib_auditoria from "../lib/auditoria.js";
+import type * as lib_auth from "../lib/auth.js";
+import type * as lib_cpf from "../lib/cpf.js";
+import type * as lib_hodometro from "../lib/hodometro.js";
+import type * as lib_perfis from "../lib/perfis.js";
+import type * as lib_pin from "../lib/pin.js";
+import type * as lib_token from "../lib/token.js";
+import type * as motoristas from "../motoristas.js";
+import type * as movimentacoes from "../movimentacoes.js";
+import type * as perfis from "../perfis.js";
+import type * as usuarios from "../usuarios.js";
+import type * as veiculos from "../veiculos.js";
+
+import type {
+  ApiFromModules,
+  FilterApi,
+  FunctionReference,
+} from "convex/server";
+
+declare const fullApi: ApiFromModules<{
+  acessoMotorista: typeof acessoMotorista;
+  acessos: typeof acessos;
+  arquivos: typeof arquivos;
+  checklists: typeof checklists;
+  empresas: typeof empresas;
+  "lib/auditoria": typeof lib_auditoria;
+  "lib/auth": typeof lib_auth;
+  "lib/cpf": typeof lib_cpf;
+  "lib/hodometro": typeof lib_hodometro;
+  "lib/perfis": typeof lib_perfis;
+  "lib/pin": typeof lib_pin;
+  "lib/token": typeof lib_token;
+  motoristas: typeof motoristas;
+  movimentacoes: typeof movimentacoes;
+  perfis: typeof perfis;
+  usuarios: typeof usuarios;
+  veiculos: typeof veiculos;
+}>;
+
+/**
+ * A utility for referencing Convex functions in your app's public API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = api.myModule.myFunction;
+ * ```
+ */
+export declare const api: FilterApi<
+  typeof fullApi,
+  FunctionReference<any, "public">
+>;
+
+/**
+ * A utility for referencing Convex functions in your app's internal API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = internal.myModule.myFunction;
+ * ```
+ */
+export declare const internal: FilterApi<
+  typeof fullApi,
+  FunctionReference<any, "internal">
+>;
+
+export declare const components: {};

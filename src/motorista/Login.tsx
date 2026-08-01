@@ -1,0 +1,134 @@
+import { useState } from "react";
+import { useMutation } from "convex/react";
+import { api } from "../../convex/_generated/api";
+import { mensagemErro } from "../ui/labels";
+import { cpfLembrado, lembrarCpf, mascararCpf } from "./sessao";
+
+// Tela do QR. Mobile-first, alvo de toque grande: quem usa isso está em pé, no
+// sol, ao lado do veículo — não sentado.
+export function MotoristaLogin({
+  tokenVeiculo,
+  aoEntrar,
+}: {
+  tokenVeiculo: string;
+  aoEntrar: (token: string) => void;
+}) {
+  const salvo = cpfLembrado();
+  const [cpf, setCpf] = useState(() => mascararCpf(salvo));
+  const [lembrar, setLembrar] = useState(() => salvo !== "");
+  const [pin, setPin] = useState("");
+  const [mostrarPin, setMostrarPin] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const entrar = useMutation(api.acessoMotorista.entrar);
+
+  const cpfCompleto = cpf.replace(/\D/g, "").length === 11;
+  const pinCompleto = pin.length === 6;
+
+  async function enviar(evento: React.FormEvent) {
+    evento.preventDefault();
+    setErro(null);
+    setEnviando(true);
+    try {
+      // Falha de credencial volta como resultado, não como exceção: é o que
+      // permite ao servidor gravar a tentativa antes de responder.
+      const resultado = await entrar({ tokenVeiculo, cpf, pin });
+      if (!resultado.ok) {
+        setErro(resultado.mensagem);
+        setPin("");
+        return;
+      }
+      lembrarCpf(cpf.replace(/\D/g, ""), lembrar);
+      // O PIN sai da memória junto com o componente. Nunca é persistido.
+      setPin("");
+      aoEntrar(resultado.token);
+    } catch (e) {
+      setErro(mensagemErro(e));
+      setPin("");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <div className="min-h-full bg-rail px-5 py-10 text-rail-ink">
+      <div className="mx-auto w-full max-w-sm space-y-6">
+        <header className="space-y-1 text-center">
+          <div className="text-2xl font-semibold tracking-tight">
+            Frota <span className="text-primary">065</span>
+          </div>
+          <p className="text-sm text-rail-muted">
+            Identifique-se para usar este veículo.
+          </p>
+        </header>
+
+        <form
+          onSubmit={enviar}
+          className="space-y-5 rounded-2xl bg-surface p-5 text-ink shadow-lg"
+        >
+          <label className="block space-y-1.5">
+            <span className="text-xs font-medium text-muted">CPF</span>
+            <input
+              value={cpf}
+              onChange={(e) => setCpf(mascararCpf(e.target.value))}
+              inputMode="numeric"
+              autoComplete="username"
+              placeholder="000.000.000-00"
+              className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-lg tracking-wide text-ink placeholder:text-muted/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+            />
+          </label>
+
+          <label className="block space-y-1.5">
+            <span className="flex items-center justify-between text-xs font-medium text-muted">
+              PIN de 6 dígitos
+              <button
+                type="button"
+                onClick={() => setMostrarPin((v) => !v)}
+                className="font-semibold text-muted underline underline-offset-2"
+              >
+                {mostrarPin ? "ocultar" : "mostrar"}
+              </button>
+            </span>
+            <input
+              value={pin}
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              type={mostrarPin ? "text" : "password"}
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="······"
+              className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-center font-mono text-2xl tracking-[0.5em] text-ink placeholder:tracking-[0.4em] placeholder:text-muted/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+            />
+          </label>
+
+          <label className="flex items-center gap-2 text-sm text-muted">
+            <input
+              type="checkbox"
+              checked={lembrar}
+              onChange={(e) => setLembrar(e.target.checked)}
+              className="size-4 rounded border-line"
+            />
+            Lembrar meu CPF neste celular
+          </label>
+
+          {erro && (
+            <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">
+              {erro}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={enviando || !cpfCompleto || !pinCompleto}
+            className="w-full rounded-xl bg-primary px-4 py-3.5 text-base font-semibold text-on-primary transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {enviando ? "Verificando…" : "Entrar"}
+          </button>
+
+          <p className="text-center text-xs text-muted">
+            Esqueceu o PIN? Só o gestor pode redefinir.
+          </p>
+        </form>
+      </div>
+    </div>
+  );
+}

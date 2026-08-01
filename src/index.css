@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+/* ═══ Frota 065 — paleta "Ouro & Carvão" ═══════════════════════════════════
+   Tema claro. Marca em ouro (#FFC300) sobre carvão-petróleo (#101820/#0C1E29).
+   Estas custom properties viram utilitários Tailwind: bg-primary, text-ink,
+   border-line, bg-ok-soft, etc. Trocar a marca depois é mexer só aqui. */
+@theme {
+  /* Fundos e tinta */
+  --color-ground: #f4f5f4; /* fundo da página */
+  --color-surface: #ffffff; /* cartões, campos */
+  --color-ink: #101820; /* texto principal */
+  --color-muted: #586069; /* texto secundário */
+  --color-line: #e3e5e4; /* bordas */
+
+  /* Marca */
+  --color-primary: #ffc300; /* ações, destaque */
+  --color-primary-hover: #e0aa00;
+  --color-on-primary: #101820; /* texto sobre o ouro */
+  --color-accent: #0c1e29;
+
+  /* Sidebar (carvão) */
+  --color-rail: #0c1e29;
+  --color-rail-ink: #e9eef1;
+  --color-rail-muted: #8ea0aa;
+  --color-rail-line: #1e3240;
+
+  /* Chips neutros */
+  --color-chip: #edefee;
+  --color-chip-ink: #586069;
+
+  /* Semântica — nunca reusa a cor da marca */
+  --color-ok: #157a4a;
+  --color-ok-soft: #e5f3ec;
+  --color-info: #0e7490;
+  --color-info-soft: #ddeff4;
+  --color-warn: #b45309;
+  --color-warn-soft: #fbecd6;
+  --color-crit: #d32f2f;
+  --color-crit-soft: #fae3e3;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-ground);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}

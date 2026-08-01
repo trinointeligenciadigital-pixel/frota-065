@@ -1,0 +1,488 @@
+import { ConvexError, v } from "convex/values";
+import { mutation, query } from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
+import type { Doc, Id } from "./_generated/dataModel";
+import {
+  requirePermissao,
+  requireRole,
+  requireSessaoMotorista,
+} from "./lib/auth";
+import { registrarLog } from "./lib/auditoria";
+import { avancarHodometro } from "./lib/hodometro";
+
+const nivelCombustivel = v.union(
+  v.literal("reserva"),
+  v.literal("1/4"),
+  v.literal("1/2"),
+  v.literal("3/4"),
+  v.literal("cheio"),
+);
+
+const tipoUso = v.union(v.literal("interno"), v.literal("viagem"));
+
+// Regra 2 — veículo com contrato de comodato ATIVO não abre movimentação.
+// É a separação dos dois fluxos: quem está sob comodato faz check-in periódico,
+// não saída e retorno. A tabela de contratos ainda não tem CRUD (próxima fatia),
+// mas a checagem entra agora: ligar a validação depois do fluxo já rodando é
+// como se descobre que existiam movimentações abertas em carro comodatado.
+async function recusarSeComodatoAtivo(
+  ctx: QueryCtx | MutationCtx,
+  veiculoId: Id<"veiculos">,
+): Promise<void> {
+  const contratos = await ctx.db
+    .query("contratosComodato")
+    .withIndex("by_veiculo_inicio", (q) => q.eq("veiculoId", veiculoId))
+    .collect();
+  const ativo = contratos.find((c) => c.status === "ativo");
+  if (ativo) {
+    throw new ConvexError(
+      "Este veículo está em comodato. Movimentação de uso comum não se abre — o fluxo é o check-in periódico.",
+    );
+  }
+}
+
+async function movimentacaoAbertaDoVeiculo(
+  ctx: QueryCtx | MutationCtx,
+  empresaId: Id<"empresas">,
+  veiculoId: Id<"veiculos">,
+): Promise<Doc<"movimentacoes"> | null> {
+  const abertas = await ctx.db
+    .query("movimentacoes")
+    .withIndex("by_empresa_status", (q) =>
+      q.eq("empresaId", empresaId).eq("status", "aberta"),
+    )
+    .collect();
+  return abertas.find((m) => m.veiculoId === veiculoId) ?? null;
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Fluxo do motorista — veiculoId SEMPRE da sessão, nunca do cliente (regra 4)
+// ─────────────────────────────────────────────────────────────────────────
+
+export const abrir = mutation({
+  args: {
+    token: v.string(),
+    tipoUso,
+    destino: v.string(),
+    cidadeDestino: v.optional(v.string()),
+    retornoPrevistoEm: v.optional(v.number()),
+    hodometroSaida: v.number(),
+    combustivelSaida: v.optional(nivelCombustivel),
+    fotoPainelSaidaId: v.optional(v.id("_storage")),
+    observacoesSaida: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const { motorista, veiculoId } = await requireSessaoMotorista(
+      ctx,
+      args.token,
+    );
+    // Saída interna e viagem longa são permissões distintas: quem roda na
+    // cidade não abre viagem de três dias por engano.
+    await requirePermissao(
+      ctx,
+      motorista._id,
+      veiculoId,
+      args.tipoUso === "viagem" ? "podeAbrirViagem" : "podeIniciarSaida",
+    );
+
+    const veiculo = await ctx.db.get(veiculoId);
+    if (!veiculo || !veiculo.ativo) {
+      throw new ConvexError("Veículo indisponível.");
+    }
+    if (veiculo.status === "manutencao") {
+      throw new ConvexError(
+        "Veículo em manutenção. Fale com o gestor antes de sair.",
+      );
+    }
+
+    const destino = args.destino.trim();
+    if (!destino) {
+      throw new ConvexError("Informe o destino.");
+    }
+
+    await recusarSeComodatoAtivo(ctx, veiculoId);
+
+    const jaAberta = await movimentacaoAbertaDoVeiculo(
+      ctx,
+      veiculo.empresaId,
+      veiculoId,
+    );
+    if (jaAberta) {
+      const mesmoMotorista = jaAberta.motoristaId === motorista._id;
+      throw new ConvexError(
+        mesmoMotorista
+          ? "Você já tem uma saída aberta neste veículo. Finalize o retorno antes de abrir outra."
+          : "Já existe uma saída aberta neste veículo por outro motorista. Se ela foi esquecida, o admin pode encerrá-la.",
+      );
+    }
+
+    // Um motorista não dirige dois veículos ao mesmo tempo. Sem esta checagem,
+    // a sugestão de condutor da multa acha duas movimentações cobrindo o mesmo
+    // instante e devolve "ambigua" — perdendo justamente a resposta.
+    const minhas = await ctx.db
+      .query("movimentacoes")
+      .withIndex("by_motorista", (q) => q.eq("motoristaId", motorista._id))
+      .collect();
+    const outraAberta = minhas.find((m) => m.status === "aberta");
+    if (outraAberta) {
+      const outroVeiculo = await ctx.db.get(outraAberta.veiculoId);
+      throw new ConvexError(
+        `Você já está com o veículo ${outroVeiculo?.placa ?? "—"} em uso. Finalize aquele retorno primeiro.`,
+      );
+    }
+
+    await avancarHodometro(ctx, veiculo, args.hodometroSaida, "hodômetro de saída");
+
+    // Regra 6a — a hora é do servidor. iniciadaEm alimenta a identificação do
+    // condutor na multa; relógio de celular errado muda quem responde.
+    const agora = Date.now();
+    const movimentacaoId = await ctx.db.insert("movimentacoes", {
+      empresaId: veiculo.empresaId,
+      veiculoId,
+      motoristaId: motorista._id,
+      tipoUso: args.tipoUso,
+      status: "aberta",
+      destino,
+      cidadeDestino: args.cidadeDestino?.trim() || undefined,
+      iniciadaEm: agora,
+      retornoPrevistoEm: args.retornoPrevistoEm,
+      hodometroSaida: args.hodometroSaida,
+      combustivelSaida: args.combustivelSaida,
+      fotoPainelSaidaId: args.fotoPainelSaidaId,
+      observacoesSaida: args.observacoesSaida?.trim() || undefined,
+    });
+
+    await ctx.db.patch(veiculo._id, {
+      status: args.tipoUso === "viagem" ? "em_viagem" : "em_uso",
+    });
+
+    await registrarLog(ctx, {
+      empresaId: veiculo.empresaId,
+      tabela: "movimentacoes",
+      registroId: movimentacaoId,
+      acao: "criar",
+      autorTipo: "motorista",
+      autorId: motorista._id,
+      depois: {
+        placa: veiculo.placa,
+        tipoUso: args.tipoUso,
+        destino,
+        hodometroSaida: args.hodometroSaida,
+        iniciadaEm: agora,
+      },
+    });
+
+    return { movimentacaoId };
+  },
+});
+
+export const encerrar = mutation({
+  args: {
+    token: v.string(),
+    hodometroRetorno: v.number(),
+    combustivelRetorno: v.optional(nivelCombustivel),
+    fotoPainelRetornoId: v.optional(v.id("_storage")),
+    observacoesRetorno: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const { motorista, veiculoId } = await requireSessaoMotorista(
+      ctx,
+      args.token,
+    );
+    await requirePermissao(ctx, motorista._id, veiculoId, "podeFinalizarRetorno");
+
+    const veiculo = await ctx.db.get(veiculoId);
+    if (!veiculo) {
+      throw new ConvexError("Veículo não encontrado.");
+    }
+
+    const aberta = await movimentacaoAbertaDoVeiculo(
+      ctx,
+      veiculo.empresaId,
+      veiculoId,
+    );
+    if (!aberta) {
+      throw new ConvexError("Não há saída aberta neste veículo.");
+    }
+    // Quem abriu é quem fecha. Retorno lançado por terceiro apagaria o rastro
+    // de quem estava dirigindo — e é esse rastro que responde pela multa.
+    if (aberta.motoristaId !== motorista._id) {
+      throw new ConvexError(
+        "Esta saída foi aberta por outro motorista. Só o admin pode encerrá-la.",
+      );
+    }
+
+    if (args.hodometroRetorno < aberta.hodometroSaida) {
+      throw new ConvexError(
+        `O hodômetro de retorno (${args.hodometroRetorno.toLocaleString("pt-BR")} km) é menor que o da saída (${aberta.hodometroSaida.toLocaleString("pt-BR")} km).`,
+      );
+    }
+    await avancarHodometro(
+      ctx,
+      veiculo,
+      args.hodometroRetorno,
+      "hodômetro de retorno",
+    );
+
+    const agora = Date.now();
+    await ctx.db.patch(aberta._id, {
+      status: "encerrada",
+      encerradaEm: agora,
+      hodometroRetorno: args.hodometroRetorno,
+      combustivelRetorno: args.combustivelRetorno,
+      fotoPainelRetornoId: args.fotoPainelRetornoId,
+      observacoesRetorno: args.observacoesRetorno?.trim() || undefined,
+    });
+    await ctx.db.patch(veiculo._id, { status: "disponivel" });
+
+    await registrarLog(ctx, {
+      empresaId: veiculo.empresaId,
+      tabela: "movimentacoes",
+      registroId: aberta._id,
+      acao: "alterar",
+      autorTipo: "motorista",
+      autorId: motorista._id,
+      antes: { status: "aberta", encerradaEm: undefined },
+      depois: {
+        status: "encerrada",
+        encerradaEm: agora,
+        hodometroRetorno: args.hodometroRetorno,
+        kmPercorridos: args.hodometroRetorno - aberta.hodometroSaida,
+      },
+    });
+
+    return {
+      kmPercorridos: args.hodometroRetorno - aberta.hodometroSaida,
+    };
+  },
+});
+
+// A movimentação aberta do veículo da sessão — é o que decide se o painel do
+// motorista mostra "Iniciar saída" ou "Finalizar retorno".
+export const minhaAberta = query({
+  args: { token: v.string() },
+  handler: async (ctx, args) => {
+    let contexto;
+    try {
+      contexto = await requireSessaoMotorista(ctx, args.token);
+    } catch {
+      return null;
+    }
+    const { motorista, veiculoId } = contexto;
+    const veiculo = await ctx.db.get(veiculoId);
+    if (!veiculo) return null;
+
+    const aberta = await movimentacaoAbertaDoVeiculo(
+      ctx,
+      veiculo.empresaId,
+      veiculoId,
+    );
+    if (!aberta) return null;
+
+    return {
+      _id: aberta._id,
+      tipoUso: aberta.tipoUso,
+      destino: aberta.destino,
+      cidadeDestino: aberta.cidadeDestino,
+      iniciadaEm: aberta.iniciadaEm,
+      retornoPrevistoEm: aberta.retornoPrevistoEm,
+      hodometroSaida: aberta.hodometroSaida,
+      combustivelSaida: aberta.combustivelSaida,
+      observacoesSaida: aberta.observacoesSaida,
+      // Aberta por outra pessoa: o painel precisa dizer isso, não sumir com o
+      // botão sem explicação.
+      minha: aberta.motoristaId === motorista._id,
+    };
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// Painel do gestor
+// ─────────────────────────────────────────────────────────────────────────
+
+async function enriquecer(
+  ctx: QueryCtx,
+  movimentacoes: Doc<"movimentacoes">[],
+) {
+  return await Promise.all(
+    movimentacoes.map(async (m) => {
+      const [veiculo, motorista] = await Promise.all([
+        ctx.db.get(m.veiculoId),
+        ctx.db.get(m.motoristaId),
+      ]);
+      return {
+        ...m,
+        placa: veiculo?.placa ?? "—",
+        veiculoDescricao: veiculo ? `${veiculo.marca} ${veiculo.modelo}` : "—",
+        motoristaNome: motorista?.nome ?? "—",
+        kmPercorridos:
+          m.hodometroRetorno !== undefined
+            ? m.hodometroRetorno - m.hodometroSaida
+            : undefined,
+      };
+    }),
+  );
+}
+
+export const listar = query({
+  args: {
+    apenasAbertas: v.optional(v.boolean()),
+    limite: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const usuario = await requireRole(ctx, ["admin", "gestor"]);
+    if (args.apenasAbertas) {
+      const abertas = await ctx.db
+        .query("movimentacoes")
+        .withIndex("by_empresa_status", (q) =>
+          q.eq("empresaId", usuario.empresaId).eq("status", "aberta"),
+        )
+        .collect();
+      return await enriquecer(ctx, abertas);
+    }
+    const recentes = await ctx.db
+      .query("movimentacoes")
+      .withIndex("by_empresa_inicio", (q) =>
+        q.eq("empresaId", usuario.empresaId),
+      )
+      .order("desc")
+      .take(args.limite ?? 50);
+    return await enriquecer(ctx, recentes);
+  },
+});
+
+export const porVeiculo = query({
+  args: { veiculoId: v.id("veiculos"), limite: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const usuario = await requireRole(ctx, ["admin", "gestor"]);
+    const veiculo = await ctx.db.get(args.veiculoId);
+    if (!veiculo || veiculo.empresaId !== usuario.empresaId) {
+      throw new ConvexError("Veículo não encontrado.");
+    }
+    const historico = await ctx.db
+      .query("movimentacoes")
+      .withIndex("by_veiculo_inicio", (q) => q.eq("veiculoId", args.veiculoId))
+      .order("desc")
+      .take(args.limite ?? 10);
+    return await enriquecer(ctx, historico);
+  },
+});
+
+// Encerramento administrativo de movimentação esquecida (v1.1). Só admin, com
+// motivo obrigatório: é uma alteração de fato operacional feita por quem não
+// estava lá, e a única defesa contra ela virar hábito é o log com justificativa.
+export const encerrarPeloAdmin = mutation({
+  args: {
+    movimentacaoId: v.id("movimentacoes"),
+    motivo: v.string(),
+    hodometroRetorno: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const admin = await requireRole(ctx, ["admin"]);
+    const movimentacao = await ctx.db.get(args.movimentacaoId);
+    if (!movimentacao || movimentacao.empresaId !== admin.empresaId) {
+      throw new ConvexError("Movimentação não encontrada.");
+    }
+    if (movimentacao.status !== "aberta") {
+      throw new ConvexError("Esta movimentação já está encerrada.");
+    }
+    const motivo = args.motivo.trim();
+    if (motivo.length < 5) {
+      throw new ConvexError(
+        "Descreva o motivo do encerramento administrativo.",
+      );
+    }
+
+    const veiculo = await ctx.db.get(movimentacao.veiculoId);
+    if (!veiculo) {
+      throw new ConvexError("Veículo não encontrado.");
+    }
+
+    // O hodômetro é opcional aqui: o admin frequentemente não sabe o número.
+    // Encerrar sem ele é melhor que inventar um — e o campo fica vazio, o que
+    // é a informação honesta.
+    if (args.hodometroRetorno !== undefined) {
+      if (args.hodometroRetorno < movimentacao.hodometroSaida) {
+        throw new ConvexError(
+          `O hodômetro informado é menor que o da saída (${movimentacao.hodometroSaida.toLocaleString("pt-BR")} km).`,
+        );
+      }
+      await avancarHodometro(ctx, veiculo, args.hodometroRetorno);
+    }
+
+    const agora = Date.now();
+    await ctx.db.patch(movimentacao._id, {
+      status: "encerrada_pelo_admin",
+      encerradaEm: agora,
+      hodometroRetorno: args.hodometroRetorno,
+      encerradaPeloAdminPor: admin.clerkId,
+      motivoEncerramentoAdmin: motivo,
+    });
+    await ctx.db.patch(veiculo._id, { status: "disponivel" });
+
+    await registrarLog(ctx, {
+      empresaId: admin.empresaId,
+      tabela: "movimentacoes",
+      registroId: movimentacao._id,
+      acao: "encerrar_admin",
+      autorTipo: "usuario",
+      autorId: admin.clerkId,
+      antes: {
+        status: "aberta",
+        iniciadaEm: movimentacao.iniciadaEm,
+        hodometroSaida: movimentacao.hodometroSaida,
+      },
+      depois: {
+        status: "encerrada_pelo_admin",
+        encerradaEm: agora,
+        hodometroRetorno: args.hodometroRetorno,
+        motivo,
+      },
+    });
+  },
+});
+
+// Ajuste de hodômetro do veículo — só admin, motivo obrigatório (regra 6).
+// Sem esta porta, o primeiro erro de digitação trava o veículo para sempre:
+// todo lançamento seguinte seria menor que o atual e seria rejeitado.
+export const ajustarHodometro = mutation({
+  args: {
+    veiculoId: v.id("veiculos"),
+    hodometroAtual: v.number(),
+    motivo: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const admin = await requireRole(ctx, ["admin"]);
+    const veiculo = await ctx.db.get(args.veiculoId);
+    if (!veiculo || veiculo.empresaId !== admin.empresaId) {
+      throw new ConvexError("Veículo não encontrado.");
+    }
+    const motivo = args.motivo.trim();
+    if (motivo.length < 5) {
+      throw new ConvexError(
+        "Descreva o motivo do ajuste (erro de digitação, troca de painel, etc.).",
+      );
+    }
+    if (!Number.isInteger(args.hodometroAtual) || args.hodometroAtual < 0) {
+      throw new ConvexError("Informe o hodômetro em quilômetros inteiros.");
+    }
+
+    const antes = veiculo.hodometroAtual;
+    await ctx.db.patch(veiculo._id, { hodometroAtual: args.hodometroAtual });
+
+    await registrarLog(ctx, {
+      empresaId: admin.empresaId,
+      tabela: "veiculos",
+      registroId: veiculo._id,
+      acao: "alterar",
+      autorTipo: "usuario",
+      autorId: admin.clerkId,
+      antes: { hodometroAtual: antes },
+      depois: {
+        hodometroAtual: args.hodometroAtual,
+        motivo,
+        diferenca: args.hodometroAtual - antes,
+      },
+    });
+  },
+});

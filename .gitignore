@@ -1,0 +1,20 @@
+node_modules
+dist
+dist-ssr
+*.local
+.env
+.env.local
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+
+# Build incremental do TypeScript
+*.tsbuildinfo
+
+# Skills instaladas — reproduzíveis a partir de skills-lock.json
+.agents/skills/
+.claude/skills/
+
+# Artefatos gerados pelo graphify
+graphify-out/
+src/graphify-out/

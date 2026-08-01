@@ -1,0 +1,278 @@
+import { useState } from "react";
+import { useMutation, useQuery } from "convex/react";
+import { Link } from "react-router-dom";
+import { api } from "../../../convex/_generated/api";
+import type { Id } from "../../../convex/_generated/dataModel";
+import { Botao, Campo, Cartao, Selo } from "../../ui/primitives";
+import { formatarDataHora } from "../../ui/datas";
+import {
+  mensagemErro,
+  rotuloNivelCombustivel,
+  rotuloStatusMovimentacao,
+  rotuloTipoUso,
+} from "../../ui/labels";
+
+const HORAS_36 = 36 * 60 * 60 * 1000;
+
+export function Movimentacoes({ papel }: { papel: "admin" | "gestor" }) {
+  const [apenasAbertas, setApenasAbertas] = useState(true);
+  const movimentacoes = useQuery(api.movimentacoes.listar, { apenasAbertas });
+  const agora = Date.now();
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Movimentações</h1>
+        <p className="text-sm text-muted">
+          Saídas, retornos e viagens longas da frota.
+        </p>
+      </div>
+
+      <div className="flex gap-2">
+        <Botao
+          variante={apenasAbertas ? "primario" : "secundario"}
+          onClick={() => setApenasAbertas(true)}
+        >
+          Em aberto
+        </Botao>
+        <Botao
+          variante={apenasAbertas ? "secundario" : "primario"}
+          onClick={() => setApenasAbertas(false)}
+        >
+          Histórico
+        </Botao>
+      </div>
+
+      {movimentacoes === undefined ? (
+        <p className="text-sm text-muted">Carregando…</p>
+      ) : movimentacoes.length === 0 ? (
+        <Cartao className="p-8 text-center text-sm text-muted">
+          {apenasAbertas
+            ? "Nenhuma movimentação em aberto — toda a frota está na garagem."
+            : "Nenhuma movimentação registrada ainda."}
+        </Cartao>
+      ) : (
+        <div className="space-y-3">
+          {movimentacoes.map((m) => (
+            <LinhaMovimentacao
+              key={m._id}
+              movimentacao={m}
+              papel={papel}
+              agora={agora}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+type Movimentacao = {
+  _id: Id<"movimentacoes">;
+  veiculoId: Id<"veiculos">;
+  status: "aberta" | "encerrada" | "encerrada_pelo_admin";
+  tipoUso: "interno" | "viagem";
+  destino: string;
+  cidadeDestino?: string;
+  iniciadaEm: number;
+  encerradaEm?: number;
+  retornoPrevistoEm?: number;
+  hodometroSaida: number;
+  hodometroRetorno?: number;
+  combustivelSaida?: string;
+  combustivelRetorno?: string;
+  observacoesSaida?: string;
+  observacoesRetorno?: string;
+  motivoEncerramentoAdmin?: string;
+  placa: string;
+  veiculoDescricao: string;
+  motoristaNome: string;
+  kmPercorridos?: number;
+};
+
+function LinhaMovimentacao({
+  movimentacao: m,
+  papel,
+  agora,
+}: {
+  movimentacao: Movimentacao;
+  papel: "admin" | "gestor";
+  agora: number;
+}) {
+  const encerrarPeloAdmin = useMutation(api.movimentacoes.encerrarPeloAdmin);
+  const [abrindoEncerramento, setAbrindoEncerramento] = useState(false);
+  const [motivo, setMotivo] = useState("");
+  const [hodometro, setHodometro] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+
+  // Movimentação aberta há mais de 36h é o caso que o encerramento
+  // administrativo existe para resolver: o motorista esqueceu de dar retorno.
+  const esquecida = m.status === "aberta" && agora - m.iniciadaEm > HORAS_36;
+
+  return (
+    <Cartao className={`p-5 ${esquecida ? "border-warn/40" : ""}`}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to={`/veiculos/${m.veiculoId}`}
+              className="font-mono text-lg font-semibold tracking-wider hover:text-primary"
+            >
+              {m.placa}
+            </Link>
+            <Selo
+              cor={
+                m.status === "aberta"
+                  ? esquecida
+                    ? "amarelo"
+                    : "azul"
+                  : m.status === "encerrada_pelo_admin"
+                    ? "vermelho"
+                    : "verde"
+              }
+            >
+              {rotuloStatusMovimentacao[m.status]}
+            </Selo>
+            <Selo>{rotuloTipoUso[m.tipoUso]}</Selo>
+          </div>
+          <p className="mt-1 text-sm text-ink">
+            {m.destino}
+            {m.cidadeDestino ? ` · ${m.cidadeDestino}` : ""}
+          </p>
+          <p className="text-xs text-muted">
+            {m.motoristaNome} · {m.veiculoDescricao}
+          </p>
+        </div>
+
+        {papel === "admin" && m.status === "aberta" && (
+          <Botao
+            variante={esquecida ? "perigo" : "secundario"}
+            onClick={() => setAbrindoEncerramento((v) => !v)}
+          >
+            {abrindoEncerramento ? "Cancelar" : "Encerrar"}
+          </Botao>
+        )}
+      </div>
+
+      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
+        <div>
+          <dt className="text-xs text-muted">Saída</dt>
+          <dd>{formatarDataHora(m.iniciadaEm)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">Retorno</dt>
+          <dd>{m.encerradaEm ? formatarDataHora(m.encerradaEm) : "—"}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">Hodômetro</dt>
+          <dd>
+            {m.hodometroSaida.toLocaleString("pt-BR")}
+            {m.hodometroRetorno !== undefined
+              ? ` → ${m.hodometroRetorno.toLocaleString("pt-BR")}`
+              : " → —"}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">Percorrido</dt>
+          <dd>
+            {m.kmPercorridos !== undefined
+              ? `${m.kmPercorridos.toLocaleString("pt-BR")} km`
+              : "—"}
+          </dd>
+        </div>
+      </dl>
+
+      {(m.combustivelSaida || m.combustivelRetorno) && (
+        <p className="mt-2 text-xs text-muted">
+          Combustível:{" "}
+          {m.combustivelSaida
+            ? rotuloNivelCombustivel[m.combustivelSaida]
+            : "—"}{" "}
+          →{" "}
+          {m.combustivelRetorno
+            ? rotuloNivelCombustivel[m.combustivelRetorno]
+            : "—"}
+        </p>
+      )}
+
+      {(m.observacoesSaida || m.observacoesRetorno) && (
+        <div className="mt-3 space-y-1.5">
+          {m.observacoesSaida && (
+            <p className="rounded-lg bg-chip p-2.5 text-xs text-ink">
+              <span className="font-medium">Saída:</span> {m.observacoesSaida}
+            </p>
+          )}
+          {m.observacoesRetorno && (
+            <p className="rounded-lg bg-chip p-2.5 text-xs text-ink">
+              <span className="font-medium">Retorno:</span>{" "}
+              {m.observacoesRetorno}
+            </p>
+          )}
+        </div>
+      )}
+
+      {m.motivoEncerramentoAdmin && (
+        <p className="mt-3 rounded-lg bg-crit-soft p-2.5 text-xs text-crit">
+          <span className="font-medium">Encerrada pelo admin:</span>{" "}
+          {m.motivoEncerramentoAdmin}
+        </p>
+      )}
+
+      {esquecida && !abrindoEncerramento && (
+        <p className="mt-3 text-xs text-warn">
+          Aberta há mais de 36 horas — pode ser retorno esquecido.
+        </p>
+      )}
+
+      {abrindoEncerramento && (
+        <div className="mt-4 space-y-3 border-t border-line pt-4">
+          <p className="text-xs text-muted">
+            O encerramento administrativo fica registrado com o seu nome e o
+            motivo em logsAuditoria. O hodômetro é opcional: encerrar sem ele é
+            melhor que inventar um número.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Campo
+              label="Motivo"
+              value={motivo}
+              onChange={(e) => setMotivo(e.target.value)}
+              placeholder="Motorista esqueceu de dar retorno"
+            />
+            <Campo
+              label="Hodômetro de retorno (opcional)"
+              value={hodometro}
+              onChange={(e) => setHodometro(e.target.value.replace(/\D/g, ""))}
+              inputMode="numeric"
+            />
+          </div>
+          {erro && <p className="text-sm text-crit">{erro}</p>}
+          <Botao
+            variante="perigo"
+            disabled={ocupado || motivo.trim().length < 5}
+            onClick={async () => {
+              setErro(null);
+              setOcupado(true);
+              try {
+                await encerrarPeloAdmin({
+                  movimentacaoId: m._id,
+                  motivo,
+                  hodometroRetorno: hodometro ? Number(hodometro) : undefined,
+                });
+                setAbrindoEncerramento(false);
+                setMotivo("");
+                setHodometro("");
+              } catch (err) {
+                setErro(mensagemErro(err));
+              } finally {
+                setOcupado(false);
+              }
+            }}
+          >
+            Encerrar administrativamente
+          </Botao>
+        </div>
+      )}
+    </Cartao>
+  );
+}
