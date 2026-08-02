@@ -1,9 +1,13 @@
 import { useState } from "react";
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { Link } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import { Cartao } from "../../ui/primitives";
-import { rotuloCategoriaDespesa, rotuloStatusVeiculo } from "../../ui/labels";
+import {
+  rotuloCategoriaDespesa,
+  rotuloStatusVeiculo,
+  rotuloTipoAlerta,
+} from "../../ui/labels";
 import { formatarData } from "../../ui/datas";
 import { formatarMoeda } from "../../ui/moeda";
 
@@ -66,6 +70,8 @@ export function Dashboard() {
           valor={usuarios?.filter((u) => u.ativo).length}
         />
       </div>
+
+      <Alertas />
 
       {prazoCritico.length > 0 && (
         <Link
@@ -204,6 +210,70 @@ export function Dashboard() {
         )}
       </Cartao>
     </div>
+  );
+}
+
+// A lista da manhã. Antes disto, "o que vai me morder esta semana?" exigia
+// abrir multas, documentos e o cartão do comodato — e ninguém abre as três.
+//
+// Alerta resolvido some da lista. Fila que nunca esvazia é fila que se aprende
+// a ignorar, e aí o alerta que importa passa junto.
+function Alertas() {
+  const alertas = useQuery(api.alertas.listar, {});
+  const resolver = useMutation(api.alertas.resolver);
+
+  if (alertas === undefined) {
+    return <div className="h-24 animate-pulse rounded-xl bg-chip" />;
+  }
+  if (alertas.length === 0) return null;
+
+  return (
+    <Cartao className="p-5">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="text-sm font-medium text-ink">Precisa de atenção</h2>
+        <span className="text-xs text-muted">
+          {alertas.length} {alertas.length === 1 ? "item" : "itens"}
+        </span>
+      </div>
+
+      <ul className="mt-3 space-y-2">
+        {alertas.slice(0, 8).map((a) => (
+          <li
+            key={a._id}
+            className={`flex flex-wrap items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-sm ${
+              a.severidade === "critico"
+                ? "bg-crit-soft text-crit"
+                : a.severidade === "atencao"
+                  ? "bg-warn-soft text-warn"
+                  : "bg-info-soft text-info"
+            }`}
+          >
+            <span className="min-w-0">
+              {/* A palavra do tipo vem junto da cor, sempre. */}
+              <span className="font-semibold">
+                {rotuloTipoAlerta[a.tipo] ?? a.tipo}
+              </span>
+              <span className="ml-2">{a.mensagem}</span>
+              {a.motoristaNome && (
+                <span className="ml-1 opacity-80">({a.motoristaNome})</span>
+              )}
+            </span>
+            <button
+              onClick={() => void resolver({ alertaId: a._id })}
+              className="shrink-0 rounded-lg px-2 py-1 text-xs font-medium underline underline-offset-2 hover:opacity-80"
+            >
+              resolvido
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {alertas.length > 8 && (
+        <p className="mt-2 text-xs text-muted">
+          e mais {alertas.length - 8}.
+        </p>
+      )}
+    </Cartao>
   );
 }
 

@@ -21,12 +21,14 @@ import { Perfis } from "./paginas/Perfis";
 import { Usuarios } from "./paginas/Usuarios";
 import { Empresa } from "./paginas/Empresa";
 import { Auditoria } from "./paginas/Auditoria";
+import { Documentos } from "./paginas/Documentos";
 
 const navItens = [
   { para: "/", rotulo: "Painel", fim: true },
   { para: "/movimentacoes", rotulo: "Movimentações", fim: false },
   { para: "/comodatos", rotulo: "Comodatos", fim: false },
   { para: "/multas", rotulo: "Multas", fim: false },
+  { para: "/documentos", rotulo: "Documentos", fim: false },
   { para: "/veiculos", rotulo: "Veículos", fim: false },
   { para: "/motoristas", rotulo: "Motoristas", fim: false },
   { para: "/perfis", rotulo: "Perfis", fim: false },
@@ -127,6 +129,7 @@ export function Shell({
             <Route path="/motoristas/:id/editar" element={<MotoristaForm />} />
             <Route path="/perfis" element={<Perfis />} />
             <Route path="/usuarios" element={<Usuarios papel={usuario.papel} meuId={usuario._id} />} />
+            <Route path="/documentos" element={<Documentos />} />
             <Route path="/auditoria" element={<Auditoria />} />
             <Route path="/empresa" element={<Empresa papel={usuario.papel} />} />
             </Routes>

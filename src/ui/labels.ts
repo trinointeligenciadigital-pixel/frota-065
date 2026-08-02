@@ -169,6 +169,39 @@ export const rotuloCategoriaDespesa: Record<string, string> = {
   outro: "Outro",
 };
 
+// ─── Documentos ──────────────────────────────────────────────────────────
+
+export const tiposDocumento = [
+  { valor: "crlv", rotulo: "CRLV" },
+  { valor: "licenciamento", rotulo: "Licenciamento" },
+  { valor: "ipva", rotulo: "IPVA" },
+  { valor: "seguro", rotulo: "Seguro" },
+  { valor: "cnh", rotulo: "CNH" },
+  { valor: "outro", rotulo: "Outro" },
+] as const;
+
+export const rotuloTipoDocumento: Record<string, string> = {
+  crlv: "CRLV",
+  licenciamento: "Licenciamento",
+  ipva: "IPVA",
+  seguro: "Seguro",
+  cnh: "CNH",
+  outro: "Outro",
+};
+
+export const rotuloTipoAlerta: Record<string, string> = {
+  documento_vencendo: "Documento vencendo",
+  documento_vencido: "Documento vencido",
+  cnh_vencendo: "CNH vencendo",
+  preventiva_vencendo: "Revisão próxima",
+  preventiva_vencida: "Revisão atrasada",
+  multa_prazo_nic: "Prazo de indicação",
+  multa_prazo_expirado: "Prazo de indicação vencido",
+  checkin_atrasado: "Check-in atrasado",
+  movimentacao_aberta_demais: "Saída aberta demais",
+  comprovacao_pendente: "Comprovação pendente",
+};
+
 // ─── Multas e indicação de condutor ──────────────────────────────────────
 
 export const gravidadesMulta = [

@@ -10,6 +10,7 @@
 
 import type * as acessoMotorista from "../acessoMotorista.js";
 import type * as acessos from "../acessos.js";
+import type * as alertas from "../alertas.js";
 import type * as arquivos from "../arquivos.js";
 import type * as auditoria from "../auditoria.js";
 import type * as checkIns from "../checkIns.js";
@@ -17,6 +18,7 @@ import type * as checklists from "../checklists.js";
 import type * as comodatos from "../comodatos.js";
 import type * as crons from "../crons.js";
 import type * as despesas from "../despesas.js";
+import type * as documentos from "../documentos.js";
 import type * as empresas from "../empresas.js";
 import type * as lib_auditoria from "../lib/auditoria.js";
 import type * as lib_auth from "../lib/auth.js";
@@ -31,6 +33,7 @@ import type * as motoristas from "../motoristas.js";
 import type * as movimentacoes from "../movimentacoes.js";
 import type * as multas from "../multas.js";
 import type * as perfis from "../perfis.js";
+import type * as seed from "../seed.js";
 import type * as usuarios from "../usuarios.js";
 import type * as veiculos from "../veiculos.js";
 
@@ -43,6 +46,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   acessoMotorista: typeof acessoMotorista;
   acessos: typeof acessos;
+  alertas: typeof alertas;
   arquivos: typeof arquivos;
   auditoria: typeof auditoria;
   checkIns: typeof checkIns;
@@ -50,6 +54,7 @@ declare const fullApi: ApiFromModules<{
   comodatos: typeof comodatos;
   crons: typeof crons;
   despesas: typeof despesas;
+  documentos: typeof documentos;
   empresas: typeof empresas;
   "lib/auditoria": typeof lib_auditoria;
   "lib/auth": typeof lib_auth;
@@ -64,6 +69,7 @@ declare const fullApi: ApiFromModules<{
   movimentacoes: typeof movimentacoes;
   multas: typeof multas;
   perfis: typeof perfis;
+  seed: typeof seed;
   usuarios: typeof usuarios;
   veiculos: typeof veiculos;
 }>;
