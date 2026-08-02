@@ -1,0 +1,208 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-08-02T00:00:00.000Z",
+  "title": "Design System: Frota 065",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Ouro de sinalização",
+        "canonical": "#ffc300",
+        "tonalRamp": ["#2e2300", "#4d3b00", "#7a5e00", "#a88100", "#d6a400", "#ffc300", "#ffd85c", "#fff0c2"]
+      },
+      "rail": {
+        "role": "secondary",
+        "displayName": "Carvão-petróleo",
+        "canonical": "#0c1e29",
+        "tonalRamp": ["#050c11", "#0c1e29", "#153243", "#1e4759", "#2d6478", "#4f8a9e", "#8ab5c4", "#d3e3e9"]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Papel frio",
+        "canonical": "#f4f5f4",
+        "tonalRamp": ["#101820", "#2a3138", "#454c52", "#586069", "#8d9399", "#c3c7c9", "#e3e5e4", "#f4f5f4"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Carvão",
+        "canonical": "#101820",
+        "tonalRamp": ["#080c10", "#101820", "#232c35", "#3a444d", "#586069", "#8d9399", "#c3c7c9", "#f4f5f4"]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Grafite",
+        "canonical": "#586069",
+        "tonalRamp": ["#171b1f", "#2a3138", "#3f474e", "#586069", "#767d84", "#9ba1a6", "#c8ccd0", "#eceeef"]
+      },
+      "ok": {
+        "role": "semantic",
+        "displayName": "Verde conferido",
+        "canonical": "#157a4a",
+        "tonalRamp": ["#04170e", "#092e1d", "#0e4a2d", "#157a4a", "#2aa26a", "#5cc294", "#a3dcc2", "#e5f3ec"]
+      },
+      "info": {
+        "role": "semantic",
+        "displayName": "Azul aviso",
+        "canonical": "#0e7490",
+        "tonalRamp": ["#03161b", "#062c36", "#0a4857", "#0e7490", "#199cbf", "#4dbdd9", "#9bdbeb", "#ddeff4"]
+      },
+      "warn": {
+        "role": "semantic",
+        "displayName": "Âmbar atraso",
+        "canonical": "#92400e",
+        "tonalRamp": ["#1f0d03", "#3c1a06", "#65290a", "#92400e", "#c25c1a", "#e08a45", "#eeb98a", "#fbecd6"]
+      },
+      "crit": {
+        "role": "semantic",
+        "displayName": "Vermelho recusa",
+        "canonical": "#c62828",
+        "tonalRamp": ["#250707", "#450d0d", "#701717", "#c62828", "#e05252", "#ec8383", "#f5b8b8", "#fae3e3"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Título de página no painel e placa no cabeçalho do celular. Teto do sistema: nada maior que 1.5rem." },
+      "body": { "displayName": "Corpo (painel)", "purpose": "Texto do painel do gestor. Prosa longa limitada a 65–75ch." },
+      "body-touch": { "displayName": "Corpo (toque)", "purpose": "Corpo do fluxo do motorista. Um degrau acima porque a tela é lida no sol, em movimento." },
+      "label": { "displayName": "Rótulo", "purpose": "Rótulo de campo e metadado. Caixa normal, nunca maiúsculas com tracking largo." },
+      "data": { "displayName": "Dado conferível", "purpose": "Hodômetro, quilometragem e dinheiro. Monoespaçada porque tem fonte de verdade fora da tela." },
+      "plate": { "displayName": "Placa", "purpose": "O identificador que a pessoa confere contra o para-brisa." }
+    },
+    "shadows": [
+      { "name": "rente", "value": "none", "purpose": "Padrão de tudo que faz parte da página: cartões, campos, listas, tabelas." },
+      { "name": "apoiado", "value": "0 1px 2px rgba(16, 24, 32, 0.06)", "purpose": "Barras fixas que passam por cima do conteúdo ao rolar." },
+      { "name": "sobreposto", "value": "0 8px 24px -8px rgba(16, 24, 32, 0.18)", "purpose": "Menu, popover, seletor, dica." },
+      { "name": "flutuante", "value": "0 24px 48px -12px rgba(16, 24, 32, 0.28)", "purpose": "Diálogo, folha inferior no celular, confirmação destrutiva." }
+    ],
+    "motion": [
+      { "name": "duracao-estado", "value": "150ms", "purpose": "Hover, foco, seleção — feedback imediato." },
+      { "name": "duracao-transicao", "value": "220ms", "purpose": "Entrada e saída de painel, expansão de bloco, troca de tela." },
+      { "name": "ease-saida", "value": "cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Saída exponencial padrão. Sem bounce, sem elástico." },
+      { "name": "reduced-motion", "value": "@media (prefers-reduced-motion: reduce) { transition-duration: 1ms }", "purpose": "Alternativa obrigatória: crossfade ou instantâneo." }
+    ],
+    "zIndex": [
+      { "name": "dropdown", "value": "10" },
+      { "name": "sticky", "value": "20" },
+      { "name": "modal-backdrop", "value": "30" },
+      { "name": "modal", "value": "40" },
+      { "name": "toast", "value": "50" },
+      { "name": "tooltip", "value": "60" }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botão primário (painel)",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "A ação que conclui a tarefa no painel do gestor. Um por tela.",
+      "html": "<button class=\"ds-btn-primary\">Lançar despesa</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: #ffc300; color: #101820; font: 600 0.875rem/1.4 ui-sans-serif, system-ui, sans-serif; padding: 8px 14px; border: none; border-radius: 8px; cursor: pointer; transition: background 150ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-btn-primary:hover { background: #e0aa00; } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(255, 195, 0, 0.5); } .ds-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }"
+    },
+    {
+      "name": "Botão primário (toque)",
+      "kind": "button",
+      "refersTo": "button-touch-primary",
+      "description": "A mesma ação no celular do motorista: altura de dedo, corpo em 1rem, largura total.",
+      "html": "<button class=\"ds-btn-touch\">Registrar check-in</button>",
+      "css": ".ds-btn-touch { display: block; width: 100%; min-height: 52px; background: #ffc300; color: #101820; font: 600 1rem/1.5 ui-sans-serif, system-ui, sans-serif; padding: 14px 16px; border: none; border-radius: 12px; cursor: pointer; transition: background 150ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-btn-touch:hover { background: #e0aa00; } .ds-btn-touch:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(255, 195, 0, 0.5); } .ds-btn-touch:disabled { opacity: 0.5; cursor: not-allowed; }"
+    },
+    {
+      "name": "Botão secundário",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Voltar, cancelar, ver. Folha branca com traço de 1px.",
+      "html": "<button class=\"ds-btn-secondary\">Cancelar</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: #ffffff; color: #101820; font: 600 0.875rem/1.4 ui-sans-serif, system-ui, sans-serif; padding: 8px 14px; border: 1px solid #e3e5e4; border-radius: 8px; cursor: pointer; transition: background 150ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-btn-secondary:hover { background: #f4f5f4; } .ds-btn-secondary:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(255, 195, 0, 0.5); }"
+    },
+    {
+      "name": "Campo de texto (painel)",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Rótulo acima em grafite, foco em ouro. O único lugar onde o ouro aparece sem ser ação.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Destino</span><input class=\"ds-input\" placeholder=\"Rondonópolis\" /></label>",
+      "css": ".ds-field { display: block; } .ds-field-label { display: block; margin-bottom: 6px; color: #586069; font: 500 0.75rem/1.4 ui-sans-serif, system-ui, sans-serif; } .ds-input { width: 100%; background: #ffffff; color: #101820; font: 400 0.875rem/1.5 ui-sans-serif, system-ui, sans-serif; padding: 8px 12px; border: 1px solid #e3e5e4; border-radius: 8px; transition: border-color 150ms, box-shadow 150ms; } .ds-input::placeholder { color: #586069; opacity: 1; } .ds-input:focus { outline: none; border-color: #ffc300; box-shadow: 0 0 0 2px rgba(255, 195, 0, 0.25); }"
+    },
+    {
+      "name": "Campo numérico (toque)",
+      "kind": "input",
+      "refersTo": "input-touch",
+      "description": "Hodômetro e dinheiro no celular: monoespaçada, teclado de dígitos, alvo de 48px.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Hodômetro (km)</span><input class=\"ds-input-num\" inputmode=\"numeric\" value=\"148320\" /></label>",
+      "css": ".ds-input-num { width: 100%; min-height: 48px; background: #ffffff; color: #101820; font: 500 1.5rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; text-align: center; padding: 12px 16px; border: 1px solid #e3e5e4; border-radius: 12px; transition: border-color 150ms, box-shadow 150ms; } .ds-input-num:focus { outline: none; border-color: #ffc300; box-shadow: 0 0 0 2px rgba(255, 195, 0, 0.25); }"
+    },
+    {
+      "name": "Cartão",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Folha sobre papel. Rente por padrão: borda inteira de 1px, nunca sombra em repouso, nunca faixa lateral.",
+      "html": "<div class=\"ds-card\"><h3 class=\"ds-card-title\">Despesas desta viagem</h3><p class=\"ds-card-body\">Pedágio, alimentação e estacionamento lançados pelo motorista.</p></div>",
+      "css": ".ds-card { background: #ffffff; border: 1px solid #e3e5e4; border-radius: 12px; padding: 20px; box-shadow: none; } .ds-card-title { margin: 0 0 6px; color: #101820; font: 600 0.875rem/1.4 ui-sans-serif, system-ui, sans-serif; } .ds-card-body { margin: 0; color: #586069; font: 400 0.875rem/1.5 ui-sans-serif, system-ui, sans-serif; }"
+    },
+    {
+      "name": "Selo de estado",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Pílula que carrega a palavra do estado. Cor nunca comunica sozinha.",
+      "html": "<span class=\"ds-chip ds-chip-warn\">atrasado</span> <span class=\"ds-chip\">encerrado</span>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; background: #edefee; color: #586069; font: 500 0.75rem/1.4 ui-sans-serif, system-ui, sans-serif; padding: 2px 8px; border-radius: 9999px; } .ds-chip-warn { background: #fbecd6; color: #92400e; }"
+    },
+    {
+      "name": "Item do trilho lateral",
+      "kind": "nav",
+      "refersTo": "nav-rail",
+      "description": "Navegação do painel sobre o carvão. Ativo por tom de fundo e tinta, nunca por ouro.",
+      "html": "<nav class=\"ds-rail\"><a class=\"ds-rail-item ds-rail-item-active\" href=\"#\">Movimentações</a><a class=\"ds-rail-item\" href=\"#\">Comodatos</a><a class=\"ds-rail-item\" href=\"#\">Veículos</a></nav>",
+      "css": ".ds-rail { display: flex; flex-direction: column; gap: 2px; background: #0c1e29; padding: 12px; border-radius: 12px; } .ds-rail-item { display: block; color: #8ea0aa; font: 500 0.875rem/1.4 ui-sans-serif, system-ui, sans-serif; padding: 8px 12px; border-radius: 8px; text-decoration: none; transition: color 150ms, background 150ms; } .ds-rail-item:hover { color: #e9eef1; background: #1e3240; } .ds-rail-item-active { color: #e9eef1; background: #1e3240; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "O livro de bordo",
+    "overview": "Um livro de bordo não é bonito — é confiável. Entrada em ordem cronológica, cada linha com hora e autor, nada apagado, e o que está escrito vale numa discussão meses depois. Esse é o sistema visual do Frota 065: a hierarquia vem da ordem e do peso do texto, não de decoração; o registro é o objeto de valor, e a interface existe para que ele nasça completo e continue legível.\n\nO sistema serve dois territórios com o mesmo vocabulário. Na rua, no celular, sob sol e com pressa: alvos grandes, poucos campos por tela, uma ação principal visível. No escritório, no navegador: densidade, tabelas, visão da frota inteira. Não são dois designs — são duas escalas do mesmo, e a variante de toque é deliberada e nomeada, nunca improvisada na tela.",
+    "keyCharacteristics": [
+      "Ouro raro sobre carvão e papel: cor de marca só onde há decisão a tomar.",
+      "Duas escalas do mesmo vocabulário — compacta para o painel, de toque para a rua.",
+      "Tipografia de sistema, uma família só; monoespaçada reservada para o que se confere.",
+      "Estado sempre em palavras, nunca só em cor.",
+      "Profundidade por camada semântica, não por sombra decorativa."
+    ],
+    "rules": [
+      { "name": "A Regra do Ouro Raro", "body": "O ouro cobre no máximo ~10% de qualquer tela e nunca é fundo de seção, faixa decorativa ou realce de texto. Ele significa \"esta é a ação\".", "section": "colors" },
+      { "name": "A Regra do Semáforo Mudo", "body": "Cor semântica nunca comunica sozinha. Todo estado carrega texto ou ícone junto — por daltonismo, e porque sob sol o âmbar e o verde viram o mesmo cinza claro.", "section": "colors" },
+      { "name": "A Regra do Piso de Contraste", "body": "Corpo de texto e placeholder ficam em 4,5:1 no mínimo, medidos contra o fundo real onde aparecem — inclusive texto semântico sobre seu próprio fundo suave.", "section": "colors" },
+      { "name": "A Regra do Número Conferível", "body": "Tudo que alguém vai comparar com o mundo físico — placa, hodômetro, valor, número de contrato — sai em monoespaçada.", "section": "typography" },
+      { "name": "A Regra do Rótulo Silencioso", "body": "Rótulos são grafite, 0.75rem, peso 500, caixa normal. Nada de maiúsculas com tracking largo acima de cada seção.", "section": "typography" },
+      { "name": "A Regra do Teto", "body": "1.5rem é o maior tipo do sistema, em qualquer viewport. Escala fixa em rem, nunca clamp().", "section": "typography" },
+      { "name": "A Regra do Rente por Padrão", "body": "Cartão parado não tem sombra. Se ganhou sombra, está mentindo sobre estar flutuando — a resposta certa é borda, tom de superfície ou espaço.", "section": "elevation" },
+      { "name": "A Regra da Camada Única", "body": "Borda de 1px ou sombra, nunca os dois no mesmo elemento como decoração. O par borda-fina-mais-sombra-difusa é o cartão-fantasma.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do usar o ouro #ffc300 apenas em ação principal, item selecionado e anel de foco — teto de ~10% da tela.",
+      "Do escrever a palavra do estado junto da cor, sempre (\"atrasado\", \"em aberto\", \"vencido\").",
+      "Do usar monoespaçada em placa, hodômetro, valor e número de contrato.",
+      "Do escolher uma escala por território: compacta no painel, de toque (≥48px) no fluxo do motorista.",
+      "Do manter o piso de 4,5:1 em corpo e placeholder, medido contra o fundo real.",
+      "Do declarar os quatro estados de tela (carregando, vazio, erro, rede) antes de considerar uma superfície pronta.",
+      "Do manter sombra só para o que flutua sobre o conteúdo, sempre tingida de carvão.",
+      "Do alinhar o theme-color do index.html ao carvão #0c1e29 — hoje está #0f172a.",
+      "Do dar transição de 150–250ms com saída suave em mudança de estado, e alternativa em prefers-reduced-motion."
+    ],
+    "donts": [
+      "Don't parecer SaaS genérico dos anos 2020: gradiente, hero de métrica gigante, grade de cards idênticos, ilustração de pessoinha.",
+      "Don't parecer sistema de gestão antigo: cinza sobre cinza, mil campos na mesma tela, tudo com o mesmo peso.",
+      "Don't parecer app consumer fofo: ilustração, confete, mascote, emoji, comemoração a cada ação.",
+      "Don't parecer planilha com botão: tabela crua sem hierarquia, sem estado, sem vazio que ensina.",
+      "Don't usar border-left ou border-right acima de 1px como faixa colorida.",
+      "Don't usar gradiente em texto, vidro fosco decorativo ou sombra colorida.",
+      "Don't passar de 16px de raio em cartão, seção ou campo.",
+      "Don't combinar borda de 1px com sombra difusa de 16px ou mais no mesmo elemento.",
+      "Don't escrever rótulo em maiúsculas com espaçamento largo acima de cada seção.",
+      "Don't clarear o grafite #586069 \"para elegância\".",
+      "Don't usar spinner no meio do conteúdo onde cabe um esqueleto.",
+      "Don't animar entrada de seção por reflexo; movimento comunica mudança de estado, não coreografia.",
+      "Don't misturar as duas escalas de componente na mesma tela."
+    ]
+  }
+}
