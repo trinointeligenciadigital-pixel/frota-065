@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { Botao, Campo, Cartao } from "../../ui/primitives";
 import { mensagemErro } from "../../ui/labels";
+import { apenasDigitos, mascararCnpj } from "../../ui/mascaras";
 
 export function Empresa({ papel }: { papel: "admin" | "gestor" }) {
   const empresa = useQuery(api.empresas.atual);
@@ -18,7 +19,7 @@ export function Empresa({ papel }: { papel: "admin" | "gestor" }) {
   useEffect(() => {
     if (empresa) {
       setNome(empresa.nome);
-      setCnpj(empresa.cnpj ?? "");
+      setCnpj(mascararCnpj(empresa.cnpj ?? ""));
     }
   }, [empresa]);
 
@@ -28,7 +29,7 @@ export function Empresa({ papel }: { papel: "admin" | "gestor" }) {
     setSalvo(false);
     setEnviando(true);
     try {
-      await atualizar({ nome, cnpj: cnpj || undefined });
+      await atualizar({ nome, cnpj: apenasDigitos(cnpj) || undefined });
       setSalvo(true);
     } catch (err) {
       setErro(mensagemErro(err));
@@ -61,9 +62,11 @@ export function Empresa({ papel }: { papel: "admin" | "gestor" }) {
             />
             <Campo
               label="CNPJ (opcional)"
+              placeholder="00.000.000/0000-00"
+              inputMode="numeric"
               value={cnpj}
               onChange={(e) => {
-                setCnpj(e.target.value);
+                setCnpj(mascararCnpj(e.target.value));
                 setSalvo(false);
               }}
               disabled={!podeEditar}

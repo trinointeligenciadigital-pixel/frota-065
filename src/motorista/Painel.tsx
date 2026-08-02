@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { formatarData, formatarDataHora } from "../ui/datas";
 import {
   permissoesEmOrdem,
+  rotuloCategoriaDespesa,
   rotuloCombustivel,
   rotuloNivelCombustivel,
   rotuloPermissao,
@@ -14,6 +15,10 @@ import {
 import { MotoristaSaida } from "./Saida";
 import { MotoristaRetorno } from "./Retorno";
 import { MotoristaChecklist } from "./Checklist";
+import { MotoristaCheckIn } from "./CheckIn";
+import { MotoristaDespesa } from "./Despesa";
+import { MotoristaMultas } from "./Multas";
+import { formatarMoeda } from "../ui/moeda";
 
 type Sessao = {
   expiraEm: number;
@@ -44,9 +49,42 @@ const JA_IMPLEMENTADAS = new Set([
   "podeAbrirViagem",
   "podeFinalizarRetorno",
   "podePreencherChecklist",
+  "podeFazerCheckIn",
+  "podeLancarDespesa",
+  "podeVerMultas",
 ]);
 
-type Tela = "painel" | "saida" | "retorno" | "checklist";
+type Tela = "painel" | "saida" | "retorno" | "checklist" | "checkin" | "despesa";
+
+// O relógio mora aqui, e não no painel, para que o tique de cada minuto
+// re-renderize três linhas de aviso em vez da tela inteira — com a lista de
+// despesas, os cartões e todos os controles junto.
+//
+// Aviso, não bloqueio: a sessão de 12h vencia calada e derrubava a mutation
+// depois do formulário preenchido. Ele decide se termina agora ou reentra.
+function AvisoSessao({ expiraEm }: { expiraEm: number }) {
+  const [agora, setAgora] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = setInterval(() => setAgora(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+
+  const minutos = Math.floor((expiraEm - agora) / 60_000);
+  if (minutos > 60 || minutos <= 0) return null;
+
+  return (
+    <p
+      role="status"
+      className="rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn"
+    >
+      <strong className="font-semibold">
+        Sua sessão vence em {minutos} minuto{minutos === 1 ? "" : "s"}.
+      </strong>{" "}
+      Termine o que está registrando; depois é só ler o QR e entrar de novo.
+    </p>
+  );
+}
 
 export function MotoristaPainel({
   sessao,
@@ -59,8 +97,21 @@ export function MotoristaPainel({
 }) {
   const sair = useMutation(api.acessoMotorista.sair);
   const aberta = useQuery(api.movimentacoes.minhaAberta, { token: tokenSessao });
+  const comodato = useQuery(api.comodatos.meuAtivo, { token: tokenSessao });
+  const despesas = useQuery(api.despesas.daMinhaViagem, { token: tokenSessao });
+  // Início do mês corrente, calculado no cliente: a query não lê relógio.
+  const [inicioDoMes] = useState(() => {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+  });
+  const minhasMultas = useQuery(api.multas.minhas, { token: tokenSessao });
+  const meuResumo = useQuery(api.movimentacoes.meuResumo, {
+    token: tokenSessao,
+    desdeEm: inicioDoMes,
+  });
   const [tela, setTela] = useState<Tela>("painel");
   const [aviso, setAviso] = useState<string | null>(null);
+  const [confirmandoSaida, setConfirmandoSaida] = useState(false);
 
   const { motorista, veiculo, permissoes } = sessao;
 
@@ -88,6 +139,8 @@ export function MotoristaPainel({
     saida: "Registrar saída",
     retorno: "Registrar retorno",
     checklist: "Checklist do veículo",
+    checkin: "Check-in do comodato",
+    despesa: "Lançar despesa",
   }[tela];
 
   return (
@@ -103,17 +156,20 @@ export function MotoristaPainel({
               {veiculo.cor ? ` · ${veiculo.cor}` : ""}
             </div>
           </div>
+          {/* 44px de altura: o canto superior direito é onde o polegar tromba
+              ao reposicionar o aparelho, e sair sem querer custa CPF + PIN de
+              novo — daí a confirmação no "Sair", que não existe no "Voltar". */}
           {tela === "painel" ? (
             <button
-              onClick={encerrarSessao}
-              className="shrink-0 rounded-lg border border-rail-line px-3 py-2 text-sm font-medium text-rail-muted transition hover:text-rail-ink"
+              onClick={() => setConfirmandoSaida(true)}
+              className="min-h-11 shrink-0 rounded-lg border border-rail-line px-4 text-sm font-medium text-rail-muted transition hover:text-rail-ink"
             >
               Sair
             </button>
           ) : (
             <button
               onClick={() => setTela("painel")}
-              className="shrink-0 rounded-lg border border-rail-line px-3 py-2 text-sm font-medium text-rail-muted"
+              className="min-h-11 shrink-0 rounded-lg border border-rail-line px-4 text-sm font-medium text-rail-muted"
             >
               Voltar
             </button>
@@ -122,6 +178,36 @@ export function MotoristaPainel({
       </header>
 
       <main className="mx-auto max-w-md space-y-4 px-5 py-5">
+        <AvisoSessao expiraEm={sessao.expiraEm} />
+
+        {/* Confirmação inline, não modal: o motorista continua vendo onde
+            estava, e o custo real da ação fica escrito em vez de subentendido. */}
+        {confirmandoSaida && (
+          <section className="rounded-2xl border border-warn/40 bg-warn-soft p-4">
+            <h2 className="text-sm font-semibold text-warn">
+              Encerrar a sessão?
+            </h2>
+            <p className="mt-1 text-xs text-warn">
+              Para voltar você vai precisar ler o QR do veículo e digitar CPF e
+              PIN outra vez.
+            </p>
+            <div className="mt-3 flex gap-2">
+              <button
+                onClick={() => setConfirmandoSaida(false)}
+                className="min-h-12 flex-1 rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink"
+              >
+                Continuar aqui
+              </button>
+              <button
+                onClick={encerrarSessao}
+                className="min-h-12 flex-1 rounded-xl border border-crit/30 bg-crit-soft px-4 text-sm font-semibold text-crit"
+              >
+                Sair mesmo assim
+              </button>
+            </div>
+          </section>
+        )}
+
         {tela !== "painel" && (
           <h1 className="text-lg font-semibold">{tituloTela}</h1>
         )}
@@ -130,6 +216,7 @@ export function MotoristaPainel({
           <MotoristaSaida
             token={tokenSessao}
             hodometroAtual={veiculo.hodometroAtual}
+            chaveRascunho={`${veiculo.placa}:saida`}
             aoConcluir={() => voltar("Saída registrada. Boa viagem.")}
             aoCancelar={() => setTela("painel")}
           />
@@ -140,6 +227,7 @@ export function MotoristaPainel({
             token={tokenSessao}
             hodometroSaida={aberta.hodometroSaida}
             hodometroAtual={veiculo.hodometroAtual}
+            chaveRascunho={`${veiculo.placa}:retorno`}
             aoConcluir={(km) =>
               voltar(`Retorno registrado — ${km.toLocaleString("pt-BR")} km.`)
             }
@@ -153,12 +241,38 @@ export function MotoristaPainel({
             tipo={aberta ? "retorno" : "saida"}
             hodometroAtual={veiculo.hodometroAtual}
             movimentacaoId={aberta?._id}
+            chaveRascunho={`${veiculo.placa}:checklist:${aberta ? "retorno" : "saida"}`}
             aoConcluir={(avarias) =>
               voltar(
                 avarias > 0
                   ? `Checklist registrado com ${avarias} item${avarias === 1 ? "" : "s"} para o gestor ver.`
                   : "Checklist registrado.",
               )
+            }
+            aoCancelar={() => setTela("painel")}
+          />
+        )}
+
+        {tela === "checkin" && (
+          <MotoristaCheckIn
+            token={tokenSessao}
+            hodometroAtual={veiculo.hodometroAtual}
+            chaveRascunho={`${veiculo.placa}:checkin`}
+            aoConcluir={(proximoEm) =>
+              voltar(
+                `Check-in registrado. Próximo até ${formatarData(proximoEm)}.`,
+              )
+            }
+            aoCancelar={() => setTela("painel")}
+          />
+        )}
+
+        {tela === "despesa" && (
+          <MotoristaDespesa
+            token={tokenSessao}
+            chaveRascunho={`${veiculo.placa}:despesa`}
+            aoConcluir={(valor) =>
+              voltar(`Despesa de ${formatarMoeda(valor)} lançada.`)
             }
             aoCancelar={() => setTela("painel")}
           />
@@ -248,6 +362,120 @@ export function MotoristaPainel({
                     Você não tem permissão para finalizar retorno neste veículo.
                   </p>
                 )}
+
+                {aberta.minha && permissoes.podeLancarDespesa && (
+                  <div className="mt-4 border-t border-line pt-4">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h3 className="text-sm font-semibold">
+                        Despesas desta viagem
+                      </h3>
+                      <span className="font-mono text-sm font-semibold">
+                        {formatarMoeda(despesas?.total ?? 0)}
+                      </span>
+                    </div>
+
+                    {despesas && despesas.itens.length > 0 && (
+                      <ul className="mt-2 space-y-1">
+                        {despesas.itens.map((d) => (
+                          <li
+                            key={d._id}
+                            className="flex items-center justify-between gap-3 rounded-lg bg-surface px-3 py-2 text-xs"
+                          >
+                            <span className="min-w-0 truncate">
+                              {rotuloCategoriaDespesa[d.categoria]}
+                              {d.descricao ? ` · ${d.descricao}` : ""}
+                              {d.responsavelFinanceiro === "motorista" && (
+                                <span className="text-muted">
+                                  {" "}
+                                  · por sua conta
+                                </span>
+                              )}
+                            </span>
+                            <span className="shrink-0 font-mono">
+                              {formatarMoeda(d.valor)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    <button
+                      onClick={() => setTela("despesa")}
+                      className="mt-3 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink"
+                    >
+                      Lançar despesa
+                    </button>
+                  </div>
+                )}
+              </section>
+            ) : comodato ? (
+              // Veículo em comodato não abre saída — o fluxo dele é o check-in.
+              // Mostrar o botão de saída aqui seria prometer uma ação que a
+              // mutation recusa.
+              <section
+                className={`rounded-2xl border p-4 ${
+                  comodato.diasAtrasoCheckIn > 0
+                    ? "border-warn/50 bg-warn-soft/40"
+                    : "border-line bg-surface"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-semibold">Veículo em comodato</h2>
+                  <span className="text-xs text-muted">{comodato.numero}</span>
+                </div>
+
+                <p
+                  className={`mt-2 text-sm ${
+                    comodato.diasAtrasoCheckIn > 0 ? "text-warn" : "text-muted"
+                  }`}
+                >
+                  {comodato.diasAtrasoCheckIn > 0 ? (
+                    <>
+                      <strong className="font-semibold">
+                        Check-in atrasado há {comodato.diasAtrasoCheckIn} dia
+                        {comodato.diasAtrasoCheckIn === 1 ? "" : "s"}.
+                      </strong>{" "}
+                      Registre agora para regularizar.
+                    </>
+                  ) : (
+                    <>
+                      Próximo check-in até{" "}
+                      {formatarData(comodato.proximoCheckInEm)} — a cada{" "}
+                      {comodato.checkInCadaDias} dias.
+                    </>
+                  )}
+                </p>
+
+                <dl className="mt-3 space-y-1 text-xs text-muted">
+                  <div>Entrega: {formatarData(comodato.inicioEm)}</div>
+                  <div>
+                    Rodados no contrato:{" "}
+                    {(
+                      veiculo.hodometroAtual - comodato.hodometroEntrega
+                    ).toLocaleString("pt-BR")}{" "}
+                    km
+                  </div>
+                  <div>
+                    Último check-in:{" "}
+                    {comodato.ultimoCheckInEm
+                      ? formatarData(comodato.ultimoCheckInEm)
+                      : "nenhum ainda"}
+                  </div>
+                </dl>
+
+                {permissoes.podeFazerCheckIn ? (
+                  <button
+                    onClick={() => setTela("checkin")}
+                    className="mt-4 w-full rounded-xl bg-primary px-4 py-3.5 text-base font-semibold text-on-primary"
+                  >
+                    Fazer check-in
+                  </button>
+                ) : (
+                  <p className="mt-3 text-xs text-muted">
+                    Você não tem permissão para registrar check-in. Fale com o
+                    gestor.
+                  </p>
+                )}
               </section>
             ) : (
               <section className="space-y-2">
@@ -299,6 +527,81 @@ export function MotoristaPainel({
                 </div>
               </dl>
             </section>
+
+            {/* O trabalho dele, devolvido em números que são dele. Sem isto o
+                painel é só cobrança — e o risco nº 1 do projeto é o revendedor
+                largar uma ferramenta que só pede. */}
+            <section className="rounded-2xl border border-line bg-surface p-4">
+              <h2 className="text-sm font-semibold">Seu mês</h2>
+
+              {meuResumo === undefined ? (
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  <div className="h-12 animate-pulse rounded-lg bg-ground" />
+                  <div className="h-12 animate-pulse rounded-lg bg-ground" />
+                </div>
+              ) : !meuResumo || meuResumo.totalRegistrado === 0 ? (
+                <p className="mt-2 text-sm text-muted">
+                  Assim que você registrar a primeira saída, os seus km
+                  aparecem aqui.
+                </p>
+              ) : (
+                <>
+                  <dl className="mt-3 grid grid-cols-2 gap-3">
+                    <div>
+                      <dt className="text-xs text-muted">Saídas no mês</dt>
+                      <dd className="font-mono text-xl font-semibold">
+                        {meuResumo.saidasNoPeriodo}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-muted">Km rodados</dt>
+                      <dd className="font-mono text-xl font-semibold">
+                        {meuResumo.kmNoPeriodo.toLocaleString("pt-BR")}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  {meuResumo.ultimas.length > 0 && (
+                    <ul className="mt-3 space-y-1.5 border-t border-line pt-3">
+                      {meuResumo.ultimas.map((m) => (
+                        <li
+                          key={m._id}
+                          className="flex items-baseline justify-between gap-3 text-xs"
+                        >
+                          <span className="min-w-0 truncate">
+                            <span className="font-mono">{m.placa}</span> ·{" "}
+                            {m.destino}
+                          </span>
+                          <span className="shrink-0 text-muted">
+                            {formatarData(m.iniciadaEm)}
+                            {m.km !== undefined
+                              ? ` · ${m.km.toLocaleString("pt-BR")} km`
+                              : " · em aberto"}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
+
+              {/* CNH em dia também é informação dele. Antes só aparecia quando
+                  já era problema. */}
+              {motorista.cnhValidade !== undefined &&
+                diasCnh !== null &&
+                diasCnh > 60 && (
+                  <p className="mt-3 border-t border-line pt-3 text-xs text-muted">
+                    Sua CNH está válida até{" "}
+                    {formatarData(motorista.cnhValidade)}.
+                  </p>
+                )}
+            </section>
+
+            {/* Multas dele. Vem antes da lista de "em breve" porque é
+                informação que muda a vida do motorista, não recado do sistema. */}
+            {permissoes.podeVerMultas && minhasMultas && (
+              <MotoristaMultas token={tokenSessao} multas={minhasMultas} />
+            )}
 
             {pendentes.length > 0 && (
               <section className="rounded-2xl border border-line bg-surface p-4">

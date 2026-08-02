@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { formatarCpf } from "../../../convex/lib/cpf";
+import { exibirTelefone } from "../../ui/mascaras";
 import { Botao, Campo, Cartao, Selecao, Selo } from "../../ui/primitives";
 import { formatarData, formatarDataHora } from "../../ui/datas";
 import {
@@ -100,7 +101,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
         <Cartao className="p-5 lg:col-span-2">
           <h2 className="text-sm font-medium text-ink">Dados</h2>
           <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-            <Dado rotulo="Telefone" valor={m.telefone || "—"} />
+            <Dado rotulo="Telefone" valor={exibirTelefone(m.telefone)} />
             <Dado rotulo="E-mail" valor={m.email || "—"} />
             <Dado rotulo="Cidade" valor={m.cidade || "—"} />
             <Dado rotulo="Perfil" valor={dados.perfil?.nome ?? "—"} />

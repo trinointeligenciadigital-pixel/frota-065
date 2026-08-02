@@ -11,6 +11,7 @@ import {
   rotuloStatusMovimentacao,
   rotuloTipoUso,
 } from "../../ui/labels";
+import { DespesasDaMovimentacao } from "../DespesasDaMovimentacao";
 
 const HORAS_36 = 36 * 60 * 60 * 1000;
 
@@ -101,6 +102,7 @@ function LinhaMovimentacao({
 }) {
   const encerrarPeloAdmin = useMutation(api.movimentacoes.encerrarPeloAdmin);
   const [abrindoEncerramento, setAbrindoEncerramento] = useState(false);
+  const [mostrarDespesas, setMostrarDespesas] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [hodometro, setHodometro] = useState("");
   const [erro, setErro] = useState<string | null>(null);
@@ -218,6 +220,22 @@ function LinhaMovimentacao({
           {m.motivoEncerramentoAdmin}
         </p>
       )}
+
+      {/* A consulta das despesas só sai quando o gestor pede: são poucos
+          cartões na tela, mas cada um abriria uma subscrição própria. */}
+      <div className="mt-4 border-t border-line pt-3">
+        <button
+          onClick={() => setMostrarDespesas((v) => !v)}
+          className="text-xs font-medium text-muted hover:text-ink"
+        >
+          {mostrarDespesas ? "Ocultar despesas" : "Despesas da viagem"}
+        </button>
+        {mostrarDespesas && (
+          <div className="mt-3">
+            <DespesasDaMovimentacao movimentacaoId={m._id} papel={papel} />
+          </div>
+        )}
+      </div>
 
       {esquecida && !abrindoEncerramento && (
         <p className="mt-3 text-xs text-warn">

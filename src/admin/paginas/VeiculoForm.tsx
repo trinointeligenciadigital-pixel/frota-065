@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, Cartao, Selecao } from "../../ui/primitives";
+import { mascararChassi, mascararPlaca, mascararRenavam } from "../../ui/mascaras";
 import { mensagemErro, rotuloCombustivel, rotuloTipoVeiculo } from "../../ui/labels";
 
 type Tipo = "van" | "caminhonete" | "leve" | "caminhao" | "outro";
@@ -133,7 +134,7 @@ export function VeiculoForm() {
             <Campo
               label="Placa"
               value={form.placa}
-              onChange={(e) => set("placa", e.target.value.toUpperCase())}
+              onChange={(e) => set("placa", mascararPlaca(e.target.value))}
               disabled={editando}
               hint={editando ? "A placa não é editável." : undefined}
               required
@@ -198,12 +199,12 @@ export function VeiculoForm() {
             <Campo
               label="RENAVAM (opcional)"
               value={form.renavam}
-              onChange={(e) => set("renavam", e.target.value)}
+              onChange={(e) => set("renavam", mascararRenavam(e.target.value))}
             />
             <Campo
               label="Chassi (opcional)"
               value={form.chassi}
-              onChange={(e) => set("chassi", e.target.value)}
+              onChange={(e) => set("chassi", mascararChassi(e.target.value))}
             />
             <Campo
               label="Cidade base (opcional)"

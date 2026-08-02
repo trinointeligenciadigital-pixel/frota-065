@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
+import { Link } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, Cartao, Selo } from "../../ui/primitives";
@@ -33,14 +34,51 @@ export function Perfis() {
             Perfis de permissão
           </h1>
           <p className="text-sm text-muted">
-            O perfil diz o que a pessoa pode fazer; o cadastro do motorista diz
-            em quais veículos. Editar um perfil muda todos que estão nele.
+            Conjuntos de permissões reutilizáveis, aplicados a motoristas.
           </p>
         </div>
         <Botao onClick={() => setCriando((v) => !v)}>
           {criando ? "Cancelar" : "+ Novo perfil"}
         </Botao>
       </div>
+
+      <Cartao className="p-5">
+        <h2 className="text-sm font-semibold text-ink">
+          Como o acesso do motorista é montado
+        </h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-lg bg-ground p-3">
+            <div className="text-xs font-medium text-muted">1. O perfil</div>
+            <p className="mt-1 text-sm text-ink">
+              Diz <strong className="font-semibold">o que</strong> a pessoa pode
+              fazer: abrir saída, lançar despesa, preencher checklist.
+            </p>
+          </div>
+          <div className="rounded-lg bg-ground p-3">
+            <div className="text-xs font-medium text-muted">
+              2. Os veículos liberados
+            </div>
+            <p className="mt-1 text-sm text-ink">
+              Dizem <strong className="font-semibold">onde</strong>. Ficam no
+              cadastro de cada motorista, não aqui.
+            </p>
+          </div>
+          <div className="rounded-lg bg-ground p-3">
+            <div className="text-xs font-medium text-muted">
+              3. O que ele consegue
+            </div>
+            <p className="mt-1 text-sm text-ink">
+              É a interseção dos dois. Sem veículo liberado, o perfil não vale
+              nada — e vice-versa.
+            </p>
+          </div>
+        </div>
+        <p className="mt-3 text-xs text-muted">
+          Editar um perfil muda todo mundo que está nele de uma vez. É esse o
+          ponto: dar uma permissão nova a todos os revendedores é um clique, não
+          doze.
+        </p>
+      </Cartao>
 
       {criando && <NovoPerfil aoTerminar={() => setCriando(false)} />}
 
@@ -135,7 +173,10 @@ function NovoPerfil({ aoTerminar }: { aoTerminar: () => void }) {
 function PerfilEditor({
   perfil,
 }: {
-  perfil: Doc<"perfisPermissao"> & { motoristasVinculados: number };
+  perfil: Doc<"perfisPermissao"> & {
+    motoristasVinculados: number;
+    motoristas: { _id: Id<"motoristas">; nome: string; tipo: string }[];
+  };
 }) {
   const atualizar = useMutation(api.perfis.atualizar);
   const definirAtivo = useMutation(api.perfis.definirAtivo);
@@ -162,10 +203,35 @@ function PerfilEditor({
             {!perfil.ativo && <Selo>Inativo</Selo>}
           </div>
           <p className="mt-1 text-xs text-muted">
-            <span className="font-mono">{perfil.chave}</span> ·{" "}
             {perfil.motoristasVinculados === 0
-              ? "nenhum motorista"
-              : `${perfil.motoristasVinculados} motorista${perfil.motoristasVinculados === 1 ? "" : "s"}`}
+              ? "Nenhum motorista usa este perfil."
+              : `Em uso por ${perfil.motoristasVinculados} motorista${perfil.motoristasVinculados === 1 ? "" : "s"}:`}
+          </p>
+
+          {/* Os nomes, não a contagem. É o que responde "posso mexer nisso?" */}
+          {perfil.motoristas.length > 0 && (
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {perfil.motoristas.map((m) => (
+                <Link
+                  key={m._id}
+                  to={`/motoristas/${m._id}`}
+                  className="rounded-full bg-chip px-2 py-0.5 text-xs text-chip-ink transition hover:text-ink"
+                >
+                  {m.nome}
+                </Link>
+              ))}
+              {perfil.motoristasVinculados > perfil.motoristas.length && (
+                <span className="px-1 py-0.5 text-xs text-muted">
+                  +{perfil.motoristasVinculados - perfil.motoristas.length}
+                </span>
+              )}
+            </div>
+          )}
+
+          <p className="mt-2 text-xs text-muted">
+            Identificador interno:{" "}
+            <span className="font-mono">{perfil.chave}</span> — usado pelo
+            sistema, não aparece para o motorista.
           </p>
         </div>
         <div className="flex gap-2">
@@ -249,18 +315,49 @@ function PerfilEditor({
           </div>
         </div>
       ) : (
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {permissoesEmOrdem.filter((c) => perfil[c]).length === 0 ? (
-            <span className="text-xs text-muted">Nenhuma permissão.</span>
-          ) : (
-            permissoesEmOrdem
-              .filter((c) => perfil[c])
-              .map((chave) => (
-                <Selo key={chave} cor="verde">
-                  {rotuloPermissao[chave]}
-                </Selo>
-              ))
-          )}
+        // Concedidas E negadas, lado a lado. Só as verdes não deixavam
+        // comparar dois perfis: ausência de etiqueta pode ser "não pode" ou
+        // "esqueci de olhar".
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div>
+            <div className="text-xs font-medium text-ok">Pode</div>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {permissoesEmOrdem.filter((c) => perfil[c]).length === 0 ? (
+                <span className="text-xs text-muted">
+                  Nada — quem estiver neste perfil entra e não consegue agir.
+                </span>
+              ) : (
+                permissoesEmOrdem
+                  .filter((c) => perfil[c])
+                  .map((chave) => (
+                    <Selo key={chave} cor="verde">
+                      {rotuloPermissao[chave]}
+                    </Selo>
+                  ))
+              )}
+            </div>
+          </div>
+          <div>
+            <div className="text-xs font-medium text-muted">Não pode</div>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {permissoesEmOrdem.filter((c) => !perfil[c]).length === 0 ? (
+                <span className="text-xs text-muted">
+                  Nada — este perfil libera tudo.
+                </span>
+              ) : (
+                permissoesEmOrdem
+                  .filter((c) => !perfil[c])
+                  .map((chave) => (
+                    <span
+                      key={chave}
+                      className="inline-flex items-center rounded-full border border-line px-2 py-0.5 text-xs text-muted"
+                    >
+                      {rotuloPermissao[chave]}
+                    </span>
+                  ))
+              )}
+            </div>
+          </div>
         </div>
       )}
       {!editando && erro && <p className="mt-3 text-sm text-crit">{erro}</p>}

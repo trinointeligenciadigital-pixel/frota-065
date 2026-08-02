@@ -7,11 +7,20 @@ import {
   itensChecklistPadrao,
   mensagemErro,
   niveisCombustivel,
+  opcoesCombustivel,
+  opcoesGravidade,
+  opcoesSituacaoItem,
   rotuloAngulo,
-  rotuloGravidade,
-  rotuloNivelCombustivel,
 } from "../ui/labels";
 import { FotoCampo } from "./FotoCampo";
+import { Segmentado } from "./Segmentado";
+import { AvisoRascunho, BarraFormulario } from "./BarraFormulario";
+import {
+  limparRascunho,
+  temConteudo,
+  useRascunhoAuto,
+  useRascunhoInicial,
+} from "./rascunho";
 
 type Situacao = "ok" | "avaria" | "ausente";
 type Gravidade = "leve" | "media" | "critica";
@@ -24,11 +33,19 @@ type EstadoItem = {
   observacao?: string;
 };
 
+type Rascunho = {
+  hodometro: string;
+  combustivel: Nivel | "";
+  itens: Record<string, EstadoItem>;
+  fotos: Record<string, Id<"_storage"> | null>;
+};
+
 export function MotoristaChecklist({
   token,
   tipo,
   hodometroAtual,
   movimentacaoId,
+  chaveRascunho,
   aoConcluir,
   aoCancelar,
 }: {
@@ -36,20 +53,38 @@ export function MotoristaChecklist({
   tipo: Tipo;
   hodometroAtual: number;
   movimentacaoId?: Id<"movimentacoes">;
+  chaveRascunho: string;
   aoConcluir: (avarias: number) => void;
   aoCancelar: () => void;
 }) {
   const registrar = useMutation(api.checklists.registrar);
-  const [hodometro, setHodometro] = useState(String(hodometroAtual));
-  const [combustivel, setCombustivel] = useState<Nivel | "">("");
-  const [itens, setItens] = useState<Record<string, EstadoItem>>(() =>
-    Object.fromEntries(
-      itensChecklistPadrao.map((i) => [i.chave, { situacao: "ok" as Situacao }]),
-    ),
+  const rascunho = useRascunhoInicial<Rascunho>(chaveRascunho);
+  const [retomado] = useState(() => temConteudo(rascunho));
+  const [hodometro, setHodometro] = useState(
+    rascunho.hodometro ?? String(hodometroAtual),
   );
-  const [fotos, setFotos] = useState<Record<string, Id<"_storage"> | null>>({});
+  const [combustivel, setCombustivel] = useState<Nivel | "">(
+    rascunho.combustivel ?? "",
+  );
+  const [itens, setItens] = useState<Record<string, EstadoItem>>(
+    () =>
+      rascunho.itens ??
+      Object.fromEntries(
+        itensChecklistPadrao.map((i) => [
+          i.chave,
+          { situacao: "ok" as Situacao },
+        ]),
+      ),
+  );
+  const [fotos, setFotos] = useState<Record<string, Id<"_storage"> | null>>(
+    rascunho.fotos ?? {},
+  );
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+
+  // As fotos são o que mais dói perder: já subiram para o storage e recuperá-las
+  // custa uma volta inteira em torno do veículo.
+  useRascunhoAuto(chaveRascunho, { hodometro, combustivel, itens, fotos });
 
   // Entrega e devolução de comodato exigem os 6 ângulos. Em saída e retorno de
   // uso comum a foto é opcional — a tela mostra a diferença em vez de exigir
@@ -90,6 +125,7 @@ export function MotoristaChecklist({
             angulo: angulo as (typeof angulosObrigatorios)[number],
           })),
       });
+      limparRascunho(chaveRascunho);
       aoConcluir(avarias);
     } catch (err) {
       setErro(mensagemErro(err));
@@ -99,6 +135,8 @@ export function MotoristaChecklist({
 
   return (
     <form onSubmit={enviar} className="space-y-4">
+      <AvisoRascunho visivel={retomado} />
+
       <label className="block space-y-1.5">
         <span className="text-xs font-medium text-muted">
           Hodômetro (km) <span className="text-crit">*</span>
@@ -112,25 +150,13 @@ export function MotoristaChecklist({
         />
       </label>
 
-      <div className="space-y-1.5">
-        <span className="text-xs font-medium text-muted">Combustível</span>
-        <div className="grid grid-cols-5 gap-1.5">
-          {niveisCombustivel.map((n) => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => setCombustivel(combustivel === n ? "" : n)}
-              className={`rounded-lg border px-1 py-2.5 text-xs font-medium transition ${
-                combustivel === n
-                  ? "border-primary bg-primary text-on-primary"
-                  : "border-line bg-surface text-muted"
-              }`}
-            >
-              {rotuloNivelCombustivel[n]}
-            </button>
-          ))}
-        </div>
-      </div>
+      <Segmentado
+        rotulo="Combustível"
+        opcoes={opcoesCombustivel}
+        valor={combustivel}
+        aoMudar={setCombustivel}
+        permiteLimpar
+      />
 
       <section className="space-y-2">
         <h2 className="text-sm font-semibold text-ink">Itens</h2>
@@ -141,53 +167,46 @@ export function MotoristaChecklist({
               key={item.chave}
               className="rounded-xl border border-line bg-surface p-3"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-sm text-ink">{item.rotulo}</span>
-                <div className="flex gap-1">
-                  {(["ok", "avaria", "ausente"] as Situacao[]).map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => definirItem(item.chave, { situacao: s })}
-                      className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
-                        estado.situacao === s
-                          ? s === "ok"
-                            ? "bg-ok-soft text-ok"
-                            : "bg-crit-soft text-crit"
-                          : "bg-ground text-muted"
-                      }`}
-                    >
-                      {s === "ok" ? "OK" : s === "avaria" ? "Avaria" : "Falta"}
-                    </button>
-                  ))}
-                </div>
+              {/* Rótulo em cima e os três estados ocupando a linha inteira: no
+                  arranjo anterior os botões dividiam a linha com o nome do item
+                  e sobravam 30px de altura para o dedo. */}
+              <span className="block text-sm font-medium text-ink">
+                {item.rotulo}
+              </span>
+              <div className="mt-2">
+                <Segmentado
+                  opcoes={opcoesSituacaoItem}
+                  valor={estado.situacao}
+                  aoMudar={(s) =>
+                    definirItem(item.chave, {
+                      situacao: (s || "ok") as Situacao,
+                    })
+                  }
+                  compacto
+                />
               </div>
 
               {estado.situacao !== "ok" && (
                 <div className="mt-2 space-y-2">
-                  <div className="flex gap-1">
-                    {(["leve", "media", "critica"] as Gravidade[]).map((g) => (
-                      <button
-                        key={g}
-                        type="button"
-                        onClick={() => definirItem(item.chave, { gravidade: g })}
-                        className={`flex-1 rounded-lg px-2 py-1.5 text-xs font-medium transition ${
-                          estado.gravidade === g
-                            ? "bg-warn-soft text-warn"
-                            : "bg-ground text-muted"
-                        }`}
-                      >
-                        {rotuloGravidade[g]}
-                      </button>
-                    ))}
-                  </div>
+                  <Segmentado
+                    rotulo="Gravidade"
+                    opcoes={opcoesGravidade}
+                    valor={estado.gravidade ?? ""}
+                    aoMudar={(g) =>
+                      definirItem(item.chave, {
+                        gravidade: (g || undefined) as Gravidade | undefined,
+                      })
+                    }
+                    compacto
+                    tom="alerta"
+                  />
                   <input
                     value={estado.observacao ?? ""}
                     onChange={(e) =>
                       definirItem(item.chave, { observacao: e.target.value })
                     }
                     placeholder="O que houve?"
-                    className="w-full rounded-lg border border-line bg-ground px-3 py-2 text-sm text-ink placeholder:text-muted/40 focus:border-primary focus:outline-none"
+                    className="w-full rounded-lg border border-line bg-ground px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none"
                   />
                 </div>
               )}
@@ -222,27 +241,24 @@ export function MotoristaChecklist({
       )}
 
       {erro && (
-        <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">
+        <p role="alert" className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">
           {erro}
         </p>
       )}
 
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={aoCancelar}
-          className="rounded-xl border border-line px-4 py-3.5 text-sm font-medium text-muted"
-        >
-          Cancelar
-        </button>
-        <button
-          type="submit"
-          disabled={enviando || !hodometro || faltando.length > 0}
-          className="flex-1 rounded-xl bg-primary px-4 py-3.5 text-base font-semibold text-on-primary disabled:opacity-50"
-        >
-          {enviando ? "Registrando…" : "Registrar checklist"}
-        </button>
-      </div>
+      <BarraFormulario
+        rotuloEnviar="Registrar checklist"
+        enviando={enviando}
+        podeEnviar={Boolean(hodometro) && faltando.length === 0}
+        temTrabalho={
+          Object.values(fotos).some(Boolean) ||
+          Object.values(itens).some((i) => i.situacao !== "ok")
+        }
+        aoCancelar={() => {
+          limparRascunho(chaveRascunho);
+          aoCancelar();
+        }}
+      />
     </form>
   );
 }

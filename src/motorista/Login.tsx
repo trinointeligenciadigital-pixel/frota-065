@@ -8,9 +8,12 @@ import { cpfLembrado, lembrarCpf, mascararCpf } from "./sessao";
 // sol, ao lado do veículo — não sentado.
 export function MotoristaLogin({
   tokenVeiculo,
+  expirada = false,
   aoEntrar,
 }: {
   tokenVeiculo: string;
+  /** Chegou aqui porque a sessão de 12h venceu, não por escolha dele. */
+  expirada?: boolean;
   aoEntrar: (token: string) => void;
 }) {
   const salvo = cpfLembrado();
@@ -62,6 +65,13 @@ export function MotoristaLogin({
           </p>
         </header>
 
+        {expirada && (
+          <p className="rounded-xl bg-info-soft px-4 py-3 text-sm text-info">
+            Sua sessão de 12 horas venceu. Entre de novo para continuar — nada
+            do que você registrou foi perdido.
+          </p>
+        )}
+
         <form
           onSubmit={enviar}
           className="space-y-5 rounded-2xl bg-surface p-5 text-ink shadow-lg"
@@ -74,7 +84,7 @@ export function MotoristaLogin({
               inputMode="numeric"
               autoComplete="username"
               placeholder="000.000.000-00"
-              className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-lg tracking-wide text-ink placeholder:text-muted/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+              className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-lg tracking-wide text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
             />
           </label>
 
@@ -84,7 +94,8 @@ export function MotoristaLogin({
               <button
                 type="button"
                 onClick={() => setMostrarPin((v) => !v)}
-                className="font-semibold text-muted underline underline-offset-2"
+                aria-pressed={mostrarPin}
+                className="-my-2 min-h-11 px-2 font-semibold text-muted underline underline-offset-2"
               >
                 {mostrarPin ? "ocultar" : "mostrar"}
               </button>
@@ -96,7 +107,7 @@ export function MotoristaLogin({
               inputMode="numeric"
               autoComplete="off"
               placeholder="······"
-              className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-center font-mono text-2xl tracking-[0.5em] text-ink placeholder:tracking-[0.4em] placeholder:text-muted/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+              className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-center font-mono text-2xl tracking-[0.5em] text-ink placeholder:tracking-[0.4em] placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
             />
           </label>
 
@@ -111,7 +122,7 @@ export function MotoristaLogin({
           </label>
 
           {erro && (
-            <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">
+            <p role="alert" className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">
               {erro}
             </p>
           )}

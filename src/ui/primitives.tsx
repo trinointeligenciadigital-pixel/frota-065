@@ -33,7 +33,7 @@ export function Campo({
     <label className="block space-y-1.5">
       <span className="text-xs font-medium text-muted">{label}</span>
       <input
-        className={`w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/50 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-60 ${className}`}
+        className={`w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-60 ${className}`}
         {...props}
       />
       {hint && <span className="text-xs text-muted">{hint}</span>}

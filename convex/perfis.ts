@@ -47,7 +47,16 @@ export const listar = query({
           .query("motoristas")
           .withIndex("by_perfil", (q) => q.eq("perfilId", perfil._id))
           .collect();
-        return { ...perfil, motoristasVinculados: motoristas.length };
+        // Os nomes, não só a contagem: "3 motoristas" não deixa ninguém decidir
+        // se pode editar. Saber que são o João, a Ana e o Pedro deixa.
+        return {
+          ...perfil,
+          motoristasVinculados: motoristas.length,
+          motoristas: motoristas
+            .filter((m) => m.ativo)
+            .slice(0, 12)
+            .map((m) => ({ _id: m._id, nome: m.nome, tipo: m.tipo })),
+        };
       }),
     );
     return args.incluirInativos ? comUso : comUso.filter((p) => p.ativo);

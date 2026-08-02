@@ -7,20 +7,31 @@ import { Veiculos } from "./paginas/Veiculos";
 import { VeiculoForm } from "./paginas/VeiculoForm";
 import { VeiculoDetalhe } from "./paginas/VeiculoDetalhe";
 import { Movimentacoes } from "./paginas/Movimentacoes";
+import { Comodatos } from "./paginas/Comodatos";
+import { ComodatoForm } from "./paginas/ComodatoForm";
+import { ComodatoDetalhe } from "./paginas/ComodatoDetalhe";
+import { ComodatoTermo } from "./paginas/ComodatoTermo";
+import { Multas } from "./paginas/Multas";
+import { MultaForm } from "./paginas/MultaForm";
+import { MultaDetalhe } from "./paginas/MultaDetalhe";
 import { Motoristas } from "./paginas/Motoristas";
 import { MotoristaForm } from "./paginas/MotoristaForm";
 import { MotoristaDetalhe } from "./paginas/MotoristaDetalhe";
 import { Perfis } from "./paginas/Perfis";
 import { Usuarios } from "./paginas/Usuarios";
 import { Empresa } from "./paginas/Empresa";
+import { Auditoria } from "./paginas/Auditoria";
 
 const navItens = [
   { para: "/", rotulo: "Painel", fim: true },
   { para: "/movimentacoes", rotulo: "Movimentações", fim: false },
+  { para: "/comodatos", rotulo: "Comodatos", fim: false },
+  { para: "/multas", rotulo: "Multas", fim: false },
   { para: "/veiculos", rotulo: "Veículos", fim: false },
   { para: "/motoristas", rotulo: "Motoristas", fim: false },
   { para: "/perfis", rotulo: "Perfis", fim: false },
   { para: "/usuarios", rotulo: "Usuários", fim: false },
+  { para: "/auditoria", rotulo: "Auditoria", fim: false },
   { para: "/empresa", rotulo: "Empresa", fim: false },
 ];
 
@@ -33,8 +44,11 @@ export function Shell({
 }) {
   return (
     <div className="min-h-full bg-ground text-ink">
-      <div className="mx-auto flex min-h-screen max-w-6xl flex-col md:flex-row">
-        <aside className="bg-rail text-rail-ink md:w-60">
+      {/* O shell ocupa a tela inteira; quem tem largura máxima é o CONTEÚDO,
+          lá embaixo. Com o limite aqui em cima, o trilho escuro flutuava no
+          meio da página em telas largas, com faixa de fundo dos dois lados. */}
+      <div className="flex min-h-screen flex-col md:flex-row">
+        <aside className="bg-rail text-rail-ink md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:overflow-y-auto">
           <div className="flex items-center justify-between p-4 md:block md:space-y-4">
             <div>
               <div className="text-lg font-semibold tracking-tight">
@@ -55,7 +69,7 @@ export function Shell({
                 to={item.para}
                 end={item.fim}
                 className={({ isActive }) =>
-                  `whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition ${
+                  `whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
                     isActive
                       ? "bg-primary text-on-primary"
                       : "text-rail-muted hover:bg-white/5 hover:text-rail-ink"
@@ -79,8 +93,12 @@ export function Shell({
           </div>
         </aside>
 
-        <main className="flex-1 p-4 md:p-8">
-          <Routes>
+        {/* min-w-0 é o que impede uma tabela larga de empurrar o layout inteiro
+            e criar rolagem horizontal na página: item de flex não encolhe
+            abaixo do conteúdo sem isso. */}
+        <main className="min-w-0 flex-1 p-4 md:p-8">
+          <div className="mx-auto w-full max-w-6xl">
+            <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/veiculos" element={<Veiculos />} />
             <Route path="/veiculos/novo" element={<VeiculoForm />} />
@@ -90,6 +108,16 @@ export function Shell({
               path="/movimentacoes"
               element={<Movimentacoes papel={usuario.papel} />}
             />
+            <Route path="/comodatos" element={<Comodatos />} />
+            <Route path="/comodatos/novo" element={<ComodatoForm />} />
+            <Route
+              path="/comodatos/:id"
+              element={<ComodatoDetalhe papel={usuario.papel} />}
+            />
+            <Route path="/comodatos/:id/termo" element={<ComodatoTermo />} />
+            <Route path="/multas" element={<Multas />} />
+            <Route path="/multas/nova" element={<MultaForm />} />
+            <Route path="/multas/:id" element={<MultaDetalhe />} />
             <Route path="/motoristas" element={<Motoristas />} />
             <Route path="/motoristas/novo" element={<MotoristaForm />} />
             <Route
@@ -99,8 +127,10 @@ export function Shell({
             <Route path="/motoristas/:id/editar" element={<MotoristaForm />} />
             <Route path="/perfis" element={<Perfis />} />
             <Route path="/usuarios" element={<Usuarios papel={usuario.papel} meuId={usuario._id} />} />
+            <Route path="/auditoria" element={<Auditoria />} />
             <Route path="/empresa" element={<Empresa papel={usuario.papel} />} />
-          </Routes>
+            </Routes>
+          </div>
         </main>
       </div>
     </div>

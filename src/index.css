@@ -33,9 +33,13 @@
   --color-ok-soft: #e5f3ec;
   --color-info: #0e7490;
   --color-info-soft: #ddeff4;
-  --color-warn: #b45309;
+  /* Tinta semântica medida contra o próprio fundo suave, não contra o branco:
+     é sobre o -soft que ela sempre aparece. Piso 4,5:1 (WCAG AA) porque a tela
+     é lida no sol. Os valores anteriores (#b45309, #d32f2f) reprovavam em
+     4,35:1 e 4,07:1. */
+  --color-warn: #92400e; /* 6,10:1 sobre warn-soft */
   --color-warn-soft: #fbecd6;
-  --color-crit: #d32f2f;
+  --color-crit: #c62828; /* 4,55:1 sobre crit-soft */
   --color-crit-soft: #fae3e3;
 }
 

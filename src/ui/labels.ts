@@ -62,6 +62,39 @@ export const rotuloPermissao: Record<ChavePermissao, string> = {
   podeVerMultas: "Ver multas",
 };
 
+export const rotuloStatusContrato: Record<string, string> = {
+  ativo: "Ativo",
+  encerrado: "Encerrado",
+};
+
+// Quem paga o quê. O rótulo do comodatário evita a confusão com "motorista":
+// no comodato os dois papéis são a mesma pessoa, mas a conta não é a mesma.
+export const rotuloResponsavel: Record<string, string> = {
+  empresa: "Empresa",
+  comodatario: "Comodatário",
+  motorista: "Motorista",
+};
+
+export const responsaveisFinanceiros = [
+  "empresa",
+  "comodatario",
+  "motorista",
+] as const;
+
+// As seis responsabilidades do contrato, na ordem em que o gestor as discute
+// com o revendedor — não na ordem do schema.
+export const responsabilidadesContrato = [
+  { chave: "manutencaoPorConta", rotulo: "Manutenção" },
+  { chave: "combustivelPorConta", rotulo: "Combustível" },
+  { chave: "multasPorConta", rotulo: "Multas" },
+  { chave: "avariasPorConta", rotulo: "Avarias" },
+  { chave: "seguroPorConta", rotulo: "Seguro" },
+  { chave: "documentacaoPorConta", rotulo: "Documentação" },
+] as const;
+
+export type ChaveResponsabilidade =
+  (typeof responsabilidadesContrato)[number]["chave"];
+
 export const rotuloNivelCombustivel: Record<string, string> = {
   reserva: "Reserva",
   "1/4": "1/4",
@@ -78,6 +111,26 @@ export const niveisCombustivel = [
   "cheio",
 ] as const;
 
+// Listas prontas para o <Segmentado>. Uma fonte só: acrescentar nível ou
+// categoria acima já aparece na tela do motorista.
+export const opcoesCombustivel = niveisCombustivel.map((n) => ({
+  valor: n,
+  rotulo: rotuloNivelCombustivel[n],
+}));
+
+// "Falta" em vez de "Ausente": é a palavra que se usa no pátio.
+export const opcoesSituacaoItem = [
+  { valor: "ok", rotulo: "OK" },
+  { valor: "avaria", rotulo: "Avaria" },
+  { valor: "ausente", rotulo: "Falta" },
+] as const;
+
+export const opcoesGravidade = [
+  { valor: "leve", rotulo: "Leve" },
+  { valor: "media", rotulo: "Média" },
+  { valor: "critica", rotulo: "Crítica" },
+] as const;
+
 export const rotuloStatusMovimentacao: Record<string, string> = {
   aberta: "Em aberto",
   encerrada: "Encerrada",
@@ -87,6 +140,93 @@ export const rotuloStatusMovimentacao: Record<string, string> = {
 export const rotuloTipoUso: Record<string, string> = {
   interno: "Uso interno",
   viagem: "Viagem longa",
+};
+
+// Categorias de despesa de viagem, na ordem em que aparecem na estrada —
+// pedágio primeiro porque é o lançamento que mais se repete.
+export const categoriasDespesa = [
+  { chave: "pedagio", rotulo: "Pedágio" },
+  { chave: "alimentacao", rotulo: "Alimentação" },
+  { chave: "hospedagem", rotulo: "Hospedagem" },
+  { chave: "estacionamento", rotulo: "Estacionamento" },
+  { chave: "lavagem", rotulo: "Lavagem" },
+  { chave: "outro", rotulo: "Outro" },
+] as const;
+
+export type CategoriaDespesa = (typeof categoriasDespesa)[number]["chave"];
+
+export const opcoesCategoriaDespesa = categoriasDespesa.map((c) => ({
+  valor: c.chave,
+  rotulo: c.rotulo,
+}));
+
+export const rotuloCategoriaDespesa: Record<string, string> = {
+  pedagio: "Pedágio",
+  alimentacao: "Alimentação",
+  hospedagem: "Hospedagem",
+  estacionamento: "Estacionamento",
+  lavagem: "Lavagem",
+  outro: "Outro",
+};
+
+// ─── Multas e indicação de condutor ──────────────────────────────────────
+
+export const gravidadesMulta = [
+  { valor: "leve", rotulo: "Leve", pontos: 3 },
+  { valor: "media", rotulo: "Média", pontos: 4 },
+  { valor: "grave", rotulo: "Grave", pontos: 5 },
+  { valor: "gravissima", rotulo: "Gravíssima", pontos: 7 },
+] as const;
+
+export const rotuloGravidadeMulta: Record<string, string> = {
+  leve: "Leve",
+  media: "Média",
+  grave: "Grave",
+  gravissima: "Gravíssima",
+};
+
+export const rotuloStatusIndicacao: Record<string, string> = {
+  pendente: "Aguardando indicação",
+  indicada: "Condutor indicado",
+  expirada: "Prazo expirado",
+  nao_aplicavel: "Sem indicação aplicável",
+};
+
+export const rotuloStatusRecurso: Record<string, string> = {
+  nao_recorrido: "Não recorrido",
+  em_recurso: "Em recurso",
+  deferido: "Recurso deferido",
+  indeferido: "Recurso indeferido",
+};
+
+export const rotuloStatusPagamento: Record<string, string> = {
+  em_aberto: "Em aberto",
+  pago: "Paga",
+  descontado: "Descontada",
+  cancelada: "Cancelada",
+};
+
+export const statusRecursoOpcoes = [
+  "nao_recorrido",
+  "em_recurso",
+  "deferido",
+  "indeferido",
+] as const;
+
+export const statusPagamentoOpcoes = [
+  "em_aberto",
+  "pago",
+  "descontado",
+  "cancelada",
+] as const;
+
+// De onde veio a sugestão de condutor. O rótulo diz o grau de confiança, porque
+// é isso que o gestor precisa saber antes de confirmar.
+export const rotuloOrigemSugestao: Record<string, string> = {
+  contrato_comodato: "Contrato de comodato",
+  movimentacao: "Saída registrada",
+  ambigua: "Registros conflitantes",
+  nenhuma: "Sem registro na data",
 };
 
 export const rotuloTipoChecklist: Record<string, string> = {

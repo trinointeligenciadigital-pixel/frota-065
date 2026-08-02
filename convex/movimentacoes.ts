@@ -296,6 +296,68 @@ export const minhaAberta = query({
   },
 });
 
+// O que o motorista fez — não o que ele deve.
+//
+// O painel dele era só cobrança: obrigação pendente e uma lista do que ainda não
+// existe. O risco número um do projeto é o revendedor não adotar, e ninguém
+// adota uma ferramenta que só pede. Isto devolve o trabalho dele em números que
+// são dele: quantas saídas, quantos km, para onde.
+//
+// `desdeEm` vem do cliente de propósito: query não lê relógio (o resultado
+// ficaria preso em cache com a data de ontem).
+export const meuResumo = query({
+  args: { token: v.string(), desdeEm: v.number() },
+  handler: async (ctx, args) => {
+    let contexto;
+    try {
+      contexto = await requireSessaoMotorista(ctx, args.token);
+    } catch {
+      return null;
+    }
+    const { motorista } = contexto;
+
+    const minhas = await ctx.db
+      .query("movimentacoes")
+      .withIndex("by_motorista", (q) => q.eq("motoristaId", motorista._id))
+      .order("desc")
+      .take(50);
+
+    const noPeriodo = minhas.filter((m) => m.iniciadaEm >= args.desdeEm);
+    const kmNoPeriodo = noPeriodo.reduce(
+      (soma, m) =>
+        m.hodometroRetorno !== undefined
+          ? soma + (m.hodometroRetorno - m.hodometroSaida)
+          : soma,
+      0,
+    );
+
+    const ultimas = await Promise.all(
+      minhas.slice(0, 3).map(async (m) => {
+        const veiculo = await ctx.db.get(m.veiculoId);
+        return {
+          _id: m._id,
+          destino: m.destino,
+          tipoUso: m.tipoUso,
+          iniciadaEm: m.iniciadaEm,
+          encerradaEm: m.encerradaEm,
+          placa: veiculo?.placa ?? "—",
+          km:
+            m.hodometroRetorno !== undefined
+              ? m.hodometroRetorno - m.hodometroSaida
+              : undefined,
+        };
+      }),
+    );
+
+    return {
+      saidasNoPeriodo: noPeriodo.length,
+      kmNoPeriodo,
+      totalRegistrado: minhas.length,
+      ultimas,
+    };
+  },
+});
+
 // ─────────────────────────────────────────────────────────────────────────
 // Painel do gestor
 // ─────────────────────────────────────────────────────────────────────────

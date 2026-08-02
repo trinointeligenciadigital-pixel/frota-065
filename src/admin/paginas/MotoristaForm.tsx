@@ -7,6 +7,13 @@ import { cpfValido, formatarCpf } from "../../../convex/lib/cpf";
 import { Botao, Campo, Cartao, Selecao } from "../../ui/primitives";
 import { mensagemErro, rotuloTipoMotorista } from "../../ui/labels";
 import { inputParaTimestamp, timestampParaInput } from "../../ui/datas";
+import {
+  apenasDigitos,
+  mascararCategoriaCnh,
+  mascararCnh,
+  mascararCpf,
+  mascararTelefone,
+} from "../../ui/mascaras";
 import { PinProvisorio } from "./PinProvisorio";
 
 type Tipo = "motorista" | "revendedor";
@@ -52,7 +59,7 @@ export function MotoristaForm() {
       setForm({
         nome: m.nome,
         cpf: formatarCpf(m.cpf),
-        telefone: m.telefone,
+        telefone: mascararTelefone(m.telefone),
         email: m.email ?? "",
         cidade: m.cidade ?? "",
         tipo: m.tipo,
@@ -84,7 +91,9 @@ export function MotoristaForm() {
     try {
       const comuns = {
         nome: form.nome,
-        telefone: form.telefone,
+        // O banco guarda só dígitos; a máscara é da tela. Assim o telefone de
+        // um cadastro antigo e o de hoje comparam igual.
+        telefone: apenasDigitos(form.telefone),
         email: form.email || undefined,
         cidade: form.cidade || undefined,
         tipo: form.tipo,
@@ -160,22 +169,23 @@ export function MotoristaForm() {
             <Campo
               label="CPF"
               value={form.cpf}
-              onChange={(e) => set("cpf", e.target.value)}
+              onChange={(e) => set("cpf", mascararCpf(e.target.value))}
               disabled={editando}
               hint={
                 editando
                   ? "O CPF é a chave de login e não é editável."
                   : "É com ele que o motorista entra."
               }
+              placeholder="000.000.000-00"
               inputMode="numeric"
               required
             />
             <Campo
               label="Telefone"
               value={form.telefone}
-              onChange={(e) => set("telefone", e.target.value)}
+              onChange={(e) => set("telefone", mascararTelefone(e.target.value))}
               inputMode="tel"
-              placeholder="65999999999"
+              placeholder="(65) 99999-9999"
               required
             />
             <Selecao
@@ -215,12 +225,16 @@ export function MotoristaForm() {
             <Campo
               label="CNH — número (opcional)"
               value={form.cnhNumero}
-              onChange={(e) => set("cnhNumero", e.target.value)}
+              onChange={(e) => set("cnhNumero", mascararCnh(e.target.value))}
+              inputMode="numeric"
+              placeholder="11 dígitos"
             />
             <Campo
               label="CNH — categoria (opcional)"
               value={form.cnhCategoria}
-              onChange={(e) => set("cnhCategoria", e.target.value.toUpperCase())}
+              onChange={(e) =>
+                set("cnhCategoria", mascararCategoriaCnh(e.target.value))
+              }
               placeholder="B, D, AE…"
             />
             <Campo

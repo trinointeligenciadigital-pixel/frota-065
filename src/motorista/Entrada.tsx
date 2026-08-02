@@ -55,10 +55,18 @@ export function MotoristaEntrada() {
         />
       );
     }
-    // Expirada: cai no login sem alarde. Sessão de 12h vence dormindo.
+    // Expirada: volta para o login, mas dizendo por quê. Cair na tela de senha
+    // sem explicação faz o motorista concluir que errou o PIN — e quem acha que
+    // errou o PIN tenta de novo até bloquear a conta.
   }
 
-  return <MotoristaLogin tokenVeiculo={chaveVeiculo} aoEntrar={guardar} />;
+  return (
+    <MotoristaLogin
+      tokenVeiculo={chaveVeiculo}
+      expirada={sessao?.estado === "expirada"}
+      aoEntrar={guardar}
+    />
+  );
 }
 
 function Aviso({

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Ícone do app. Carvão-petróleo e ouro de sinalização, os dois tokens da
+       marca. A área segura de um ícone "maskable" é o círculo central de 80%:
+       por isso o número fica bem no meio, com folga em volta para o Android
+       recortar em qualquer formato sem cortar dígito. -->
+  <rect width="512" height="512" fill="#0c1e29"/>
+  <text x="256" y="300" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+        font-size="180" font-weight="700" letter-spacing="4"
+        fill="#ffc300" text-anchor="middle">065</text>
+  <text x="256" y="356" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+        font-size="46" font-weight="600" letter-spacing="10"
+        fill="#8ea0aa" text-anchor="middle">FROTA</text>
+</svg>

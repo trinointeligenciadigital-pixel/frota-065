@@ -2,40 +2,80 @@ import { useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import {
-  mensagemErro,
-  niveisCombustivel,
-  rotuloNivelCombustivel,
-} from "../ui/labels";
+import { mensagemErro, niveisCombustivel, opcoesCombustivel } from "../ui/labels";
 import { inputParaTimestamp } from "../ui/datas";
 import { FotoCampo } from "./FotoCampo";
+import { Segmentado } from "./Segmentado";
+import { AvisoRascunho, BarraFormulario } from "./BarraFormulario";
+import {
+  limparRascunho,
+  temConteudo,
+  useRascunhoAuto,
+  useRascunhoInicial,
+} from "./rascunho";
 
 type Nivel = (typeof niveisCombustivel)[number];
+
+type Rascunho = {
+  viagem: boolean;
+  destino: string;
+  cidadeDestino: string;
+  retornoPrevisto: string;
+  hodometro: string;
+  combustivel: Nivel | "";
+  fotoId: Id<"_storage"> | null;
+  observacoes: string;
+};
 
 // Saída do veículo. Mobile-first: o hodômetro é o campo que importa e vem
 // grande, com o valor atual do veículo à vista para conferência.
 export function MotoristaSaida({
   token,
   hodometroAtual,
+  chaveRascunho,
   aoConcluir,
   aoCancelar,
 }: {
   token: string;
   hodometroAtual: number;
+  chaveRascunho: string;
   aoConcluir: () => void;
   aoCancelar: () => void;
 }) {
   const abrir = useMutation(api.movimentacoes.abrir);
-  const [viagem, setViagem] = useState(false);
-  const [destino, setDestino] = useState("");
-  const [cidadeDestino, setCidadeDestino] = useState("");
-  const [retornoPrevisto, setRetornoPrevisto] = useState("");
-  const [hodometro, setHodometro] = useState(String(hodometroAtual));
-  const [combustivel, setCombustivel] = useState<Nivel | "">("");
-  const [fotoId, setFotoId] = useState<Id<"_storage"> | null>(null);
-  const [observacoes, setObservacoes] = useState("");
+  const rascunho = useRascunhoInicial<Rascunho>(chaveRascunho);
+  const [retomado] = useState(() => temConteudo(rascunho));
+  const [viagem, setViagem] = useState(rascunho.viagem ?? false);
+  const [destino, setDestino] = useState(rascunho.destino ?? "");
+  const [cidadeDestino, setCidadeDestino] = useState(
+    rascunho.cidadeDestino ?? "",
+  );
+  const [retornoPrevisto, setRetornoPrevisto] = useState(
+    rascunho.retornoPrevisto ?? "",
+  );
+  const [hodometro, setHodometro] = useState(
+    rascunho.hodometro ?? String(hodometroAtual),
+  );
+  const [combustivel, setCombustivel] = useState<Nivel | "">(
+    rascunho.combustivel ?? "",
+  );
+  const [fotoId, setFotoId] = useState<Id<"_storage"> | null>(
+    rascunho.fotoId ?? null,
+  );
+  const [observacoes, setObservacoes] = useState(rascunho.observacoes ?? "");
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+
+  useRascunhoAuto(chaveRascunho, {
+    viagem,
+    destino,
+    cidadeDestino,
+    retornoPrevisto,
+    hodometro,
+    combustivel,
+    fotoId,
+    observacoes,
+  });
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -55,6 +95,7 @@ export function MotoristaSaida({
         fotoPainelSaidaId: fotoId ?? undefined,
         observacoesSaida: observacoes || undefined,
       });
+      limparRascunho(chaveRascunho);
       aoConcluir();
     } catch (err) {
       setErro(mensagemErro(err));
@@ -64,6 +105,8 @@ export function MotoristaSaida({
 
   return (
     <form onSubmit={enviar} className="space-y-4">
+      <AvisoRascunho visivel={retomado} />
+
       <label className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3">
         <input
           type="checkbox"
@@ -90,7 +133,7 @@ export function MotoristaSaida({
           onChange={(e) => setDestino(e.target.value)}
           required
           placeholder="Ex.: entrega rota centro"
-          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-base text-ink placeholder:text-muted/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-base text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
       </label>
 
@@ -137,25 +180,13 @@ export function MotoristaSaida({
         </span>
       </label>
 
-      <div className="space-y-1.5">
-        <span className="text-xs font-medium text-muted">Combustível</span>
-        <div className="grid grid-cols-5 gap-1.5">
-          {niveisCombustivel.map((n) => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => setCombustivel(combustivel === n ? "" : n)}
-              className={`rounded-lg border px-1 py-2.5 text-xs font-medium transition ${
-                combustivel === n
-                  ? "border-primary bg-primary text-on-primary"
-                  : "border-line bg-surface text-muted"
-              }`}
-            >
-              {rotuloNivelCombustivel[n]}
-            </button>
-          ))}
-        </div>
-      </div>
+      <Segmentado
+        rotulo="Combustível"
+        opcoes={opcoesCombustivel}
+        valor={combustivel}
+        aoMudar={setCombustivel}
+        permiteLimpar
+      />
 
       <FotoCampo
         token={token}
@@ -175,27 +206,21 @@ export function MotoristaSaida({
       </label>
 
       {erro && (
-        <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">
+        <p role="alert" className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">
           {erro}
         </p>
       )}
 
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={aoCancelar}
-          className="rounded-xl border border-line px-4 py-3.5 text-sm font-medium text-muted"
-        >
-          Cancelar
-        </button>
-        <button
-          type="submit"
-          disabled={enviando || !destino.trim() || !hodometro}
-          className="flex-1 rounded-xl bg-primary px-4 py-3.5 text-base font-semibold text-on-primary disabled:opacity-50"
-        >
-          {enviando ? "Registrando…" : viagem ? "Abrir viagem" : "Iniciar saída"}
-        </button>
-      </div>
+      <BarraFormulario
+        rotuloEnviar={viagem ? "Abrir viagem" : "Iniciar saída"}
+        enviando={enviando}
+        podeEnviar={Boolean(destino.trim()) && Boolean(hodometro)}
+        temTrabalho={Boolean(destino.trim()) || fotoId !== null}
+        aoCancelar={() => {
+          limparRascunho(chaveRascunho);
+          aoCancelar();
+        }}
+      />
     </form>
   );
 }

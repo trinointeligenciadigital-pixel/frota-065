@@ -1,14 +1,29 @@
+import { useState } from "react";
 import { useQuery } from "convex/react";
 import { Link } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import { Cartao } from "../../ui/primitives";
-import { rotuloStatusVeiculo } from "../../ui/labels";
+import { rotuloCategoriaDespesa, rotuloStatusVeiculo } from "../../ui/labels";
+import { formatarData } from "../../ui/datas";
+import { formatarMoeda } from "../../ui/moeda";
 
 export function Dashboard() {
   const veiculos = useQuery(api.veiculos.listar, {});
   const usuarios = useQuery(api.usuarios.listar);
   const motoristas = useQuery(api.motoristas.listar, {});
   const abertas = useQuery(api.movimentacoes.listar, { apenasAbertas: true });
+  const despesas = useQuery(api.despesas.listar, { limite: 20 });
+  const [agora] = useState(() => Date.now());
+  const multasPendentes = useQuery(api.multas.listar, {
+    agora,
+    apenasPendentes: true,
+  });
+
+  // Prazo de indicação vencendo é a única coisa neste painel que custa dinheiro
+  // por inação: sem indicar em 30 dias, a multa é paga em dobro.
+  const prazoCritico = (multasPendentes ?? []).filter(
+    (m) => m.severidade === "critico" || m.severidade === "expirado",
+  );
 
   // Saída aberta há mais de 36h é candidata a retorno esquecido — o caso que o
   // encerramento administrativo existe para resolver.
@@ -51,6 +66,22 @@ export function Dashboard() {
           valor={usuarios?.filter((u) => u.ativo).length}
         />
       </div>
+
+      {prazoCritico.length > 0 && (
+        <Link
+          to="/multas"
+          className="block rounded-xl bg-crit-soft px-4 py-3 text-sm text-crit transition hover:brightness-95"
+        >
+          <strong className="font-semibold">
+            {prazoCritico.length} multa{prazoCritico.length === 1 ? "" : "s"} sem
+            condutor indicado
+            {prazoCritico.some((m) => m.severidade === "expirado")
+              ? " — prazo já vencido em alguma"
+              : " e com 5 dias ou menos de prazo"}
+          </strong>{" "}
+          — sem indicar, a empresa paga em dobro. Ver →
+        </Link>
+      )}
 
       {esquecidas.length > 0 && (
         <Link
@@ -109,6 +140,67 @@ export function Dashboard() {
               </li>
             ))}
           </ul>
+        )}
+      </Cartao>
+
+      <Cartao className="p-5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-medium text-ink">
+            Despesas de viagem — últimos lançamentos
+          </h2>
+          <Link
+            to="/movimentacoes"
+            className="text-xs font-medium text-primary hover:text-primary-hover"
+          >
+            Ver movimentações →
+          </Link>
+        </div>
+
+        {despesas === undefined ? (
+          <p className="mt-4 text-sm text-muted">Carregando…</p>
+        ) : despesas.itens.length === 0 ? (
+          <p className="mt-4 text-sm text-muted">
+            Nenhuma despesa de viagem lançada ainda.
+          </p>
+        ) : (
+          <>
+            {/* O total em destaque é só o da empresa. Somar junto o que o
+                comodatário e o motorista pagaram daria um número maior e
+                errado — é decisão de negócio, não de layout. */}
+            <div className="mt-4 flex flex-wrap items-baseline gap-x-5 gap-y-1">
+              <div>
+                <div className="text-xs text-muted">Por conta da empresa</div>
+                <div className="font-mono text-2xl font-semibold text-primary">
+                  {formatarMoeda(despesas.totais.empresa)}
+                </div>
+              </div>
+              <div className="text-xs text-muted">
+                Comodatário {formatarMoeda(despesas.totais.comodatario)} ·
+                Motorista {formatarMoeda(despesas.totais.motorista)}
+              </div>
+            </div>
+
+            <ul className="mt-4 space-y-2">
+              {despesas.itens.slice(0, 5).map((d) => (
+                <li
+                  key={d._id}
+                  className="flex items-center justify-between gap-3 text-sm"
+                >
+                  <span className="min-w-0 truncate text-ink">
+                    <span className="font-mono">{d.placa}</span> ·{" "}
+                    {rotuloCategoriaDespesa[d.categoria]}
+                    <span className="text-muted">
+                      {" "}
+                      · {d.motoristaNome} · {formatarData(d.dataEm)}
+                    </span>
+                  </span>
+                  <span className="shrink-0 font-mono font-medium">
+                    {formatarMoeda(d.valor)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </Cartao>
     </div>
