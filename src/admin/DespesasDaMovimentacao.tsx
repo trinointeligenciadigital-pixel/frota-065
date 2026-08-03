@@ -34,7 +34,7 @@ export function DespesasDaMovimentacao({
   const [lancando, setLancando] = useState(false);
 
   if (dados === undefined) {
-    return <p className="text-xs text-muted">Carregando despesas…</p>;
+    return <p className="text-xs text-muted-ink">Carregando despesas…</p>;
   }
 
   const { itens, totais } = dados;
@@ -43,23 +43,23 @@ export function DespesasDaMovimentacao({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
         <span>
-          <span className="text-xs text-muted">Empresa </span>
+          <span className="text-xs text-muted-ink">Empresa </span>
           <span className="font-mono font-semibold">
             {formatarMoeda(totais.empresa)}
           </span>
         </span>
-        <span className="text-muted">
+        <span className="text-muted-ink">
           <span className="text-xs">Comodatário </span>
           <span className="font-mono">{formatarMoeda(totais.comodatario)}</span>
         </span>
-        <span className="text-muted">
+        <span className="text-muted-ink">
           <span className="text-xs">Motorista </span>
           <span className="font-mono">{formatarMoeda(totais.motorista)}</span>
         </span>
       </div>
 
       {itens.length === 0 ? (
-        <p className="text-xs text-muted">
+        <p className="text-xs text-muted-ink">
           Nenhuma despesa lançada nesta movimentação.
         </p>
       ) : (
@@ -127,10 +127,10 @@ function LinhaDespesa({
           <p className="text-sm font-medium">
             {rotuloCategoriaDespesa[d.categoria]}
             {d.descricao ? (
-              <span className="font-normal text-muted"> · {d.descricao}</span>
+              <span className="font-normal text-muted-ink"> · {d.descricao}</span>
             ) : null}
           </p>
-          <p className="text-xs text-muted">
+          <p className="text-xs text-muted-ink">
             {formatarData(d.dataEm)} · {d.motoristaNome}
             {d.comprovanteId ? (
               <>
@@ -174,7 +174,7 @@ function LinhaDespesa({
 
       {motivo !== null && (
         <div className="mt-3 space-y-2 border-t border-line pt-3">
-          <p className="text-xs text-muted">
+          <p className="text-xs text-muted-ink">
             A despesa some da lista, mas o registro inteiro fica em
             logsAuditoria com o motivo. Use para lançamento duplicado — para
             valor errado, corrija no lugar.

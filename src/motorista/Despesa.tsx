@@ -106,11 +106,11 @@ export function MotoristaDespesa({
       />
 
       <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted">
+        <span className="text-xs font-medium text-muted-ink">
           Valor <span className="text-crit">*</span>
         </span>
         <div className="flex items-center rounded-xl border border-line bg-surface px-4 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25">
-          <span className="text-lg text-muted">R$</span>
+          <span className="text-lg text-muted-ink">R$</span>
           <input
             value={centavosParaTexto(centavos)}
             onChange={(e) => setCentavos(digitosParaCentavos(e.target.value))}
@@ -122,7 +122,7 @@ export function MotoristaDespesa({
       </label>
 
       <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted">
+        <span className="text-xs font-medium text-muted-ink">
           Descrição{" "}
           {categoria === "outro" ? (
             <span className="text-crit">*</span>
@@ -138,7 +138,7 @@ export function MotoristaDespesa({
               ? "O que foi esta despesa?"
               : "Praça do km 120, almoço em Rondonópolis…"
           }
-          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
       </label>
 
@@ -152,7 +152,7 @@ export function MotoristaDespesa({
       <button
         type="button"
         onClick={() => setPorMinhaConta((v) => !v)}
-        className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm transition ${
+        className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
           porMinhaConta
             ? "border-line bg-surface text-ink"
             : "border-primary/40 bg-primary/5 text-ink"
@@ -162,7 +162,7 @@ export function MotoristaDespesa({
           <span className="font-medium">
             {porMinhaConta ? "Foi por minha conta" : "A empresa reembolsa"}
           </span>
-          <span className="mt-0.5 block text-xs text-muted">
+          <span className="mt-0.5 block text-xs text-muted-ink">
             Toque para trocar. O gestor pode reclassificar depois.
           </span>
         </span>

@@ -14,6 +14,7 @@ import type * as acessos from "../acessos.js";
 import type * as alertas from "../alertas.js";
 import type * as arquivos from "../arquivos.js";
 import type * as auditoria from "../auditoria.js";
+import type * as avarias from "../avarias.js";
 import type * as checkIns from "../checkIns.js";
 import type * as checklists from "../checklists.js";
 import type * as comodatos from "../comodatos.js";
@@ -56,6 +57,7 @@ declare const fullApi: ApiFromModules<{
   alertas: typeof alertas;
   arquivos: typeof arquivos;
   auditoria: typeof auditoria;
+  avarias: typeof avarias;
   checkIns: typeof checkIns;
   checklists: typeof checklists;
   comodatos: typeof comodatos;

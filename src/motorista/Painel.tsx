@@ -19,6 +19,8 @@ import { MotoristaCheckIn } from "./CheckIn";
 import { MotoristaDespesa } from "./Despesa";
 import { MotoristaAbastecimento } from "./Abastecimento";
 import { MotoristaManutencao } from "./Manutencao";
+import { MotoristaAvaria } from "./Avaria";
+import { MotoristaDocumentos } from "./Documentos";
 import { MotoristaMultas } from "./Multas";
 import { formatarMoeda } from "../ui/moeda";
 
@@ -55,6 +57,8 @@ const JA_IMPLEMENTADAS = new Set([
   "podeAbastecer",
   "podeLancarDespesa",
   "podeSolicitarManutencao",
+  "podeComunicarAvaria",
+  "podeVerDocumentos",
   "podeVerMultas",
 ]);
 
@@ -66,7 +70,8 @@ type Tela =
   | "checkin"
   | "despesa"
   | "abastecimento"
-  | "manutencao";
+  | "manutencao"
+  | "avaria";
 
 // O relógio mora aqui, e não no painel, para que o tique de cada minuto
 // re-renderize três linhas de aviso em vez da tela inteira — com a lista de
@@ -128,6 +133,7 @@ export function MotoristaPainel({
     token: tokenSessao,
     agora,
   });
+  const documentos = useQuery(api.documentos.meus, { token: tokenSessao, agora });
   const minhasMultas = useQuery(api.multas.minhas, { token: tokenSessao });
   const meuResumo = useQuery(api.movimentacoes.meuResumo, {
     token: tokenSessao,
@@ -167,6 +173,7 @@ export function MotoristaPainel({
     despesa: "Lançar despesa",
     abastecimento: "Registrar abastecimento",
     manutencao: "Registrar manutenção",
+    avaria: "Comunicar avaria",
   }[tela];
 
   return (
@@ -188,14 +195,14 @@ export function MotoristaPainel({
           {tela === "painel" ? (
             <button
               onClick={() => setConfirmandoSaida(true)}
-              className="min-h-11 shrink-0 rounded-lg border border-rail-line px-4 text-sm font-medium text-rail-muted transition hover:text-rail-ink"
+              className="min-h-11 shrink-0 rounded-lg border border-rail-line px-4 text-sm font-medium text-rail-muted transition hover:text-rail-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             >
               Sair
             </button>
           ) : (
             <button
               onClick={() => setTela("painel")}
-              className="min-h-11 shrink-0 rounded-lg border border-rail-line px-4 text-sm font-medium text-rail-muted"
+              className="min-h-11 shrink-0 rounded-lg border border-rail-line px-4 text-sm font-medium text-rail-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             >
               Voltar
             </button>
@@ -220,13 +227,13 @@ export function MotoristaPainel({
             <div className="mt-3 flex gap-2">
               <button
                 onClick={() => setConfirmandoSaida(false)}
-                className="min-h-12 flex-1 rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink"
+                className="min-h-12 flex-1 rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
                 Continuar aqui
               </button>
               <button
                 onClick={encerrarSessao}
-                className="min-h-12 flex-1 rounded-xl border border-crit/30 bg-crit-soft px-4 text-sm font-semibold text-crit"
+                className="min-h-12 flex-1 rounded-xl border border-crit/30 bg-crit-soft px-4 text-sm font-semibold text-crit focus:outline-none focus-visible:ring-2 focus-visible:ring-crit/50"
               >
                 Sair mesmo assim
               </button>
@@ -344,6 +351,17 @@ export function MotoristaPainel({
           />
         )}
 
+        {tela === "avaria" && (
+          <MotoristaAvaria
+            token={tokenSessao}
+            chaveRascunho={`${veiculo.placa}:avaria`}
+            aoConcluir={() =>
+              voltar("Avaria comunicada. O gestor vai ver isso no veículo.")
+            }
+            aoCancelar={() => setTela("painel")}
+          />
+        )}
+
         {tela === "painel" && (
           <>
             {aviso && (
@@ -353,9 +371,9 @@ export function MotoristaPainel({
             )}
 
             <section className="rounded-2xl border border-line bg-surface p-4">
-              <div className="text-sm text-muted">Olá,</div>
+              <div className="text-sm text-muted-ink">Olá,</div>
               <div className="text-lg font-semibold">{motorista.nome}</div>
-              <div className="mt-1 text-xs text-muted">
+              <div className="mt-1 text-xs text-muted-ink">
                 {rotuloTipoMotorista[motorista.tipo]} · sessão até{" "}
                 {formatarDataHora(sessao.expiraEm)}
               </div>
@@ -381,7 +399,7 @@ export function MotoristaPainel({
             )}
 
             {aberta === undefined ? (
-              <section className="rounded-2xl border border-line bg-surface p-4 text-sm text-muted">
+              <section className="rounded-2xl border border-line bg-surface p-4 text-sm text-muted-ink">
                 Verificando o veículo…
               </section>
             ) : aberta ? (
@@ -395,7 +413,7 @@ export function MotoristaPainel({
                   </span>
                 </div>
                 <p className="mt-1 text-base font-medium">{aberta.destino}</p>
-                <dl className="mt-3 space-y-1 text-xs text-muted">
+                <dl className="mt-3 space-y-1 text-xs text-muted-ink">
                   <div>Saída: {formatarDataHora(aberta.iniciadaEm)}</div>
                   <div>
                     Hodômetro na saída:{" "}
@@ -412,20 +430,24 @@ export function MotoristaPainel({
                 </dl>
 
                 {!aberta.minha ? (
-                  <p className="mt-3 rounded-lg bg-surface px-3 py-2 text-xs text-muted">
+                  <p className="mt-3 rounded-lg bg-surface px-3 py-2 text-xs text-muted-ink">
                     Esta saída foi aberta por outro motorista. Só o admin pode
                     encerrá-la.
                   </p>
                 ) : permissoes.podeFinalizarRetorno ? (
                   <button
                     onClick={() => setTela("retorno")}
-                    className="mt-4 w-full rounded-xl bg-primary px-4 py-3.5 text-base font-semibold text-on-primary"
+                    className="mt-4 w-full rounded-xl bg-primary px-4 py-3.5 text-base font-semibold text-on-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                   >
                     Finalizar retorno
                   </button>
                 ) : (
-                  <p className="mt-3 text-xs text-muted">
-                    Você não tem permissão para finalizar retorno neste veículo.
+                  // "Recusa explica": nomeia a regra (é concessão por
+                  // veículo, não um bloqueio geral) e dá o caminho — nunca só
+                  // "sem permissão" parado, sem próximo passo.
+                  <p className="mt-3 rounded-lg bg-info-soft px-3 py-2 text-xs text-info">
+                    Seu acesso a este veículo não inclui finalizar retorno.
+                    Fale com o gestor para liberar.
                   </p>
                 )}
 
@@ -451,7 +473,7 @@ export function MotoristaPainel({
                               {rotuloCategoriaDespesa[d.categoria]}
                               {d.descricao ? ` · ${d.descricao}` : ""}
                               {d.responsavelFinanceiro === "motorista" && (
-                                <span className="text-muted">
+                                <span className="text-muted-ink">
                                   {" "}
                                   · por sua conta
                                 </span>
@@ -467,7 +489,7 @@ export function MotoristaPainel({
 
                     <button
                       onClick={() => setTela("despesa")}
-                      className="mt-3 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink"
+                      className="mt-3 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                     >
                       Lançar despesa
                     </button>
@@ -487,12 +509,12 @@ export function MotoristaPainel({
               >
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-sm font-semibold">Veículo em comodato</h2>
-                  <span className="text-xs text-muted">{comodato.numero}</span>
+                  <span className="text-xs text-muted-ink">{comodato.numero}</span>
                 </div>
 
                 <p
                   className={`mt-2 text-sm ${
-                    comodato.diasAtrasoCheckIn > 0 ? "text-warn" : "text-muted"
+                    comodato.diasAtrasoCheckIn > 0 ? "text-warn" : "text-muted-ink"
                   }`}
                 >
                   {comodato.diasAtrasoCheckIn > 0 ? (
@@ -512,7 +534,7 @@ export function MotoristaPainel({
                   )}
                 </p>
 
-                <dl className="mt-3 space-y-1 text-xs text-muted">
+                <dl className="mt-3 space-y-1 text-xs text-muted-ink">
                   <div>Entrega: {formatarData(comodato.inicioEm)}</div>
                   <div>
                     Rodados no contrato:{" "}
@@ -532,14 +554,14 @@ export function MotoristaPainel({
                 {permissoes.podeFazerCheckIn ? (
                   <button
                     onClick={() => setTela("checkin")}
-                    className="mt-4 w-full rounded-xl bg-primary px-4 py-3.5 text-base font-semibold text-on-primary"
+                    className="mt-4 w-full rounded-xl bg-primary px-4 py-3.5 text-base font-semibold text-on-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                   >
                     Fazer check-in
                   </button>
                 ) : (
-                  <p className="mt-3 text-xs text-muted">
-                    Você não tem permissão para registrar check-in. Fale com o
-                    gestor.
+                  <p className="mt-3 rounded-lg bg-info-soft px-3 py-2 text-xs text-info">
+                    Seu acesso a este veículo não inclui check-in de comodato.
+                    Fale com o gestor para liberar.
                   </p>
                 )}
               </section>
@@ -548,13 +570,14 @@ export function MotoristaPainel({
                 {permissoes.podeIniciarSaida || permissoes.podeAbrirViagem ? (
                   <button
                     onClick={() => setTela("saida")}
-                    className="w-full rounded-xl bg-primary px-4 py-4 text-base font-semibold text-on-primary"
+                    className="w-full rounded-xl bg-primary px-4 py-4 text-base font-semibold text-on-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                   >
                     Iniciar saída
                   </button>
                 ) : (
-                  <div className="rounded-2xl border border-line bg-surface p-4 text-sm text-muted">
-                    Você não tem permissão para abrir saída neste veículo.
+                  <div className="rounded-2xl border border-info/40 bg-info-soft p-4 text-sm text-info">
+                    Seu acesso a este veículo não inclui abrir saída. Fale com
+                    o gestor para liberar.
                   </div>
                 )}
               </section>
@@ -563,7 +586,7 @@ export function MotoristaPainel({
             {permissoes.podePreencherChecklist && (
               <button
                 onClick={() => setTela("checklist")}
-                className="w-full rounded-xl border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink"
+                className="w-full rounded-xl border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
                 Preencher checklist {aberta ? "de retorno" : "de saída"}
               </button>
@@ -574,7 +597,7 @@ export function MotoristaPainel({
             {permissoes.podeAbastecer && (
               <button
                 onClick={() => setTela("abastecimento")}
-                className="w-full rounded-xl border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink"
+                className="w-full rounded-xl border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
                 Registrar abastecimento
               </button>
@@ -585,9 +608,20 @@ export function MotoristaPainel({
             {permissoes.podeSolicitarManutencao && (
               <button
                 onClick={() => setTela("manutencao")}
-                className="w-full rounded-xl border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink"
+                className="w-full rounded-xl border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
                 Registrar manutenção
+              </button>
+            )}
+
+            {/* Avaria também não depende de saída aberta — "aconteceu agora"
+                não espera a próxima saída para ser relatado. */}
+            {permissoes.podeComunicarAvaria && (
+              <button
+                onClick={() => setTela("avaria")}
+                className="w-full rounded-xl border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              >
+                Comunicar avaria
               </button>
             )}
 
@@ -595,20 +629,20 @@ export function MotoristaPainel({
               <h2 className="text-sm font-semibold">Veículo</h2>
               <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
                 <div>
-                  <dt className="text-xs text-muted">Hodômetro</dt>
+                  <dt className="text-xs text-muted-ink">Hodômetro</dt>
                   <dd className="font-medium">
                     {veiculo.hodometroAtual.toLocaleString("pt-BR")} km
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted">Combustível</dt>
+                  <dt className="text-xs text-muted-ink">Combustível</dt>
                   <dd className="font-medium">
                     {rotuloCombustivel[veiculo.combustivel] ??
                       veiculo.combustivel}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted">Situação</dt>
+                  <dt className="text-xs text-muted-ink">Situação</dt>
                   <dd className="font-medium">
                     {rotuloStatusVeiculo[veiculo.status] ?? veiculo.status}
                   </dd>
@@ -647,7 +681,7 @@ export function MotoristaPainel({
                                 ? "font-semibold text-crit"
                                 : p.status === "proxima"
                                   ? "font-semibold text-warn"
-                                  : "text-muted"
+                                  : "text-muted-ink"
                             }`}
                           >
                             {p.texto}
@@ -656,7 +690,7 @@ export function MotoristaPainel({
                       ))}
                     </ul>
                   ) : (
-                    <p className="mt-2 text-xs text-muted">
+                    <p className="mt-2 text-xs text-muted-ink">
                       Nenhuma revisão programada para este veículo.
                     </p>
                   )}
@@ -705,7 +739,7 @@ export function MotoristaPainel({
                   </div>
 
                   {combustivel.consumoMedio === undefined && (
-                    <p className="mt-1 text-xs text-muted">
+                    <p className="mt-1 text-xs text-muted-ink">
                       O km/l aparece depois de dois abastecimentos com o tanque
                       cheio.
                     </p>
@@ -717,7 +751,7 @@ export function MotoristaPainel({
                         key={a._id}
                         className="flex items-baseline justify-between gap-3 text-xs"
                       >
-                        <span className="min-w-0 truncate text-muted">
+                        <span className="min-w-0 truncate text-muted-ink">
                           {formatarData(a.dataEm)} ·{" "}
                           {a.litros.toLocaleString("pt-BR")} L
                           {a.tanqueCheio ? "" : " (parcial)"}
@@ -746,7 +780,7 @@ export function MotoristaPainel({
                   <div className="h-12 animate-pulse rounded-lg bg-ground" />
                 </div>
               ) : !meuResumo || meuResumo.totalRegistrado === 0 ? (
-                <p className="mt-2 text-sm text-muted">
+                <p className="mt-2 text-sm text-muted-ink">
                   Assim que você registrar a primeira saída, os seus km
                   aparecem aqui.
                 </p>
@@ -754,13 +788,13 @@ export function MotoristaPainel({
                 <>
                   <dl className="mt-3 grid grid-cols-2 gap-3">
                     <div>
-                      <dt className="text-xs text-muted">Saídas no mês</dt>
+                      <dt className="text-xs text-muted-ink">Saídas no mês</dt>
                       <dd className="font-mono text-xl font-semibold">
                         {meuResumo.saidasNoPeriodo}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-muted">Km rodados</dt>
+                      <dt className="text-xs text-muted-ink">Km rodados</dt>
                       <dd className="font-mono text-xl font-semibold">
                         {meuResumo.kmNoPeriodo.toLocaleString("pt-BR")}
                       </dd>
@@ -778,7 +812,7 @@ export function MotoristaPainel({
                             <span className="font-mono">{m.placa}</span> ·{" "}
                             {m.destino}
                           </span>
-                          <span className="shrink-0 text-muted">
+                          <span className="shrink-0 text-muted-ink">
                             {formatarData(m.iniciadaEm)}
                             {m.km !== undefined
                               ? ` · ${m.km.toLocaleString("pt-BR")} km`
@@ -796,12 +830,18 @@ export function MotoristaPainel({
               {motorista.cnhValidade !== undefined &&
                 diasCnh !== null &&
                 diasCnh > 60 && (
-                  <p className="mt-3 border-t border-line pt-3 text-xs text-muted">
+                  <p className="mt-3 border-t border-line pt-3 text-xs text-muted-ink">
                     Sua CNH está válida até{" "}
                     {formatarData(motorista.cnhValidade)}.
                   </p>
                 )}
             </section>
+
+            {/* Documentos do veículo e a própria CNH. Quem para na blitz com
+                o CRLV vencido é ele, não o gestor. */}
+            {permissoes.podeVerDocumentos && documentos && (
+              <MotoristaDocumentos documentos={documentos} />
+            )}
 
             {/* Multas dele. Vem antes da lista de "em breve" porque é
                 informação que muda a vida do motorista, não recado do sistema. */}
@@ -821,7 +861,7 @@ export function MotoristaPainel({
                       className="flex items-center justify-between gap-3 rounded-lg bg-ground px-3 py-2.5 text-sm"
                     >
                       <span>{rotuloPermissao[chave]}</span>
-                      <span className="shrink-0 text-xs text-muted">
+                      <span className="shrink-0 text-xs text-muted-ink">
                         em breve
                       </span>
                     </li>

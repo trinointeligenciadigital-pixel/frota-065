@@ -88,11 +88,11 @@ function Aviso({
             </>
           )}
         </h1>
-        <p className="text-sm text-muted">{texto}</p>
+        <p className="text-sm text-muted-ink">{texto}</p>
         {acao && (
           <button
             onClick={acao.aoClicar}
-            className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-on-primary"
+            className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-on-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
           >
             {acao.rotulo}
           </button>

@@ -118,14 +118,14 @@ export function MotoristaSaida({
           <span className="block text-sm font-medium text-ink">
             É viagem longa
           </span>
-          <span className="block text-xs text-muted">
+          <span className="block text-xs text-muted-ink">
             Marque se vai pernoitar fora ou sair da região.
           </span>
         </span>
       </label>
 
       <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted">
+        <span className="text-xs font-medium text-muted-ink">
           Destino <span className="text-crit">*</span>
         </span>
         <input
@@ -133,14 +133,14 @@ export function MotoristaSaida({
           onChange={(e) => setDestino(e.target.value)}
           required
           placeholder="Ex.: entrega rota centro"
-          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-base text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-base text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
       </label>
 
       {viagem && (
         <>
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-muted">
+            <span className="text-xs font-medium text-muted-ink">
               Cidade de destino
             </span>
             <input
@@ -150,7 +150,7 @@ export function MotoristaSaida({
             />
           </label>
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-muted">
+            <span className="text-xs font-medium text-muted-ink">
               Retorno previsto
             </span>
             <input
@@ -164,7 +164,7 @@ export function MotoristaSaida({
       )}
 
       <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted">
+        <span className="text-xs font-medium text-muted-ink">
           Hodômetro de saída (km) <span className="text-crit">*</span>
         </span>
         <input
@@ -174,7 +174,7 @@ export function MotoristaSaida({
           required
           className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
-        <span className="text-xs text-muted">
+        <span className="text-xs text-muted-ink">
           Último registrado: {hodometroAtual.toLocaleString("pt-BR")} km. Não
           pode ser menor.
         </span>
@@ -196,7 +196,7 @@ export function MotoristaSaida({
       />
 
       <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted">Observações</span>
+        <span className="text-xs font-medium text-muted-ink">Observações</span>
         <textarea
           value={observacoes}
           onChange={(e) => setObservacoes(e.target.value)}

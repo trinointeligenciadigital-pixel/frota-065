@@ -45,7 +45,7 @@ export function MotoristaMultas({
     return (
       <section className="rounded-2xl border border-line bg-surface p-4">
         <h2 className="text-sm font-semibold">Suas multas</h2>
-        <p className="mt-2 text-sm text-muted">
+        <p className="mt-2 text-sm text-muted-ink">
           Nenhuma multa indicada a você. Se alguma chegar, ela aparece aqui
           antes de virar ponto na sua CNH.
         </p>
@@ -72,7 +72,7 @@ export function MotoristaMultas({
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-sm font-medium text-ink">{m.descricao}</p>
-                <p className="mt-0.5 text-xs text-muted">
+                <p className="mt-0.5 text-xs text-muted-ink">
                   <span className="font-mono">{m.placa}</span> ·{" "}
                   {formatarData(m.cometidaEm)} · {m.local}
                 </p>
@@ -81,13 +81,13 @@ export function MotoristaMultas({
                 <div className="font-mono text-sm font-semibold">
                   {formatarMoeda(m.valor)}
                 </div>
-                <div className="text-xs text-muted">
+                <div className="text-xs text-muted-ink">
                   {m.pontos} ponto{m.pontos === 1 ? "" : "s"}
                 </div>
               </div>
             </div>
 
-            <p className="mt-2 text-xs text-muted">
+            <p className="mt-2 text-xs text-muted-ink">
               {rotuloGravidadeMulta[m.gravidade]} · auto {m.autoInfracao} · paga
               por {rotuloResponsavel[m.responsavelFinanceiro]?.toLowerCase()}
             </p>
@@ -110,7 +110,7 @@ export function MotoristaMultas({
                   }
                 }}
                 disabled={ocupado === m._id}
-                className="mt-3 min-h-12 w-full rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink disabled:opacity-50"
+                className="mt-3 min-h-12 w-full rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
                 {ocupado === m._id ? "Registrando…" : "Estou ciente"}
               </button>

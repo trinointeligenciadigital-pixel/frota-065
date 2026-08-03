@@ -1199,6 +1199,257 @@ describe("alertas", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────
+// Avaria comunicada — a permissão existia desde o schema original sem
+// mutation nem tela atrás dela; isto testa a mutation que fechou a lacuna.
+// ─────────────────────────────────────────────────────────────────────────
+describe("avaria comunicada", () => {
+  test("motorista com permissão comunica e aparece na lista do veículo", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+
+    const fotoId = await t.run(async (ctx) => {
+      const blob = new Blob(["foto"]);
+      return await ctx.storage.store(blob);
+    });
+
+    const { avariaId } = await t.mutation(api.avarias.registrar, {
+      token: "sessao-joao",
+      descricao: "Arranhão no para-choque traseiro",
+      gravidade: "leve",
+      fotoId,
+    });
+
+    const registro = await t.run(async (ctx) => ctx.db.get(avariaId));
+    expect(registro?.status).toBe("aberta");
+    expect(registro?.motoristaId).toBe(base.joao);
+
+    await t.run(async (ctx) => {
+      await ctx.db.insert("usuarios", {
+        clerkId: "clerk_admin",
+        empresaId: base.empresaId,
+        nome: "Gestora",
+        email: "gestora@065.com.br",
+        papel: "admin",
+        ativo: true,
+      });
+    });
+    const comoAdmin = t.withIdentity({ subject: "clerk_admin" });
+    const doVeiculo = await comoAdmin.query(api.avarias.porVeiculo, {
+      veiculoId: base.veiculoId,
+    });
+    expect(doVeiculo).toHaveLength(1);
+    expect(doVeiculo[0].descricao).toBe("Arranhão no para-choque traseiro");
+  });
+
+  test("sem a permissão, a mutation recusa", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+
+    // Concessão com a exceção explícita desligada — o mesmo padrão de
+    // permissoesVeiculo.excecoes usado no resto do sistema.
+    await t.run(async (ctx) => {
+      const concessao = await ctx.db
+        .query("permissoesVeiculo")
+        .withIndex("by_motorista_veiculo", (q) =>
+          q.eq("motoristaId", base.joao).eq("veiculoId", base.veiculoId),
+        )
+        .unique();
+      if (concessao) {
+        await ctx.db.patch(concessao._id, {
+          excecoes: { podeComunicarAvaria: false },
+        });
+      }
+    });
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+
+    const fotoId = await t.run(async (ctx) =>
+      ctx.storage.store(new Blob(["foto"])),
+    );
+
+    await expect(
+      t.mutation(api.avarias.registrar, {
+        token: "sessao-joao",
+        descricao: "Não devia registrar isto",
+        gravidade: "leve",
+        fotoId,
+      }),
+    ).rejects.toThrow();
+  });
+
+  test("descrição curta demais é recusada", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+
+    const fotoId = await t.run(async (ctx) =>
+      ctx.storage.store(new Blob(["foto"])),
+    );
+
+    // "Oi" tem menos de 5 caracteres — a mensagem tem que dizer o que
+    // aconteceu, não só que algo aconteceu.
+    await expect(
+      t.mutation(api.avarias.registrar, {
+        token: "sessao-joao",
+        descricao: "Oi",
+        gravidade: "leve",
+        fotoId,
+      }),
+    ).rejects.toThrow();
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// Checklist por veículo — ordem cronológica, não agrupada por tipo.
+//
+// A lacuna original: `checklists.porMovimentacao` e `meusDoVeiculo` existiam
+// no backend e nenhuma tela chamava nenhuma das duas — o checklist de uso
+// comum (saída/retorno) era invisível ao gestor. A correção trouxe
+// `checklists.porVeiculo` com um índice novo (`by_veiculo_registrado`);
+// este teste prova que ele ordena por tempo. O índice antigo disponível
+// (`by_veiculo_tipo`) ordenaria por tipo primeiro — juntando todo "saida" e
+// só depois todo "entrega", em vez de intercalar pela data real.
+// ─────────────────────────────────────────────────────────────────────────
+describe("checklists por veículo", () => {
+  test("lista em ordem cronológica mesmo com tipos diferentes", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    const agora = Date.now();
+
+    const ids = await t.run(async (ctx) => {
+      // "entrega" (alfabeticamente antes de "saida") é o mais RECENTE;
+      // "saida" é o mais ANTIGO. Ordenar por tipo em vez de tempo inverteria
+      // a posição dos dois.
+      const recente = await ctx.db.insert("checklists", {
+        empresaId: base.empresaId,
+        veiculoId: base.veiculoId,
+        motoristaId: base.joao,
+        tipo: "entrega",
+        hodometro: 100_100,
+        itens: [],
+        fotos: [],
+        registradoPor: base.joao,
+        registradoEm: agora,
+      });
+      const antigo = await ctx.db.insert("checklists", {
+        empresaId: base.empresaId,
+        veiculoId: base.veiculoId,
+        motoristaId: base.joao,
+        tipo: "saida",
+        hodometro: 100_000,
+        itens: [],
+        fotos: [],
+        registradoPor: base.joao,
+        registradoEm: agora - 10 * DIA,
+      });
+      return { recente, antigo };
+    });
+
+    await t.run(async (ctx) => {
+      await ctx.db.insert("usuarios", {
+        clerkId: "clerk_admin",
+        empresaId: base.empresaId,
+        nome: "Gestora",
+        email: "gestora@065.com.br",
+        papel: "admin",
+        ativo: true,
+      });
+    });
+    const lista = await t
+      .withIdentity({ subject: "clerk_admin" })
+      .query(api.checklists.porVeiculo, { veiculoId: base.veiculoId });
+
+    expect(lista.map((c) => c._id)).toEqual([ids.recente, ids.antigo]);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// Dois remendos de auditoria anterior, ambos "campo que não tinha como voltar
+// a ficar vazio".
+// ─────────────────────────────────────────────────────────────────────────
+describe("limpar campo opcional", () => {
+  test("manutencoes.reclassificar zera o valor com limparValor", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("usuarios", {
+        clerkId: "clerk_admin",
+        empresaId: base.empresaId,
+        nome: "Gestora",
+        email: "gestora@065.com.br",
+        papel: "admin",
+        ativo: true,
+      });
+    });
+
+    const manutencaoId = await t.run(async (ctx) =>
+      ctx.db.insert("manutencoes", {
+        empresaId: base.empresaId,
+        veiculoId: base.veiculoId,
+        tipo: "corretiva",
+        descricao: "Troca de pastilhas",
+        dataEm: Date.now(),
+        hodometro: 100_100,
+        valor: 420_000, // digitado errado, dez vezes mais
+        responsavelFinanceiro: "empresa",
+        statusComprovacao: "dispensada",
+        registradoPor: "clerk_admin",
+      }),
+    );
+
+    const comoAdmin = t.withIdentity({ subject: "clerk_admin" });
+    // Antes da correção, não existia um jeito de o valor voltar a "sem
+    // valor" — só de trocar por outro número.
+    await comoAdmin.mutation(api.manutencoes.reclassificar, {
+      manutencaoId,
+      limparValor: true,
+    });
+
+    const registro = await t.run(async (ctx) => ctx.db.get(manutencaoId));
+    expect(registro?.valor).toBeUndefined();
+  });
+
+  test("documentos.atualizar limpa identificador com string vazia, não grava vazio", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("usuarios", {
+        clerkId: "clerk_admin",
+        empresaId: base.empresaId,
+        nome: "Gestora",
+        email: "gestora@065.com.br",
+        papel: "admin",
+        ativo: true,
+      });
+    });
+
+    const documentoId = await t.run(async (ctx) =>
+      ctx.db.insert("documentos", {
+        empresaId: base.empresaId,
+        escopo: "veiculo",
+        veiculoId: base.veiculoId,
+        tipo: "crlv",
+        identificador: "2026000123456",
+        vencimentoEm: Date.now() + 30 * DIA,
+        responsavelFinanceiro: "empresa",
+        status: "vigente",
+      }),
+    );
+
+    const comoAdmin = t.withIdentity({ subject: "clerk_admin" });
+    // `?? documento.identificador` mantinha "" gravado — string vazia não é
+    // nullish, então o `??` não caía no valor anterior nem virava undefined.
+    await comoAdmin.mutation(api.documentos.atualizar, {
+      documentoId,
+      identificador: "",
+    });
+
+    const registro = await t.run(async (ctx) => ctx.db.get(documentoId));
+    expect(registro?.identificador).toBeUndefined();
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
 // Regra 1 — logsAuditoria é append-only e registra o que importa
 // ─────────────────────────────────────────────────────────────────────────
 describe("auditoria", () => {

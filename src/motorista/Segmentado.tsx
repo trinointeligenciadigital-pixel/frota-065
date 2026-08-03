@@ -62,7 +62,7 @@ export function Segmentado<T extends string>({
   return (
     <div className="space-y-1.5">
       {rotulo && (
-        <span id={idRotulo} className="block text-xs font-medium text-muted">
+        <span id={idRotulo} className="block text-xs font-medium text-muted-ink">
           {rotulo}
         </span>
       )}
@@ -91,14 +91,19 @@ export function Segmentado<T extends string>({
               onClick={() =>
                 aoMudar(ativo && permiteLimpar ? "" : opcao.valor)
               }
-              className={`flex items-center justify-center rounded-lg border-2 px-1 text-center leading-tight transition ${
+              className={`flex items-center justify-center rounded-lg border-2 px-1 text-center leading-tight transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
                 compacto ? "min-h-11 text-xs" : "min-h-12 text-sm"
               } ${
                 ativo
                   ? tom === "alerta"
                     ? "border-warn bg-warn-soft font-semibold text-warn"
-                    : "border-ink bg-primary font-semibold text-on-primary"
-                  : "border-line bg-surface font-medium text-muted"
+                    : // Sem preencher de ouro: a Regra do Ouro Raro reserva
+                      // essa cor para "esta é a ação" — o CTA de envio da
+                      // tela. Um checklist com 8 itens marcados preenchia 8
+                      // pílulas de dourado sólido antes desta correção, e o
+                      // ouro parava de significar qualquer coisa.
+                      "border-ink bg-ink/5 font-semibold text-ink"
+                  : "border-line bg-surface font-medium text-muted-ink"
               }`}
             >
               {opcao.rotulo}

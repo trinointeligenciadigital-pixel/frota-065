@@ -80,7 +80,7 @@ export function MotoristaCheckIn({
       </p>
 
       <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted">
+        <span className="text-xs font-medium text-muted-ink">
           Hodômetro (km) <span className="text-crit">*</span>
         </span>
         <input
@@ -90,7 +90,7 @@ export function MotoristaCheckIn({
           required
           className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
-        <span className="text-xs text-muted">
+        <span className="text-xs text-muted-ink">
           Último registrado: {hodometroAtual.toLocaleString("pt-BR")} km
         </span>
       </label>
@@ -104,14 +104,14 @@ export function MotoristaCheckIn({
       />
 
       <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted">
+        <span className="text-xs font-medium text-muted-ink">
           Observações (opcional)
         </span>
         <input
           value={observacoes}
           onChange={(e) => setObservacoes(e.target.value)}
           placeholder="Algo que o gestor precise saber?"
-          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
       </label>
 
@@ -133,7 +133,7 @@ export function MotoristaCheckIn({
       />
 
       {!fotoId && (
-        <p className="text-center text-xs text-muted">
+        <p className="text-center text-xs text-muted-ink">
           A foto do hodômetro é obrigatória.
         </p>
       )}

@@ -39,14 +39,14 @@ export function BarraFormulario({
           <button
             type="button"
             onClick={() => setConfirmando(false)}
-            className="min-h-12 flex-1 rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink"
+            className="min-h-12 flex-1 rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
           >
             Voltar ao formulário
           </button>
           <button
             type="button"
             onClick={aoCancelar}
-            className="min-h-12 flex-1 rounded-xl border border-crit/30 bg-crit-soft px-4 text-sm font-semibold text-crit"
+            className="min-h-12 flex-1 rounded-xl border border-crit/30 bg-crit-soft px-4 text-sm font-semibold text-crit focus:outline-none focus-visible:ring-2 focus-visible:ring-crit/50"
           >
             Descartar
           </button>
@@ -57,17 +57,21 @@ export function BarraFormulario({
 
   return (
     <div className="flex gap-2">
+      {/* focus-visible, não focus: só marca o anel para navegação por
+          teclado, sem o círculo residual que o toque deixa em iOS/Android. A
+          mesma regra vale nos três botões deste arquivo — Cancelar, Enviar,
+          e os dois da confirmação de descarte acima. */}
       <button
         type="button"
         onClick={() => (temTrabalho ? setConfirmando(true) : aoCancelar())}
-        className="min-h-12 rounded-xl border border-line px-4 text-sm font-medium text-muted"
+        className="min-h-12 rounded-xl border border-line px-4 text-sm font-medium text-muted-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
       >
         Cancelar
       </button>
       <button
         type="submit"
         disabled={enviando || !podeEnviar}
-        className="min-h-12 flex-1 rounded-xl bg-primary px-4 text-base font-semibold text-on-primary transition hover:bg-primary-hover disabled:opacity-50"
+        className="min-h-12 flex-1 rounded-xl bg-primary px-4 text-base font-semibold text-on-primary transition hover:bg-primary-hover disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
       >
         {enviando ? rotuloEnviando : rotuloEnviar}
       </button>

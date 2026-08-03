@@ -115,7 +115,7 @@ export function ComodatoForm() {
     <form onSubmit={enviar} className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Novo comodato</h1>
-        <p className="text-sm text-muted">
+        <p className="text-sm text-muted-ink">
           A entrega e o contrato são gravados juntos. Sem as seis fotos, o
           contrato não abre.
         </p>
@@ -159,7 +159,7 @@ export function ComodatoForm() {
         </div>
 
         {veiculo && (
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-ink">
             <Selo cor={corStatusVeiculo(veiculo.status)}>
               {rotuloStatusVeiculo[veiculo.status] ?? veiculo.status}
             </Selo>
@@ -221,7 +221,7 @@ export function ComodatoForm() {
       <Cartao className="space-y-4 p-5">
         <div>
           <h2 className="text-sm font-semibold">Quem paga o quê</h2>
-          <p className="text-xs text-muted">
+          <p className="text-xs text-muted-ink">
             Define o padrão do contrato. Cada lançamento herda como sugestão e
             pode divergir — o histórico não muda quando o combinado muda.
           </p>
@@ -275,7 +275,7 @@ export function ComodatoForm() {
       <Cartao className="space-y-4 p-5">
         <div>
           <h2 className="text-sm font-semibold">Checklist de entrega</h2>
-          <p className="text-xs text-muted">
+          <p className="text-xs text-muted-ink">
             O estado do veículo no momento em que sai da mão da empresa.
           </p>
         </div>
@@ -286,7 +286,7 @@ export function ComodatoForm() {
             hodometroAtual={veiculo.hodometroAtual}
           />
         ) : (
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted-ink">
             Selecione o veículo para preencher a entrega.
           </p>
         )}

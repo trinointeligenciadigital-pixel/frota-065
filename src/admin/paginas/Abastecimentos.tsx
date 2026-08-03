@@ -80,7 +80,7 @@ export function Abastecimentos({ papel }: { papel: "admin" | "gestor" }) {
           <h1 className="text-2xl font-semibold tracking-tight">
             Abastecimentos
           </h1>
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted-ink">
             O motorista lança na pista. Aqui entra a nota que chegou no papel — e
             se corrige quem paga.
           </p>
@@ -110,7 +110,7 @@ export function Abastecimentos({ papel }: { papel: "admin" | "gestor" }) {
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
                 dias === p.dias
                   ? "bg-primary text-on-primary"
-                  : "text-muted hover:text-ink"
+                  : "text-muted-ink hover:text-ink"
               }`}
             >
               {p.rotulo}
@@ -166,7 +166,7 @@ export function Abastecimentos({ papel }: { papel: "admin" | "gestor" }) {
           className={`rounded-lg border px-3 py-2 text-xs font-medium transition ${
             apenasTanqueCheio
               ? "border-primary bg-primary/10 text-ink"
-              : "border-line bg-surface text-muted hover:text-ink"
+              : "border-line bg-surface text-muted-ink hover:text-ink"
           }`}
         >
           Só tanque cheio
@@ -175,7 +175,7 @@ export function Abastecimentos({ papel }: { papel: "admin" | "gestor" }) {
         {filtrando && (
           <button
             onClick={limparFiltros}
-            className="px-2 py-2 text-xs font-medium text-muted underline underline-offset-2 hover:text-ink"
+            className="px-2 py-2 text-xs font-medium text-muted-ink underline underline-offset-2 hover:text-ink"
           >
             limpar
           </button>
@@ -226,7 +226,7 @@ export function Abastecimentos({ papel }: { papel: "admin" | "gestor" }) {
           ))}
         </div>
       ) : dados.itens.length === 0 ? (
-        <Cartao className="p-8 text-center text-sm text-muted">
+        <Cartao className="p-8 text-center text-sm text-muted-ink">
           {dados.totalNoPeriodo > 0 || filtrando ? (
             <>
               Nenhum abastecimento com esse recorte.
@@ -269,11 +269,11 @@ function Indicador({
 }) {
   return (
     <Cartao className="p-4">
-      <div className="text-xs text-muted">{rotulo}</div>
+      <div className="text-xs text-muted-ink">{rotulo}</div>
       <div className="mt-1 font-mono text-xl font-semibold text-ink">
         {valor}
       </div>
-      <div className="mt-1 text-xs text-muted">{nota}</div>
+      <div className="mt-1 text-xs text-muted-ink">{nota}</div>
     </Cartao>
   );
 }
@@ -328,7 +328,7 @@ function LinhaAbastecimento({
             </Selo>
             {!a.tanqueCheio && <Selo>Parcial</Selo>}
           </div>
-          <p className="mt-1 text-xs text-muted">
+          <p className="mt-1 text-xs text-muted-ink">
             {formatarData(a.dataEm)} · {a.motoristaNome} ·{" "}
             {a.hodometro.toLocaleString("pt-BR")} km ·{" "}
             {rotuloCombustivel[a.tipoCombustivel] ?? a.tipoCombustivel}
@@ -341,7 +341,7 @@ function LinhaAbastecimento({
             <div className="font-mono text-lg font-semibold">
               {formatarMoeda(a.valorTotal)}
             </div>
-            <div className="text-xs text-muted">
+            <div className="text-xs text-muted-ink">
               {a.litros.toLocaleString("pt-BR")} L
             </div>
           </div>
@@ -351,7 +351,7 @@ function LinhaAbastecimento({
                 ? `${a.consumoKmL.toLocaleString("pt-BR")}`
                 : "—"}
             </div>
-            <div className="text-xs text-muted">
+            <div className="text-xs text-muted-ink">
               {a.consumoKmL !== undefined
                 ? "km/l"
                 : a.kmPercorridos !== undefined
@@ -448,7 +448,7 @@ function Correcao({
         </Selecao>
       </div>
 
-      <p className="text-xs text-muted">
+      <p className="text-xs text-muted-ink">
         Mudar litros ou tanque recalcula o km/l deste lançamento e o do seguinte.
       </p>
 

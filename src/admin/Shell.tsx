@@ -25,6 +25,7 @@ import { Auditoria } from "./paginas/Auditoria";
 import { Documentos } from "./paginas/Documentos";
 import { Abastecimentos } from "./paginas/Abastecimentos";
 import { Manutencao } from "./paginas/Manutencao";
+import { Avarias } from "./paginas/Avarias";
 
 const navItens = [
   { para: "/", rotulo: "Painel", fim: true },
@@ -32,6 +33,7 @@ const navItens = [
   { para: "/comodatos", rotulo: "Comodatos", fim: false },
   { para: "/abastecimentos", rotulo: "Abastecimentos", fim: false },
   { para: "/manutencao", rotulo: "Manutenção", fim: false },
+  { para: "/avarias", rotulo: "Avarias", fim: false },
   { para: "/multas", rotulo: "Multas", fim: false },
   { para: "/documentos", rotulo: "Documentos", fim: false },
   { para: "/veiculos", rotulo: "Veículos", fim: false },
@@ -131,6 +133,7 @@ export function Shell({
               path="/manutencao"
               element={<Manutencao papel={usuario.papel} />}
             />
+            <Route path="/avarias" element={<Avarias />} />
             <Route path="/multas" element={<Multas />} />
             <Route path="/multas/nova" element={<MultaForm />} />
             <Route path="/multas/:id" element={<MultaDetalhe />} />

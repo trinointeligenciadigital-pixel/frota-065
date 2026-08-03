@@ -1013,6 +1013,11 @@ export const reclassificar = mutation({
     manutencaoId: v.id("manutencoes"),
     responsavelFinanceiro: v.optional(responsavelFinanceiro),
     valor: v.optional(v.number()),
+    // `valor: undefined` significa "não mexer" — é o único jeito de o
+    // argumento opcional dizer duas coisas diferentes. Sem esta flag, um valor
+    // lançado errado (R$ 4.200 onde era R$ 420) não tinha como virar "sem
+    // valor" de novo: só dava para trocar o número, nunca zerá-lo.
+    limparValor: v.optional(v.boolean()),
     oficina: v.optional(v.string()),
     descricao: v.optional(v.string()),
     comprovanteId: v.optional(v.id("_storage")),
@@ -1041,7 +1046,7 @@ export const reclassificar = mutation({
 
     const depois = {
       responsavelFinanceiro: responsavel,
-      valor: args.valor ?? manutencao.valor,
+      valor: args.limparValor ? undefined : (args.valor ?? manutencao.valor),
       oficina:
         args.oficina !== undefined
           ? args.oficina.trim() || undefined

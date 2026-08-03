@@ -1,5 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import type { QueryCtx } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
 import {
   requirePermissao,
   requireRole,
@@ -199,6 +201,27 @@ export const meusDoVeiculo = query({
   },
 });
 
+async function comFotosEMotorista(ctx: QueryCtx, c: Doc<"checklists">) {
+  const motorista = c.motoristaId ? await ctx.db.get(c.motoristaId) : null;
+  const fotos = await Promise.all(
+    c.fotos.map(async (f) => ({
+      angulo: f.angulo,
+      url: await ctx.storage.getUrl(f.storageId),
+    })),
+  );
+  return {
+    _id: c._id,
+    tipo: c.tipo,
+    hodometro: c.hodometro,
+    nivelCombustivel: c.nivelCombustivel,
+    registradoEm: c.registradoEm,
+    motoristaNome: motorista?.nome ?? "—",
+    avarias: c.itens.filter((i) => i.situacao !== "ok").length,
+    itens: c.itens,
+    fotos,
+  };
+}
+
 export const porMovimentacao = query({
   args: { movimentacaoId: v.id("movimentacoes") },
   handler: async (ctx, args) => {
@@ -213,27 +236,33 @@ export const porMovimentacao = query({
     return await Promise.all(
       checklists
         .filter((c) => c.empresaId === usuario.empresaId)
-        .map(async (c) => {
-          const motorista = c.motoristaId
-            ? await ctx.db.get(c.motoristaId)
-            : null;
-          const fotos = await Promise.all(
-            c.fotos.map(async (f) => ({
-              angulo: f.angulo,
-              url: await ctx.storage.getUrl(f.storageId),
-            })),
-          );
-          return {
-            _id: c._id,
-            tipo: c.tipo,
-            hodometro: c.hodometro,
-            nivelCombustivel: c.nivelCombustivel,
-            registradoEm: c.registradoEm,
-            motoristaNome: motorista?.nome ?? "—",
-            itens: c.itens,
-            fotos,
-          };
-        }),
+        .map((c) => comFotosEMotorista(ctx, c)),
+    );
+  },
+});
+
+// Os últimos checklists do veículo, de qualquer tipo, em ordem cronológica —
+// era a lacuna: o gestor só via checklist de comodato (entrega/devolução, na
+// tela do contrato). O de uso comum (saída/retorno), com a avaria que o
+// motorista marcou ali, não tinha onde aparecer.
+export const porVeiculo = query({
+  args: { veiculoId: v.id("veiculos"), limite: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const usuario = await requireRole(ctx, ["admin", "gestor"]);
+    const veiculo = await ctx.db.get(args.veiculoId);
+    if (!veiculo || veiculo.empresaId !== usuario.empresaId) {
+      throw new ConvexError("Veículo não encontrado.");
+    }
+    const checklists = await ctx.db
+      .query("checklists")
+      .withIndex("by_veiculo_registrado", (q) =>
+        q.eq("veiculoId", args.veiculoId),
+      )
+      .order("desc")
+      .take(args.limite ?? 10);
+
+    return await Promise.all(
+      checklists.map((c) => comFotosEMotorista(ctx, c)),
     );
   },
 });

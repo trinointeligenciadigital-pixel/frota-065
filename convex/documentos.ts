@@ -2,7 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import type { QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
-import { requireRole } from "./lib/auth";
+import { requireRole, requireSessaoMotorista } from "./lib/auth";
 import { registrarLog } from "./lib/auditoria";
 import { DIA } from "./lib/multas";
 
@@ -236,15 +236,28 @@ export const atualizar = mutation({
         ? { status: "renovado" as const }
         : situacaoPorVencimento(vencimentoEm, Date.now());
 
+    // `?? documento.X` mantinha string vazia gravada quando o campo vinha
+    // limpo: `""?.trim()` é `""`, e `"" ?? valorAnterior` não cai no `??`
+    // porque string vazia não é nullish. `|| undefined` é o que de fato limpa
+    // — mesmo padrão usado em `registrar`, alguns metros acima.
     const depois = {
       vencimentoEm,
-      identificador: args.identificador?.trim() ?? documento.identificador,
-      emissora: args.emissora?.trim() ?? documento.emissora,
+      identificador:
+        args.identificador !== undefined
+          ? args.identificador.trim() || undefined
+          : documento.identificador,
+      emissora:
+        args.emissora !== undefined
+          ? args.emissora.trim() || undefined
+          : documento.emissora,
       valor: args.valor ?? documento.valor,
       responsavelFinanceiro:
         args.responsavelFinanceiro ?? documento.responsavelFinanceiro,
       arquivoId: args.arquivoId ?? documento.arquivoId,
-      observacoes: args.observacoes?.trim() ?? documento.observacoes,
+      observacoes:
+        args.observacoes !== undefined
+          ? args.observacoes.trim() || undefined
+          : documento.observacoes,
       status,
     };
     await ctx.db.patch(documento._id, depois);
@@ -357,5 +370,73 @@ export const porMotorista = query({
       .withIndex("by_motorista", (q) => q.eq("motoristaId", args.motoristaId))
       .collect();
     return await enriquecer(ctx, documentos, args.agora);
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// Leitura — motorista
+//
+// `podeVerDocumentos` existia como permissão desde o schema original e nunca
+// teve query nem tela atrás dela. O motorista dirige com o CRLV que está
+// vencido; é ele quem para na blitz, não o gestor — que só descobre depois.
+//
+// Sem `requirePermissao` (que lança erro): esta query roda incondicionalmente
+// no painel, e a tela decide o que mostrar. Lançar aqui derrubaria o
+// `useQuery` para todo motorista sem a permissão, não só esconderia a seção —
+// mesmo padrão de `multas.minhas`.
+// ─────────────────────────────────────────────────────────────────────────
+export const meus = query({
+  args: { token: v.string(), agora: v.number() },
+  handler: async (ctx, args) => {
+    let contexto;
+    try {
+      contexto = await requireSessaoMotorista(ctx, args.token);
+    } catch {
+      return null;
+    }
+    const { motorista, veiculoId } = contexto;
+
+    const concessao = await ctx.db
+      .query("permissoesVeiculo")
+      .withIndex("by_motorista_veiculo", (q) =>
+        q.eq("motoristaId", motorista._id).eq("veiculoId", veiculoId),
+      )
+      .first();
+    if (!concessao || !concessao.ativo) return null;
+    const perfil = await ctx.db.get(motorista.perfilId);
+    const podeVer =
+      concessao.excecoes?.podeVerDocumentos ?? perfil?.podeVerDocumentos ?? false;
+    if (!podeVer) return null;
+
+    // Os do veículo (CRLV, IPVA, seguro, licenciamento) e a própria CNH — não
+    // a de outro motorista, e não documento de outro veículo.
+    const [doVeiculo, doMotorista] = await Promise.all([
+      ctx.db
+        .query("documentos")
+        .withIndex("by_veiculo", (q) => q.eq("veiculoId", veiculoId))
+        .collect(),
+      ctx.db
+        .query("documentos")
+        .withIndex("by_motorista", (q) => q.eq("motoristaId", motorista._id))
+        .collect(),
+    ]);
+
+    return [...doVeiculo, ...doMotorista]
+      .filter((d) => d.status !== "renovado")
+      .map((d) => {
+        const { status, diasRestantes } = situacaoPorVencimento(
+          d.vencimentoEm,
+          args.agora,
+        );
+        return {
+          _id: d._id,
+          tipo: d.tipo,
+          escopo: d.escopo,
+          vencimentoEm: d.vencimentoEm,
+          situacao: status,
+          diasRestantes,
+        };
+      })
+      .sort((a, b) => a.vencimentoEm - b.vencimentoEm);
   },
 });

@@ -154,7 +154,7 @@ export function MotoristaManutencao({
           hodômetro — sem isso o plano continua cobrando algo já feito. */}
       {tipo === "preventiva" && planos.length > 0 && (
         <div className="space-y-1.5">
-          <span className="block text-xs font-medium text-muted">
+          <span className="block text-xs font-medium text-muted-ink">
             Qual revisão você fez? (opcional)
           </span>
           <div className="space-y-1.5">
@@ -166,7 +166,7 @@ export function MotoristaManutencao({
                   type="button"
                   aria-pressed={ativo}
                   onClick={() => escolherPlano(p)}
-                  className={`flex w-full items-center justify-between gap-3 rounded-xl border-2 px-4 py-3 text-left transition ${
+                  className={`flex w-full items-center justify-between gap-3 rounded-xl border-2 px-4 py-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
                     ativo
                       ? "border-ink bg-primary/10"
                       : "border-line bg-surface"
@@ -176,7 +176,7 @@ export function MotoristaManutencao({
                     <span className="block text-sm font-medium text-ink">
                       {p.tipoServico}
                     </span>
-                    <span className="mt-0.5 block text-xs text-muted">
+                    <span className="mt-0.5 block text-xs text-muted-ink">
                       {p.texto}
                     </span>
                   </span>
@@ -203,20 +203,20 @@ export function MotoristaManutencao({
       )}
 
       <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted">
+        <span className="text-xs font-medium text-muted-ink">
           O que foi feito <span className="text-crit">*</span>
         </span>
         <input
           value={descricao}
           onChange={(e) => setDescricao(e.target.value)}
           required
-          placeholder="Troca de óleo e filtro"
-          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          placeholder="Ex.: Troca de óleo e filtro"
+          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
       </label>
 
       <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted">
+        <span className="text-xs font-medium text-muted-ink">
           Hodômetro (km) <span className="text-crit">*</span>
         </span>
         <input
@@ -226,7 +226,7 @@ export function MotoristaManutencao({
           required
           className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
-        <span className="text-xs text-muted">
+        <span className="text-xs text-muted-ink">
           Último registrado: {hodometroAtual.toLocaleString("pt-BR")} km. Não
           pode ser menor.
         </span>
@@ -234,11 +234,11 @@ export function MotoristaManutencao({
 
       <div className="grid grid-cols-2 gap-3">
         <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-muted">
+          <span className="text-xs font-medium text-muted-ink">
             Valor pago (opcional)
           </span>
           <div className="flex items-center rounded-xl border border-line bg-surface px-3 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25">
-            <span className="text-sm text-muted">R$</span>
+            <span className="text-sm text-muted-ink">R$</span>
             <input
               value={centavosParaTexto(centavos)}
               onChange={(e) => setCentavos(digitosParaCentavos(e.target.value))}
@@ -249,12 +249,12 @@ export function MotoristaManutencao({
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-muted">Oficina</span>
+          <span className="text-xs font-medium text-muted-ink">Oficina</span>
           <input
             value={oficina}
             onChange={(e) => setOficina(e.target.value)}
-            placeholder="Auto Center Cuiabá"
-            className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+            placeholder="Ex.: Auto Center Cuiabá"
+            className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
           />
         </label>
       </div>
@@ -278,7 +278,7 @@ export function MotoristaManutencao({
         <button
           type="button"
           onClick={() => setPorMinhaConta((v) => !v)}
-          className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm transition ${
+          className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
             porMinhaConta
               ? "border-line bg-surface text-ink"
               : "border-primary/40 bg-primary/5 text-ink"
@@ -288,7 +288,7 @@ export function MotoristaManutencao({
             <span className="font-medium">
               {porMinhaConta ? "Paguei do meu bolso" : "A empresa pagou"}
             </span>
-            <span className="mt-0.5 block text-xs text-muted">
+            <span className="mt-0.5 block text-xs text-muted-ink">
               Toque para trocar. O gestor pode reclassificar depois.
             </span>
           </span>

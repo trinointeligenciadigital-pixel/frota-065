@@ -19,14 +19,14 @@ export function Veiculos() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Veículos</h1>
-          <p className="text-sm text-muted">Frota cadastrada.</p>
+          <p className="text-sm text-muted-ink">Frota cadastrada.</p>
         </div>
         <Link to="/veiculos/novo">
           <Botao>+ Novo veículo</Botao>
         </Link>
       </div>
 
-      <label className="inline-flex items-center gap-2 text-sm text-muted">
+      <label className="inline-flex items-center gap-2 text-sm text-muted-ink">
         <input
           type="checkbox"
           checked={incluirInativos}
@@ -37,9 +37,9 @@ export function Veiculos() {
       </label>
 
       {veiculos === undefined ? (
-        <p className="text-sm text-muted">Carregando…</p>
+        <p className="text-sm text-muted-ink">Carregando…</p>
       ) : veiculos.length === 0 ? (
-        <Cartao className="p-8 text-center text-sm text-muted">
+        <Cartao className="p-8 text-center text-sm text-muted-ink">
           Nenhum veículo cadastrado. Comece por “Novo veículo”.
         </Cartao>
       ) : (
@@ -57,9 +57,9 @@ export function Veiculos() {
                 </div>
                 <div className="mt-1 text-sm text-ink">
                   {v.marca} {v.modelo}{" "}
-                  <span className="text-muted">· {v.ano}</span>
+                  <span className="text-muted-ink">· {v.ano}</span>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-1.5 text-xs text-muted">
+                <div className="mt-3 flex flex-wrap gap-1.5 text-xs text-muted-ink">
                   <Selo>{rotuloTipoVeiculo[v.tipo]}</Selo>
                   <Selo>{rotuloCombustivel[v.combustivel]}</Selo>
                   <Selo>{v.hodometroAtual.toLocaleString("pt-BR")} km</Selo>

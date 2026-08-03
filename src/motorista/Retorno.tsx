@@ -88,7 +88,7 @@ export function MotoristaRetorno({
       <AvisoRascunho visivel={retomado} />
 
       <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted">
+        <span className="text-xs font-medium text-muted-ink">
           Hodômetro de retorno (km) <span className="text-crit">*</span>
         </span>
         <input
@@ -98,9 +98,9 @@ export function MotoristaRetorno({
           required
           autoFocus
           placeholder={String(Math.max(hodometroSaida, hodometroAtual))}
-          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
-        <span className="text-xs text-muted">
+        <span className="text-xs text-muted-ink">
           Saída: {hodometroSaida.toLocaleString("pt-BR")} km.
           {km !== null && (
             <strong className="ml-1 text-ink">
@@ -126,7 +126,7 @@ export function MotoristaRetorno({
       />
 
       <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted">
+        <span className="text-xs font-medium text-muted-ink">
           Aconteceu algo na viagem?
         </span>
         <textarea
@@ -134,7 +134,7 @@ export function MotoristaRetorno({
           onChange={(e) => setObservacoes(e.target.value)}
           rows={2}
           placeholder="Avaria, barulho, pneu, multa…"
-          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
       </label>
 

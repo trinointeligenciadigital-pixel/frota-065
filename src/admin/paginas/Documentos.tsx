@@ -35,7 +35,7 @@ export function Documentos() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Documentos</h1>
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted-ink">
             CRLV, IPVA, licenciamento, seguro e CNH. Documento vencido é veículo
             que não roda.
           </p>
@@ -75,7 +75,7 @@ export function Documentos() {
           ))}
         </div>
       ) : documentos.length === 0 ? (
-        <Cartao className="p-8 text-center text-sm text-muted">
+        <Cartao className="p-8 text-center text-sm text-muted-ink">
           Nenhum documento cadastrado. Comece pelo CRLV dos veículos — é o que
           para a operação numa fiscalização.
         </Cartao>
@@ -139,11 +139,11 @@ function LinhaDocumento({ documento: d }: { documento: Documento }) {
                 {d.de}
               </Link>
             ) : (
-              <span className="text-sm text-muted">{d.de}</span>
+              <span className="text-sm text-muted-ink">{d.de}</span>
             )}
             <SeloSituacao situacao={d.situacao} dias={d.diasRestantes} />
           </div>
-          <p className="mt-1 text-xs text-muted">
+          <p className="mt-1 text-xs text-muted-ink">
             {d.identificador ? `nº ${d.identificador}` : "sem identificador"}
             {d.emissora ? ` · ${d.emissora}` : ""}
             {d.valor !== undefined ? ` · ${formatarMoeda(d.valor)}` : ""} · paga
@@ -153,7 +153,7 @@ function LinhaDocumento({ documento: d }: { documento: Documento }) {
 
         <div className="flex items-center gap-3 text-right">
           <div>
-            <div className="text-xs text-muted">Vence em</div>
+            <div className="text-xs text-muted-ink">Vence em</div>
             <div className="font-mono text-sm font-semibold">
               {formatarData(d.vencimentoEm)}
             </div>
@@ -220,7 +220,7 @@ function FormularioRenovacao({
 
   return (
     <div className="mt-4 space-y-3 border-t border-line pt-4">
-      <p className="text-xs text-muted">
+      <p className="text-xs text-muted-ink">
         O documento atual é arquivado como renovado e o novo entra no lugar,
         ligado a ele.
       </p>

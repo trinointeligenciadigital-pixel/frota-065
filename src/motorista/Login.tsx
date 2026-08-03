@@ -77,25 +77,25 @@ export function MotoristaLogin({
           className="space-y-5 rounded-2xl bg-surface p-5 text-ink shadow-lg"
         >
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-muted">CPF</span>
+            <span className="text-xs font-medium text-muted-ink">CPF</span>
             <input
               value={cpf}
               onChange={(e) => setCpf(mascararCpf(e.target.value))}
               inputMode="numeric"
               autoComplete="username"
               placeholder="000.000.000-00"
-              className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-lg tracking-wide text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+              className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-lg tracking-wide text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
             />
           </label>
 
           <label className="block space-y-1.5">
-            <span className="flex items-center justify-between text-xs font-medium text-muted">
+            <span className="flex items-center justify-between text-xs font-medium text-muted-ink">
               PIN de 6 dígitos
               <button
                 type="button"
                 onClick={() => setMostrarPin((v) => !v)}
                 aria-pressed={mostrarPin}
-                className="-my-2 min-h-11 px-2 font-semibold text-muted underline underline-offset-2"
+                className="-my-2 min-h-11 rounded px-2 font-semibold text-muted-ink underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
                 {mostrarPin ? "ocultar" : "mostrar"}
               </button>
@@ -107,11 +107,11 @@ export function MotoristaLogin({
               inputMode="numeric"
               autoComplete="off"
               placeholder="······"
-              className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-center font-mono text-2xl tracking-[0.5em] text-ink placeholder:tracking-[0.4em] placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+              className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-center font-mono text-2xl tracking-[0.5em] text-ink placeholder:tracking-[0.4em] placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
             />
           </label>
 
-          <label className="flex items-center gap-2 text-sm text-muted">
+          <label className="flex items-center gap-2 text-sm text-muted-ink">
             <input
               type="checkbox"
               checked={lembrar}
@@ -130,12 +130,12 @@ export function MotoristaLogin({
           <button
             type="submit"
             disabled={enviando || !cpfCompleto || !pinCompleto}
-            className="w-full rounded-xl bg-primary px-4 py-3.5 text-base font-semibold text-on-primary transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full rounded-xl bg-primary px-4 py-3.5 text-base font-semibold text-on-primary transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
           >
             {enviando ? "Verificando…" : "Entrar"}
           </button>
 
-          <p className="text-center text-xs text-muted">
+          <p className="text-center text-xs text-muted-ink">
             Esqueceu o PIN? Só o gestor pode redefinir.
           </p>
         </form>

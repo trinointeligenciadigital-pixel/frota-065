@@ -86,7 +86,7 @@ export function Legenda({
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
       {series.map((s) => (
-        <li key={s.chave} className="flex items-center gap-1.5 text-xs text-muted">
+        <li key={s.chave} className="flex items-center gap-1.5 text-xs text-muted-ink">
           {formato === "linha" ? (
             <span
               aria-hidden
@@ -131,11 +131,11 @@ function Balao({
           : { left: Math.max(4, x + 8) }
       }
     >
-      <div className="text-xs font-medium text-muted">{titulo}</div>
+      <div className="text-xs font-medium text-muted-ink">{titulo}</div>
       <ul className="mt-1.5 space-y-1">
         {linhas.map((l) => (
           <li key={l.rotulo} className="flex items-baseline justify-between gap-3">
-            <span className="flex items-center gap-1.5 text-xs text-muted">
+            <span className="flex items-center gap-1.5 text-xs text-muted-ink">
               <span
                 aria-hidden
                 className="inline-block h-0.5 w-3 rounded-full"
@@ -224,7 +224,7 @@ export function ColunasEmpilhadas({
                   y={y(t)}
                   textAnchor="end"
                   dominantBaseline="middle"
-                  className="fill-muted text-[10px] [font-variant-numeric:tabular-nums]"
+                  className="fill-muted-ink text-[10px] [font-variant-numeric:tabular-nums]"
                 >
                   {formatarValor(t)}
                 </text>
@@ -286,7 +286,7 @@ export function ColunasEmpilhadas({
                     x={i * banda + banda / 2}
                     y={alturaPlot + 15}
                     textAnchor="middle"
-                    className="fill-muted text-[10px]"
+                    className="fill-muted-ink text-[10px]"
                   >
                     {ponto.rotulo}
                   </text>
@@ -401,7 +401,7 @@ export function LinhaTemporal({
                   y={y(t)}
                   textAnchor="end"
                   dominantBaseline="middle"
-                  className="fill-muted text-[10px] [font-variant-numeric:tabular-nums]"
+                  className="fill-muted-ink text-[10px] [font-variant-numeric:tabular-nums]"
                 >
                   {formatarValor(t)}
                 </text>
@@ -478,7 +478,7 @@ export function LinhaTemporal({
                 textAnchor={
                   i === 0 ? "start" : i === pontos.length - 1 ? "end" : "middle"
                 }
-                className="fill-muted text-[10px]"
+                className="fill-muted-ink text-[10px]"
               >
                 {p.rotulo}
               </text>
@@ -549,7 +549,7 @@ export function BarrasHorizontais({
           <span className="font-mono text-xs text-ink [font-variant-numeric:tabular-nums]">
             {formatarValor(item.valor)}
             {item.detalhe && (
-              <span className="ml-1 text-muted">{item.detalhe}</span>
+              <span className="ml-1 text-muted-ink">{item.detalhe}</span>
             )}
           </span>
         </li>
@@ -572,13 +572,13 @@ export function TabelaDoGrafico({
 }) {
   return (
     <details className="mt-3 text-xs">
-      <summary className="cursor-pointer text-muted hover:text-ink">
+      <summary className="cursor-pointer text-muted-ink hover:text-ink">
         Ver os números
       </summary>
       <div className="mt-2 overflow-x-auto">
         <table className="w-full min-w-md border-collapse">
           <thead>
-            <tr className="border-b border-line text-left text-muted">
+            <tr className="border-b border-line text-left text-muted-ink">
               {colunas.map((c, i) => (
                 <th
                   key={c}
@@ -599,7 +599,7 @@ export function TabelaDoGrafico({
                     className={`py-1.5 pr-3 ${
                       i > 0
                         ? "text-right font-mono text-ink [font-variant-numeric:tabular-nums]"
-                        : "text-muted"
+                        : "text-muted-ink"
                     }`}
                   >
                     {celula}
@@ -638,7 +638,7 @@ export function Grafico({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-medium text-ink">{titulo}</h3>
-          {descricao && <p className="text-xs text-muted">{descricao}</p>}
+          {descricao && <p className="text-xs text-muted-ink">{descricao}</p>}
         </div>
         {series && <Legenda series={series} formato={formatoLegenda} />}
       </div>
@@ -648,7 +648,7 @@ export function Grafico({
         }`}
       >
         {vazio ? (
-          <p className="py-8 text-center text-sm text-muted">{vazio}</p>
+          <p className="py-8 text-center text-sm text-muted-ink">{vazio}</p>
         ) : (
           children
         )}

@@ -22,6 +22,16 @@ import {
   useRascunhoInicial,
 } from "./rascunho";
 
+// Os 8 itens em 3 grupos, na ordem em que se anda ao redor do carro — de fora
+// para dentro. Antes eram uma lista só: 8 itens simultâneos passa do piso de
+// "sobrecarga" da Regra da Memória de Trabalho (Cowan, 2001), e no comodato
+// eles ainda dividem a tela com 6 fotos obrigatórias.
+const GRUPOS_CHECKLIST = [
+  { titulo: "Exterior", chaves: ["pneus", "para_brisa", "lataria", "luzes"] },
+  { titulo: "Mecânica", chaves: ["oleo_agua", "freios"] },
+  { titulo: "Interior e documentos", chaves: ["interior", "documentos"] },
+] as const;
+
 type Situacao = "ok" | "avaria" | "ausente";
 type Gravidade = "leve" | "media" | "critica";
 type Nivel = (typeof niveisCombustivel)[number];
@@ -138,7 +148,7 @@ export function MotoristaChecklist({
       <AvisoRascunho visivel={retomado} />
 
       <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted">
+        <span className="text-xs font-medium text-muted-ink">
           Hodômetro (km) <span className="text-crit">*</span>
         </span>
         <input
@@ -158,67 +168,77 @@ export function MotoristaChecklist({
         permiteLimpar
       />
 
-      <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-ink">Itens</h2>
-        {itensChecklistPadrao.map((item) => {
-          const estado = itens[item.chave];
-          return (
-            <div
-              key={item.chave}
-              className="rounded-xl border border-line bg-surface p-3"
-            >
-              {/* Rótulo em cima e os três estados ocupando a linha inteira: no
-                  arranjo anterior os botões dividiam a linha com o nome do item
-                  e sobravam 30px de altura para o dedo. */}
-              <span className="block text-sm font-medium text-ink">
-                {item.rotulo}
-              </span>
-              <div className="mt-2">
-                <Segmentado
-                  opcoes={opcoesSituacaoItem}
-                  valor={estado.situacao}
-                  aoMudar={(s) =>
-                    definirItem(item.chave, {
-                      situacao: (s || "ok") as Situacao,
-                    })
-                  }
-                  compacto
-                />
-              </div>
+      {GRUPOS_CHECKLIST.map((grupo) => (
+        <section key={grupo.titulo} className="space-y-2">
+          <h2 className="text-sm font-semibold text-ink">{grupo.titulo}</h2>
+          {itensChecklistPadrao
+            .filter((item) =>
+              (grupo.chaves as readonly string[]).includes(item.chave),
+            )
+            .map((item) => {
+              const estado = itens[item.chave];
+              return (
+                <div
+                  key={item.chave}
+                  className="rounded-xl border border-line bg-surface p-3"
+                >
+                  {/* Rótulo em cima e os três estados ocupando a linha
+                      inteira: no arranjo anterior os botões dividiam a linha
+                      com o nome do item e sobravam 30px de altura para o dedo. */}
+                  <span className="block text-sm font-medium text-ink">
+                    {item.rotulo}
+                  </span>
+                  <div className="mt-2">
+                    <Segmentado
+                      opcoes={opcoesSituacaoItem}
+                      valor={estado.situacao}
+                      aoMudar={(s) =>
+                        definirItem(item.chave, {
+                          situacao: (s || "ok") as Situacao,
+                        })
+                      }
+                      compacto
+                    />
+                  </div>
 
-              {estado.situacao !== "ok" && (
-                <div className="mt-2 space-y-2">
-                  <Segmentado
-                    rotulo="Gravidade"
-                    opcoes={opcoesGravidade}
-                    valor={estado.gravidade ?? ""}
-                    aoMudar={(g) =>
-                      definirItem(item.chave, {
-                        gravidade: (g || undefined) as Gravidade | undefined,
-                      })
-                    }
-                    compacto
-                    tom="alerta"
-                  />
-                  <input
-                    value={estado.observacao ?? ""}
-                    onChange={(e) =>
-                      definirItem(item.chave, { observacao: e.target.value })
-                    }
-                    placeholder="O que houve?"
-                    className="w-full rounded-lg border border-line bg-ground px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none"
-                  />
+                  {estado.situacao !== "ok" && (
+                    <div className="mt-2 space-y-2">
+                      <Segmentado
+                        rotulo="Gravidade"
+                        opcoes={opcoesGravidade}
+                        valor={estado.gravidade ?? ""}
+                        aoMudar={(g) =>
+                          definirItem(item.chave, {
+                            gravidade: (g || undefined) as
+                              | Gravidade
+                              | undefined,
+                          })
+                        }
+                        compacto
+                        tom="alerta"
+                      />
+                      <input
+                        value={estado.observacao ?? ""}
+                        onChange={(e) =>
+                          definirItem(item.chave, {
+                            observacao: e.target.value,
+                          })
+                        }
+                        placeholder="O que houve?"
+                        className="w-full rounded-lg border border-line bg-ground px-3 py-2 text-sm text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none"
+                      />
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          );
-        })}
-      </section>
+              );
+            })}
+        </section>
+      ))}
 
       <section className="space-y-2">
         <h2 className="text-sm font-semibold text-ink">
           Fotos{" "}
-          <span className="font-normal text-muted">
+          <span className="font-normal text-muted-ink">
             {exigeSeisAngulos ? "(as 6 são obrigatórias)" : "(opcionais)"}
           </span>
         </h2>

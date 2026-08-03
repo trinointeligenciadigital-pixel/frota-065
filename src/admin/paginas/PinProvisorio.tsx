@@ -51,7 +51,7 @@ export function PinProvisorio({
   return (
     <Cartao className="border-primary/40 bg-primary/5 p-6">
       <h2 className="text-sm font-semibold text-ink">PIN provisório</h2>
-      <p className="mt-1 text-sm text-muted">
+      <p className="mt-1 text-sm text-muted-ink">
         Esta é a única vez que este número aparece. Entregue a{" "}
         {nome || "o motorista"} agora.
       </p>
@@ -84,7 +84,7 @@ export function PinProvisorio({
       </div>
 
       {!numeroValido && (
-        <p className="mt-2 text-xs text-muted">
+        <p className="mt-2 text-xs text-muted-ink">
           O envio direto precisa do telefone com DDD no cadastro. Use "copiar
           mensagem" e cole onde preferir.
         </p>
@@ -93,7 +93,7 @@ export function PinProvisorio({
       {/* A mensagem fica visível: quem envia tem que poder ler o que está
           mandando antes de mandar. */}
       <details className="mt-4">
-        <summary className="cursor-pointer text-xs text-muted hover:text-ink">
+        <summary className="cursor-pointer text-xs text-muted-ink hover:text-ink">
           Ver a mensagem
         </summary>
         <pre className="mt-2 whitespace-pre-wrap rounded-lg border border-line bg-surface p-3 text-xs text-ink">
@@ -101,7 +101,7 @@ export function PinProvisorio({
         </pre>
       </details>
 
-      <p className="mt-4 text-xs text-muted">
+      <p className="mt-4 text-xs text-muted-ink">
         A mensagem leva o PIN e como usar — nunca o CPF. Os dois juntos, na mesma
         conversa, são o acesso completo e ficam guardados no aparelho de quem
         receber.

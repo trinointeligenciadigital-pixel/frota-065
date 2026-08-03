@@ -16,7 +16,7 @@ export function Motoristas() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Motoristas</h1>
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted-ink">
             Quem entra pelo QR do veículo, com CPF e PIN.
           </p>
         </div>
@@ -25,7 +25,7 @@ export function Motoristas() {
         </Link>
       </div>
 
-      <label className="inline-flex items-center gap-2 text-sm text-muted">
+      <label className="inline-flex items-center gap-2 text-sm text-muted-ink">
         <input
           type="checkbox"
           checked={incluirInativos}
@@ -36,9 +36,9 @@ export function Motoristas() {
       </label>
 
       {motoristas === undefined ? (
-        <p className="text-sm text-muted">Carregando…</p>
+        <p className="text-sm text-muted-ink">Carregando…</p>
       ) : motoristas.length === 0 ? (
-        <Cartao className="p-8 text-center text-sm text-muted">
+        <Cartao className="p-8 text-center text-sm text-muted-ink">
           Nenhum motorista cadastrado. Comece por “Novo motorista”.
         </Cartao>
       ) : (
@@ -58,7 +58,7 @@ export function Motoristas() {
                     {!m.ativo && <Selo>Inativo</Selo>}
                     {bloqueado && <Selo cor="vermelho">Bloqueado</Selo>}
                   </div>
-                  <div className="mt-0.5 font-mono text-xs text-muted">
+                  <div className="mt-0.5 font-mono text-xs text-muted-ink">
                     {formatarCpf(m.cpf)}
                   </div>
                 </div>

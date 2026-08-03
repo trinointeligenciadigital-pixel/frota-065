@@ -20,7 +20,7 @@ export function Usuarios({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Usuários</h1>
-        <p className="text-sm text-muted">
+        <p className="text-sm text-muted-ink">
           Administradores e gestores do painel. O motorista não entra por aqui —
           ele usa o QR do veículo com CPF e PIN.
         </p>
@@ -31,7 +31,7 @@ export function Usuarios({
       {erro && <p className="text-sm text-crit">{erro}</p>}
 
       {usuarios === undefined ? (
-        <p className="text-sm text-muted">Carregando…</p>
+        <p className="text-sm text-muted-ink">Carregando…</p>
       ) : (
         <div className="space-y-3">
           {usuarios.map((u) => (
@@ -71,7 +71,7 @@ function ComoEntrar({ podeConvidar }: { podeConvidar: boolean | undefined }) {
       <h2 className="text-sm font-semibold text-ink">
         Como alguém vira usuário do painel
       </h2>
-      <ol className="mt-3 space-y-1.5 text-sm text-muted">
+      <ol className="mt-3 space-y-1.5 text-sm text-muted-ink">
         <li>
           <span className="font-medium text-ink">1.</span> A pessoa abre o
           endereço do painel e entra com o e-mail dela.
@@ -111,7 +111,7 @@ function ComoEntrar({ podeConvidar }: { podeConvidar: boolean | undefined }) {
       </div>
 
       {podeConvidar === false && (
-        <p className="mt-3 text-xs text-muted">
+        <p className="mt-3 text-xs text-muted-ink">
           O convite automático por e-mail está desligado. Para ligar, defina{" "}
           <span className="font-mono">CLERK_SECRET_KEY</span> nas variáveis do
           deployment do Convex.
@@ -201,7 +201,7 @@ function LinhaUsuario({
           </span>
           {ehVoce && <Selo>você</Selo>}
         </div>
-        <div className="truncate text-xs text-muted">
+        <div className="truncate text-xs text-muted-ink">
           {usuario.email || "sem e-mail"}
         </div>
       </div>

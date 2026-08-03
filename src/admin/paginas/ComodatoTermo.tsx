@@ -21,7 +21,7 @@ export function ComodatoTermo() {
   const marcarGerado = useMutation(api.comodatos.marcarTermoGerado);
 
   if (contrato === undefined) {
-    return <p className="text-sm text-muted">Carregando…</p>;
+    return <p className="text-sm text-muted-ink">Carregando…</p>;
   }
 
   const veiculo = contrato.veiculo;
@@ -49,7 +49,7 @@ export function ComodatoTermo() {
           <h1 className="text-lg font-bold uppercase tracking-wide">
             Termo de comodato de veículo
           </h1>
-          <p className="text-xs text-muted">
+          <p className="text-xs text-muted-ink">
             Contrato {contrato.numero}
           </p>
         </header>
@@ -109,7 +109,7 @@ export function ComodatoTermo() {
             <tbody>
               {responsabilidadesContrato.map((r) => (
                 <tr key={r.chave} className="border-b border-line">
-                  <th className="py-1.5 pr-4 font-normal text-muted">
+                  <th className="py-1.5 pr-4 font-normal text-muted-ink">
                     {r.rotulo}
                   </th>
                   <td className="py-1.5 font-medium">
@@ -119,7 +119,7 @@ export function ComodatoTermo() {
               ))}
             </tbody>
           </table>
-          <p className="text-xs text-muted">
+          <p className="text-xs text-muted-ink">
             &quot;Comodatário&quot; indica que a despesa corre por conta de quem
             recebe o veículo.
           </p>

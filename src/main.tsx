@@ -41,7 +41,7 @@ function Abrindo({ escuro }: { escuro: boolean }) {
   return (
     <div
       className={`grid min-h-full place-items-center text-sm ${
-        escuro ? "bg-rail text-rail-muted" : "bg-ground text-muted"
+        escuro ? "bg-rail text-rail-muted" : "bg-ground text-muted-ink"
       }`}
     >
       Abrindo…

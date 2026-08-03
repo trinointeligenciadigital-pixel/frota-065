@@ -18,7 +18,7 @@ export function Auditoria() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Auditoria</h1>
-        <p className="text-sm text-muted">
+        <p className="text-sm text-muted-ink">
           Tudo que foi criado, alterado ou encerrado, com autor e hora. O
           registro não pode ser editado nem apagado por ninguém — nem por
           administrador.
@@ -50,7 +50,7 @@ export function Auditoria() {
           ))}
         </div>
       ) : registros.length === 0 ? (
-        <Cartao className="p-8 text-center text-sm text-muted">
+        <Cartao className="p-8 text-center text-sm text-muted-ink">
           Nenhum registro ainda. A trilha começa no primeiro cadastro.
         </Cartao>
       ) : (

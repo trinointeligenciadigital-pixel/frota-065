@@ -25,7 +25,7 @@ export function VeiculoQR() {
   const [copias, setCopias] = useState(2);
 
   if (veiculo === undefined) {
-    return <p className="text-sm text-muted">Carregando…</p>;
+    return <p className="text-sm text-muted-ink">Carregando…</p>;
   }
 
   const linkAcesso = `${window.location.origin}/v/${veiculo.tokenAcesso}`;
@@ -35,12 +35,12 @@ export function VeiculoQR() {
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
         <Link
           to={`/veiculos/${veiculo._id}`}
-          className="text-xs font-medium text-muted hover:text-ink"
+          className="text-xs font-medium text-muted-ink hover:text-ink"
         >
           ← {veiculo.placa}
         </Link>
         <div className="flex items-center gap-2">
-          <label className="text-xs text-muted">
+          <label className="text-xs text-muted-ink">
             Cópias
             <select
               value={copias}
@@ -58,7 +58,7 @@ export function VeiculoQR() {
         </div>
       </div>
 
-      <p className="text-xs text-muted print:hidden">
+      <p className="text-xs text-muted-ink print:hidden">
         Cole no canto inferior do para-brisa, pelo lado de dentro. O QR abre
         apenas a tela de autenticação — quem fotografa de fora não entra sem CPF
         e PIN.
@@ -93,13 +93,13 @@ export function VeiculoQR() {
             <div className="mt-3 font-mono text-3xl font-semibold tracking-wider text-ink">
               {veiculo.placa}
             </div>
-            <div className="text-xs text-muted">
+            <div className="text-xs text-muted-ink">
               {veiculo.marca} {veiculo.modelo}
               {veiculo.cor ? ` · ${veiculo.cor}` : ""} ·{" "}
               {rotuloTipoVeiculo[veiculo.tipo]}
             </div>
 
-            <div className="mt-3 border-t border-line pt-2 text-[11px] leading-snug text-muted">
+            <div className="mt-3 border-t border-line pt-2 text-[11px] leading-snug text-muted-ink">
               Aponte a câmera para registrar saída, retorno, abastecimento e
               manutenção deste veículo.
             </div>

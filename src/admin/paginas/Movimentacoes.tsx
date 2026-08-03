@@ -24,7 +24,7 @@ export function Movimentacoes({ papel }: { papel: "admin" | "gestor" }) {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Movimentações</h1>
-        <p className="text-sm text-muted">
+        <p className="text-sm text-muted-ink">
           Saídas, retornos e viagens longas da frota.
         </p>
       </div>
@@ -45,9 +45,9 @@ export function Movimentacoes({ papel }: { papel: "admin" | "gestor" }) {
       </div>
 
       {movimentacoes === undefined ? (
-        <p className="text-sm text-muted">Carregando…</p>
+        <p className="text-sm text-muted-ink">Carregando…</p>
       ) : movimentacoes.length === 0 ? (
-        <Cartao className="p-8 text-center text-sm text-muted">
+        <Cartao className="p-8 text-center text-sm text-muted-ink">
           {apenasAbertas
             ? "Nenhuma movimentação em aberto — toda a frota está na garagem."
             : "Nenhuma movimentação registrada ainda."}
@@ -142,7 +142,7 @@ function LinhaMovimentacao({
             {m.destino}
             {m.cidadeDestino ? ` · ${m.cidadeDestino}` : ""}
           </p>
-          <p className="text-xs text-muted">
+          <p className="text-xs text-muted-ink">
             {m.motoristaNome} · {m.veiculoDescricao}
           </p>
         </div>
@@ -159,15 +159,15 @@ function LinhaMovimentacao({
 
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
         <div>
-          <dt className="text-xs text-muted">Saída</dt>
+          <dt className="text-xs text-muted-ink">Saída</dt>
           <dd>{formatarDataHora(m.iniciadaEm)}</dd>
         </div>
         <div>
-          <dt className="text-xs text-muted">Retorno</dt>
+          <dt className="text-xs text-muted-ink">Retorno</dt>
           <dd>{m.encerradaEm ? formatarDataHora(m.encerradaEm) : "—"}</dd>
         </div>
         <div>
-          <dt className="text-xs text-muted">Hodômetro</dt>
+          <dt className="text-xs text-muted-ink">Hodômetro</dt>
           <dd>
             {m.hodometroSaida.toLocaleString("pt-BR")}
             {m.hodometroRetorno !== undefined
@@ -176,7 +176,7 @@ function LinhaMovimentacao({
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-muted">Percorrido</dt>
+          <dt className="text-xs text-muted-ink">Percorrido</dt>
           <dd>
             {m.kmPercorridos !== undefined
               ? `${m.kmPercorridos.toLocaleString("pt-BR")} km`
@@ -186,7 +186,7 @@ function LinhaMovimentacao({
       </dl>
 
       {(m.combustivelSaida || m.combustivelRetorno) && (
-        <p className="mt-2 text-xs text-muted">
+        <p className="mt-2 text-xs text-muted-ink">
           Combustível:{" "}
           {m.combustivelSaida
             ? rotuloNivelCombustivel[m.combustivelSaida]
@@ -226,7 +226,7 @@ function LinhaMovimentacao({
       <div className="mt-4 border-t border-line pt-3">
         <button
           onClick={() => setMostrarDespesas((v) => !v)}
-          className="text-xs font-medium text-muted hover:text-ink"
+          className="text-xs font-medium text-muted-ink hover:text-ink"
         >
           {mostrarDespesas ? "Ocultar despesas" : "Despesas da viagem"}
         </button>
@@ -245,7 +245,7 @@ function LinhaMovimentacao({
 
       {abrindoEncerramento && (
         <div className="mt-4 space-y-3 border-t border-line pt-4">
-          <p className="text-xs text-muted">
+          <p className="text-xs text-muted-ink">
             O encerramento administrativo fica registrado com o seu nome e o
             motivo em logsAuditoria. O hodômetro é opcional: encerrar sem ele é
             melhor que inventar um número.

@@ -93,7 +93,7 @@ export function EnvioArquivo({
         />
       )}
       {!previa && enviado && nomeArquivo && (
-        <p className="mt-2 truncate text-xs text-muted">{nomeArquivo}</p>
+        <p className="mt-2 truncate text-xs text-muted-ink">{nomeArquivo}</p>
       )}
 
       <input
@@ -122,7 +122,7 @@ export function EnvioArquivo({
               setPrevia(null);
               setNomeArquivo(null);
             }}
-            className="rounded-lg px-3 py-2 text-sm text-muted"
+            className="rounded-lg px-3 py-2 text-sm text-muted-ink"
           >
             Remover
           </button>

@@ -61,7 +61,7 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Manutenção</h1>
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted-ink">
             A preventiva vence por km ou por tempo — o que vier primeiro. O
             corretivo só registra o que já custou.
           </p>
@@ -134,7 +134,7 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="text-sm font-medium text-ink">Revisões preventivas</h2>
           {planos && planos.length > 0 && (
-            <span className="text-xs text-muted">
+            <span className="text-xs text-muted-ink">
               {planos.length} plano{planos.length === 1 ? "" : "s"} ativo
               {planos.length === 1 ? "" : "s"}
             </span>
@@ -144,7 +144,7 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
         {planos === undefined ? (
           <div className="h-20 animate-pulse rounded-xl bg-chip" />
         ) : planos.length === 0 ? (
-          <Cartao className="p-8 text-center text-sm text-muted">
+          <Cartao className="p-8 text-center text-sm text-muted-ink">
             Nenhum plano preventivo. Sem plano, a revisão só é lembrada quando o
             barulho começa — e aí já é corretiva.
           </Cartao>
@@ -178,7 +178,7 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
             ))}
           </div>
         ) : dados.itens.length === 0 ? (
-          <Cartao className="p-8 text-center text-sm text-muted">
+          <Cartao className="p-8 text-center text-sm text-muted-ink">
             Nenhuma manutenção registrada ainda.
           </Cartao>
         ) : (
@@ -204,11 +204,11 @@ function Indicador({
 }) {
   return (
     <Cartao className="p-4">
-      <div className="text-xs text-muted">{rotulo}</div>
+      <div className="text-xs text-muted-ink">{rotulo}</div>
       <div className="mt-1 font-mono text-xl font-semibold text-ink">
         {valor}
       </div>
-      <div className="mt-1 text-xs text-muted">{nota}</div>
+      <div className="mt-1 text-xs text-muted-ink">{nota}</div>
     </Cartao>
   );
 }
@@ -255,7 +255,7 @@ function LinhaPlano({
               {rotuloSituacaoPlano[plano.status] ?? plano.status}
             </Selo>
           </div>
-          <p className="mt-1 text-xs text-muted">
+          <p className="mt-1 text-xs text-muted-ink">
             {/* O texto da situação é o mesmo que o alerta usa. Uma fonte só. */}
             {plano.texto}
             {plano.proximaEmKm !== undefined && (
@@ -375,7 +375,7 @@ function EditarPlano({
         </Selecao>
       </div>
 
-      <p className="text-xs text-muted">
+      <p className="text-xs text-muted-ink">
         Mudar o intervalo ou a última execução recalcula o próximo alvo na hora.
         Deixe um dos intervalos em branco para o plano contar só pelo outro.
       </p>
@@ -442,7 +442,7 @@ function NovoPlano({ aoTerminar }: { aoTerminar: () => void }) {
     <Cartao className="space-y-4 p-5">
       <div>
         <h2 className="text-sm font-medium text-ink">Novo plano preventivo</h2>
-        <p className="text-xs text-muted">
+        <p className="text-xs text-muted-ink">
           Vale por veículo, não por contrato: o óleo vence pelo uso do motor, e
           trocar de comodatário não zera a conta.
         </p>
@@ -613,7 +613,7 @@ function NovoServico({
     <Cartao className="space-y-4 p-5">
       <div>
         <h2 className="text-sm font-medium text-ink">Registrar serviço</h2>
-        <p className="text-xs text-muted">
+        <p className="text-xs text-muted-ink">
           Preventiva amarrada a um plano reancora o ciclo: o próximo alvo passa
           a contar deste hodômetro e desta data.
         </p>
@@ -752,7 +752,7 @@ function NovoServico({
         storageId={comprovanteId}
         aoEnviar={setComprovanteId}
       />
-      <p className="text-xs text-muted">
+      <p className="text-xs text-muted-ink">
         Serviço por conta do comodatário ou do motorista nasce aguardando
         comprovante. Anexar a nota aqui já vale como comprovação — o ativo é da
         empresa e é ela que precisa saber o que foi feito.
@@ -842,6 +842,7 @@ function LinhaManutencao({
     try {
       await fn();
       setRejeitando(false);
+      setMotivo("");
     } catch (err) {
       setErro(mensagemErro(err));
     } finally {
@@ -892,7 +893,7 @@ function LinhaManutencao({
             </Selo>
           </div>
           <p className="mt-1 text-sm text-ink">{m.descricao}</p>
-          <p className="mt-0.5 text-xs text-muted">
+          <p className="mt-0.5 text-xs text-muted-ink">
             {formatarData(m.dataEm)} · {m.motoristaNome} ·{" "}
             {m.hodometro.toLocaleString("pt-BR")} km
             {m.oficina ? ` · ${m.oficina}` : ""}
@@ -910,7 +911,7 @@ function LinhaManutencao({
             <div className="font-mono text-lg font-semibold">
               {m.valor !== undefined ? formatarMoeda(m.valor) : "—"}
             </div>
-            <div className="text-xs text-muted">
+            <div className="text-xs text-muted-ink">
               {m.valor !== undefined ? "custo" : "sem valor lançado"}
             </div>
           </div>
@@ -924,7 +925,7 @@ function LinhaManutencao({
           editável no mesmo lugar viria marcado por quem lançou. */}
       {pendente && !editando && (
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-          <span className="text-xs text-muted">
+          <span className="text-xs text-muted-ink">
             Conferiu a nota deste serviço?
           </span>
           <Botao
@@ -933,7 +934,13 @@ function LinhaManutencao({
           >
             Comprovar
           </Botao>
-          <Botao variante="secundario" onClick={() => setRejeitando((v) => !v)}>
+          <Botao
+            variante="secundario"
+            onClick={() => {
+              setRejeitando((v) => !v);
+              setMotivo("");
+            }}
+          >
             {rejeitando ? "Voltar" : "Rejeitar"}
           </Botao>
         </div>
@@ -1030,6 +1037,11 @@ function Correcao({
           onChange={(e) => setCentavos(digitosParaCentavos(e.target.value))}
           inputMode="numeric"
           className="text-right font-mono"
+          hint={
+            m.valor !== undefined && centavos === 0
+              ? "Vai salvar como sem valor lançado"
+              : undefined
+          }
         />
         <Campo
           label="Oficina"
@@ -1043,9 +1055,9 @@ function Correcao({
         />
       </div>
 
-      <p className="text-xs text-muted">
+      <p className="text-xs text-muted-ink">
         Passar a conta para a empresa dispensa a comprovação; tirar dela reabre
-        a pendência.
+        a pendência. Zerar o valor volta o lançamento para "sem valor".
       </p>
 
       {erro && <p className="text-sm text-crit">{erro}</p>}
@@ -1059,6 +1071,7 @@ function Correcao({
                 manutencaoId: m._id,
                 responsavelFinanceiro: responsavel,
                 valor: centavos > 0 ? centavos : undefined,
+                limparValor: centavos === 0,
                 oficina,
                 descricao,
               }),

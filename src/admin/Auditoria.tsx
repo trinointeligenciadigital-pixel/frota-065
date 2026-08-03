@@ -130,17 +130,17 @@ export function LinhaAuditoria({
             {rotuloAcao[r.acao] ?? r.acao}
           </span>
           {mostrarTabela && (
-            <span className="text-muted">
+            <span className="text-muted-ink">
               {" "}
               · {rotuloTabela[r.tabela] ?? r.tabela}
             </span>
           )}
-          <span className="text-muted"> · {r.autorNome}</span>
-          <span className="text-xs text-muted"> ({r.autorPapel})</span>
+          <span className="text-muted-ink"> · {r.autorNome}</span>
+          <span className="text-xs text-muted-ink"> ({r.autorPapel})</span>
         </div>
         <div className="flex items-center gap-2">
           {r.autorTipo === "sistema" && <Selo cor="azul">automático</Selo>}
-          <time className="font-mono text-xs text-muted">
+          <time className="font-mono text-xs text-muted-ink">
             {formatarDataHora(r.ocorridoEm)}
           </time>
         </div>
@@ -158,15 +158,15 @@ export function LinhaAuditoria({
                 key={campo}
                 className="flex flex-wrap items-baseline gap-x-2 text-xs"
               >
-                <dt className="text-muted">
+                <dt className="text-muted-ink">
                   {rotuloCampo[campo] ?? campo}:
                 </dt>
                 {mudou && antes !== undefined && (
                   <>
-                    <dd className="text-muted line-through">
+                    <dd className="text-muted-ink line-through">
                       {formatarValor(campo, antes)}
                     </dd>
-                    <span className="text-muted">→</span>
+                    <span className="text-muted-ink">→</span>
                   </>
                 )}
                 <dd className="font-medium text-ink">
@@ -196,7 +196,7 @@ export function HistoricoDoRegistro({
   }
   if (registros.length === 0) {
     return (
-      <p className="text-sm text-muted">
+      <p className="text-sm text-muted-ink">
         Nenhum registro de auditoria para este item.
       </p>
     );

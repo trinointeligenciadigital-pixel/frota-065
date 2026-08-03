@@ -60,7 +60,7 @@ export function MultaDetalhe() {
               {rotuloStatusIndicacao[m.statusIndicacao]}
             </Selo>
           </div>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 text-sm text-muted-ink">
             Auto {m.autoInfracao} · {m.orgaoAutuador}
           </p>
         </div>
@@ -76,22 +76,22 @@ export function MultaDetalhe() {
         <p className="mt-2 text-sm text-ink">{m.descricao}</p>
         <dl className="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
           <div>
-            <dt className="text-xs text-muted">Cometida em</dt>
+            <dt className="text-xs text-muted-ink">Cometida em</dt>
             <dd>{formatarDataHora(m.cometidaEm)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted">Local</dt>
+            <dt className="text-xs text-muted-ink">Local</dt>
             <dd>{m.local}</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted">Gravidade</dt>
+            <dt className="text-xs text-muted-ink">Gravidade</dt>
             <dd>
               {rotuloGravidadeMulta[m.gravidade]} · {m.pontos} ponto
               {m.pontos === 1 ? "" : "s"}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-muted">Valor</dt>
+            <dt className="text-xs text-muted-ink">Valor</dt>
             <dd className="font-mono font-semibold">{formatarMoeda(m.valor)}</dd>
           </div>
         </dl>
@@ -103,7 +103,7 @@ export function MultaDetalhe() {
         <Cartao className="p-5">
           <h2 className="text-sm font-semibold">Condutor indicado</h2>
           <p className="mt-2 text-lg font-medium text-ink">{m.indicadoNome}</p>
-          <p className="mt-1 text-xs text-muted">
+          <p className="mt-1 text-xs text-muted-ink">
             Indicado em {formatarDataHora(m.indicadaEm)}
             {m.cienciaConfirmadaEm
               ? ` · ciência confirmada pelo motorista em ${formatarData(m.cienciaConfirmadaEm)}`
@@ -111,7 +111,7 @@ export function MultaDetalhe() {
           </p>
         </Cartao>
       ) : (
-        <Cartao className="p-5 text-sm text-muted">
+        <Cartao className="p-5 text-sm text-muted-ink">
           Esta multa foi marcada como sem indicação aplicável.
         </Cartao>
       )}
@@ -120,7 +120,7 @@ export function MultaDetalhe() {
 
       <Cartao className="p-5">
         <h2 className="text-sm font-semibold">Histórico desta multa</h2>
-        <p className="mt-1 text-xs text-muted">
+        <p className="mt-1 text-xs text-muted-ink">
           Quem lançou, quem indicou, o que mudou e quando. Não pode ser editado
           nem apagado.
         </p>
@@ -290,7 +290,7 @@ function Indicacao({
           <span>
             Confirmo que conferi quem estava com o veículo em{" "}
             {formatarDataHora(m.cometidaEm)}.
-            <span className="mt-0.5 block text-xs text-muted">
+            <span className="mt-0.5 block text-xs text-muted-ink">
               A indicação transfere os {m.pontos} ponto
               {m.pontos === 1 ? "" : "s"} para a CNH dessa pessoa. Não é
               reversível pelo sistema.
@@ -331,7 +331,7 @@ function Indicacao({
 
         {motivoNA !== null && (
           <div className="space-y-2 border-t border-line pt-3">
-            <p className="text-xs text-muted">
+            <p className="text-xs text-muted-ink">
               Use para infração sem condutor identificável — estacionamento
               irregular, falta de licenciamento. O prazo para de correr.
             </p>

@@ -138,7 +138,7 @@ export function MotoristaAbastecimento({
       <AvisoRascunho visivel={retomado} />
 
       <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted">
+        <span className="text-xs font-medium text-muted-ink">
           Hodômetro (km) <span className="text-crit">*</span>
         </span>
         <input
@@ -148,7 +148,7 @@ export function MotoristaAbastecimento({
           required
           className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
-        <span className="text-xs text-muted">
+        <span className="text-xs text-muted-ink">
           Último registrado: {hodometroAtual.toLocaleString("pt-BR")} km. Não
           pode ser menor.
         </span>
@@ -156,7 +156,7 @@ export function MotoristaAbastecimento({
 
       <div className="grid grid-cols-2 gap-3">
         <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-muted">
+          <span className="text-xs font-medium text-muted-ink">
             Litros <span className="text-crit">*</span>
           </span>
           <input
@@ -166,17 +166,21 @@ export function MotoristaAbastecimento({
             }
             inputMode="decimal"
             required
-            placeholder="48,73"
-            className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+            // Dica de formato, não um valor plausível: "48,73" no mesmo
+            // text-2xl font-mono de uma leitura real era fácil de confundir
+            // sob sol forte — a única diferença era a cor, que é exatamente o
+            // que o piso de contraste do sistema existe para não deixar sumir.
+            placeholder="00,00"
+            className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
           />
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-muted">
+          <span className="text-xs font-medium text-muted-ink">
             Valor pago <span className="text-crit">*</span>
           </span>
           <div className="flex items-center rounded-xl border border-line bg-surface px-3 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25">
-            <span className="text-sm text-muted">R$</span>
+            <span className="text-sm text-muted-ink">R$</span>
             <input
               value={centavosParaTexto(centavos)}
               onChange={(e) => setCentavos(digitosParaCentavos(e.target.value))}
@@ -189,7 +193,7 @@ export function MotoristaAbastecimento({
       </div>
 
       {precoPorLitro !== null && (
-        <p className="text-center text-xs text-muted">
+        <p className="text-center text-xs text-muted-ink">
           Dá{" "}
           <span className="font-mono font-medium text-ink">
             R$ {precoPorLitro.toFixed(2).replace(".", ",")}
@@ -204,7 +208,7 @@ export function MotoristaAbastecimento({
         type="button"
         onClick={() => setTanqueCheio((v) => !v)}
         aria-pressed={tanqueCheio}
-        className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition ${
+        className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
           tanqueCheio
             ? "border-primary/40 bg-primary/5"
             : "border-line bg-surface"
@@ -214,7 +218,7 @@ export function MotoristaAbastecimento({
           <span className="block text-sm font-medium text-ink">
             {tanqueCheio ? "Enchi o tanque" : "Abasteci só um pouco"}
           </span>
-          <span className="mt-0.5 block text-xs text-muted">
+          <span className="mt-0.5 block text-xs text-muted-ink">
             {tanqueCheio
               ? "O consumo em km/l sai deste registro."
               : "Sem tanque cheio o km/l não é calculado — o gasto continua registrado."}
@@ -240,12 +244,12 @@ export function MotoristaAbastecimento({
       />
 
       <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted">Posto (opcional)</span>
+        <span className="text-xs font-medium text-muted-ink">Posto (opcional)</span>
         <input
           value={posto}
           onChange={(e) => setPosto(e.target.value)}
-          placeholder="Posto Ipiranga, BR-070"
-          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          placeholder="Ex.: Posto Ipiranga, BR-070"
+          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
       </label>
 
@@ -268,7 +272,7 @@ export function MotoristaAbastecimento({
         <button
           type="button"
           onClick={() => setPorMinhaConta((v) => !v)}
-          className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm transition ${
+          className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
             porMinhaConta
               ? "border-line bg-surface text-ink"
               : "border-primary/40 bg-primary/5 text-ink"
@@ -278,7 +282,7 @@ export function MotoristaAbastecimento({
             <span className="font-medium">
               {porMinhaConta ? "Paguei do meu bolso" : "A empresa pagou"}
             </span>
-            <span className="mt-0.5 block text-xs text-muted">
+            <span className="mt-0.5 block text-xs text-muted-ink">
               Toque para trocar. O gestor pode reclassificar depois.
             </span>
           </span>

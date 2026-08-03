@@ -92,7 +92,7 @@ export function ChecklistComodato({
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-muted">
+          <span className="text-xs font-medium text-muted-ink">
             Hodômetro (km) <span className="text-crit">*</span>
           </span>
           <input
@@ -104,13 +104,13 @@ export function ChecklistComodato({
             required
             className="w-full rounded-lg border border-line bg-surface px-3 py-2 font-mono text-lg text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
           />
-          <span className="text-xs text-muted">
+          <span className="text-xs text-muted-ink">
             Atual do veículo: {hodometroAtual.toLocaleString("pt-BR")} km
           </span>
         </label>
 
         <div className="space-y-1.5">
-          <span className="text-xs font-medium text-muted">Combustível</span>
+          <span className="text-xs font-medium text-muted-ink">Combustível</span>
           <div className="grid grid-cols-5 gap-1.5">
             {niveisCombustivel.map((n) => (
               <button
@@ -125,7 +125,7 @@ export function ChecklistComodato({
                 className={`rounded-lg border px-1 py-2 text-xs font-medium transition ${
                   valor.nivelCombustivel === n
                     ? "border-primary bg-primary text-on-primary"
-                    : "border-line bg-surface text-muted"
+                    : "border-line bg-surface text-muted-ink"
                 }`}
               >
                 {rotuloNivelCombustivel[n]}
@@ -157,7 +157,7 @@ export function ChecklistComodato({
                           ? s === "ok"
                             ? "bg-ok-soft text-ok"
                             : "bg-crit-soft text-crit"
-                          : "bg-ground text-muted"
+                          : "bg-ground text-muted-ink"
                       }`}
                     >
                       {s === "ok" ? "OK" : s === "avaria" ? "Avaria" : "Falta"}
@@ -177,7 +177,7 @@ export function ChecklistComodato({
                         className={`flex-1 rounded-lg px-2 py-1.5 text-xs font-medium transition ${
                           estado.gravidade === g
                             ? "bg-warn-soft text-warn"
-                            : "bg-ground text-muted"
+                            : "bg-ground text-muted-ink"
                         }`}
                       >
                         {rotuloGravidade[g]}
@@ -190,7 +190,7 @@ export function ChecklistComodato({
                       definirItem(item.chave, { observacao: e.target.value })
                     }
                     placeholder="O que houve?"
-                    className="w-full rounded-lg border border-line bg-ground px-3 py-2 text-sm text-ink placeholder:text-muted/40 focus:border-primary focus:outline-none"
+                    className="w-full rounded-lg border border-line bg-ground px-3 py-2 text-sm text-ink placeholder:text-muted-ink/40 focus:border-primary focus:outline-none"
                   />
                 </div>
               )}
@@ -202,11 +202,11 @@ export function ChecklistComodato({
       <section className="space-y-2">
         <h3 className="text-sm font-semibold text-ink">
           Fotos{" "}
-          <span className="font-normal text-muted">
+          <span className="font-normal text-muted-ink">
             (as 6 são obrigatórias)
           </span>
         </h3>
-        <p className="text-xs text-muted">
+        <p className="text-xs text-muted-ink">
           É a única defesa na hora de discutir avaria. Sem as seis, o sistema não
           aceita o registro.
         </p>

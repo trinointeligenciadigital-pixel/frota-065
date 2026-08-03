@@ -33,7 +33,7 @@ export function Multas() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Multas</h1>
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted-ink">
             Indicação de condutor em até 30 dias da notificação (CTB art. 257
             §8º). Sem indicar, a multa é paga em dobro.
           </p>
@@ -75,7 +75,7 @@ export function Multas() {
           ))}
         </div>
       ) : multas.length === 0 ? (
-        <Cartao className="p-8 text-center text-sm text-muted">
+        <Cartao className="p-8 text-center text-sm text-muted-ink">
           {apenasPendentes
             ? "Nenhuma multa aguardando indicação. Nenhum prazo correndo contra a empresa."
             : "Nenhuma multa lançada."}
@@ -141,7 +141,7 @@ function LinhaMulta({ multa: m }: { multa: Multa }) {
               <Selo>{rotuloGravidadeMulta[m.gravidade]}</Selo>
             </div>
             <p className="mt-1 text-sm text-ink">{m.descricao}</p>
-            <p className="text-xs text-muted">
+            <p className="text-xs text-muted-ink">
               Auto {m.autoInfracao} · infração em {formatarData(m.cometidaEm)} ·{" "}
               {m.pontos} ponto{m.pontos === 1 ? "" : "s"} ·{" "}
               {rotuloStatusPagamento[m.statusPagamento]}
@@ -162,12 +162,12 @@ function LinhaMulta({ multa: m }: { multa: Multa }) {
         </div>
 
         {m.indicadoNome ? (
-          <p className="mt-3 border-t border-line pt-3 text-xs text-muted">
+          <p className="mt-3 border-t border-line pt-3 text-xs text-muted-ink">
             Condutor indicado:{" "}
             <span className="font-medium text-ink">{m.indicadoNome}</span>
           </p>
         ) : pendente && m.sugeridoNome ? (
-          <p className="mt-3 border-t border-line pt-3 text-xs text-muted">
+          <p className="mt-3 border-t border-line pt-3 text-xs text-muted-ink">
             Sugestão a confirmar:{" "}
             <span className="font-medium text-ink">{m.sugeridoNome}</span>
           </p>
@@ -196,7 +196,7 @@ function ContagemPrazo({
 }) {
   if (!pendente) {
     return (
-      <div className="mt-1 text-xs text-muted">
+      <div className="mt-1 text-xs text-muted-ink">
         Prazo era {formatarData(prazoEm)}
       </div>
     );
@@ -215,7 +215,7 @@ function ContagemPrazo({
       ? "text-crit"
       : severidade === "atencao"
         ? "text-warn"
-        : "text-muted";
+        : "text-muted-ink";
 
   return (
     <div className={`mt-1 text-xs font-semibold ${cor}`}>

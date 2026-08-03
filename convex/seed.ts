@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
-import { internalMutation } from "./_generated/server";
+import { internalAction, internalMutation } from "./_generated/server";
+import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { criarHashPin } from "./lib/pin";
 import { gerarToken } from "./lib/token";
@@ -189,6 +190,69 @@ export const popular = internalMutation({
       }
     }
 
+    // ── Comodato: Ana com contrato ativo em RTA5E09 ─────────────────────
+    // Sem isto, o fluxo de comodato — check-in em vez de saída/retorno, a
+    // persona que PRODUCT.md chama de maior risco de abandono do projeto —
+    // fica intestável em desenvolvimento: a query que decide qual cartão
+    // mostrar (`comodatos.meuAtivo`) procura um `contratosComodato` ativo, e
+    // sem essa linha ela sempre volta vazia, então a tela de Ana cai na
+    // mesma recusa genérica de "sem permissão" que o motorista comum vê.
+    const veiculoComodato = veiculoIds[1];
+    const motoristaComodato = motoristaIds[1];
+    if (veiculoComodato && motoristaComodato) {
+      const jaTemContrato = await ctx.db
+        .query("contratosComodato")
+        .withIndex("by_motorista_status", (q) =>
+          q.eq("motoristaId", motoristaComodato).eq("status", "ativo"),
+        )
+        .first();
+
+      if (!jaTemContrato) {
+        const veiculo = await ctx.db.get(veiculoComodato);
+        const hodometroEntrega = (veiculo?.hodometroAtual ?? 122_780) - 1_200;
+        const inicioEm = agora - 22 * DIA_MS;
+
+        await ctx.db.insert("contratosComodato", {
+          empresaId: empresa._id,
+          numero: "CMD-2026-001",
+          veiculoId: veiculoComodato,
+          motoristaId: motoristaComodato,
+          cidadeOperacao: "Cuiabá",
+          inicioEm,
+          hodometroEntrega,
+          status: "ativo",
+          manutencaoPorConta: "comodatario",
+          combustivelPorConta: "comodatario",
+          multasPorConta: "comodatario",
+          seguroPorConta: "empresa",
+          documentacaoPorConta: "empresa",
+          avariasPorConta: "comodatario",
+          checkInCadaDias: 7,
+          abertoPor: "seed:desenvolvimento",
+        });
+
+        if (veiculo) {
+          await ctx.db.patch(veiculoComodato, { status: "em_comodato" });
+        }
+
+        // A concessão de acesso já existe (bloco acima, sem vigência
+        // definida); o comodato de verdade a delimita — mesmo raciocínio que
+        // `comodatos.abrir` aplica: o começo é o menor entre a data do
+        // contrato e agora, para o comodatário não ficar sem entrar.
+        const concessao = await ctx.db
+          .query("permissoesVeiculo")
+          .withIndex("by_motorista_veiculo", (q) =>
+            q.eq("motoristaId", motoristaComodato).eq("veiculoId", veiculoComodato),
+          )
+          .first();
+        if (concessao) {
+          await ctx.db.patch(concessao._id, {
+            vigenciaInicio: Math.min(inicioEm, agora),
+          });
+        }
+      }
+    }
+
     // ── Documentos: um vencendo e um vencido, de propósito ──────────────
     // Seed com tudo em dia não testa nada. Estes dois exercitam o caminho do
     // alerta e deixam a tela de documentos com o que ela precisa mostrar.
@@ -366,6 +430,10 @@ export const popular = internalMutation({
       }
     }
 
+    // Avaria: ver `popularAvaria` logo abaixo. Não entra aqui porque
+    // `ctx.storage.store` (a foto é obrigatória) só existe em actions, e esta
+    // é uma internalMutation.
+
     // Os links do QR, que é o que se abre no celular para testar.
     const veiculos = await Promise.all(veiculoIds.map((id) => ctx.db.get(id)));
     const links = veiculos
@@ -382,6 +450,78 @@ export const popular = internalMutation({
       cpfs: pessoas.map((p) => ({ nome: p.nome, cpf: p.cpf })),
       links,
     };
+  },
+});
+
+// Avaria: um registro aberto, pra tela `/avarias` não nascer vazia.
+//
+// Separada de `popular` porque a foto é obrigatória e `ctx.storage.store`
+// (gravar um Blob direto) só existe em actions — mutations só têm
+// `generateUploadUrl` (o fluxo real, de upload pelo cliente). Rode depois de
+// `seed:popular`:
+//
+//     npx convex run seed:popularAvaria
+export const popularAvaria = internalAction({
+  args: {},
+  handler: async (ctx): Promise<{ avariaId: Id<"avarias"> }> => {
+    const fotoId = await ctx.storage.store(
+      new Blob(["foto de seed — avaria de desenvolvimento"]),
+    );
+    return await ctx.runMutation(internal.seed.inserirAvariaSeed, {
+      fotoId,
+    });
+  },
+});
+
+export const inserirAvariaSeed = internalMutation({
+  args: { fotoId: v.id("_storage") },
+  handler: async (ctx, args) => {
+    const empresa = await ctx.db
+      .query("empresas")
+      .withIndex("by_ativo", (q) => q.eq("ativo", true))
+      .first();
+    if (!empresa) {
+      throw new ConvexError(
+        "Nenhuma empresa ativa. Rode seed:popular primeiro.",
+      );
+    }
+    const veiculo = await ctx.db
+      .query("veiculos")
+      .withIndex("by_empresa_placa", (q) =>
+        q.eq("empresaId", empresa._id).eq("placa", "QBX2A18"),
+      )
+      .first();
+    const motorista = await ctx.db
+      .query("motoristas")
+      .withIndex("by_empresa_cpf", (q) =>
+        q.eq("empresaId", empresa._id).eq("cpf", "52998224725"),
+      )
+      .first();
+    if (!veiculo || !motorista) {
+      throw new ConvexError(
+        "Veículo ou motorista do seed não encontrados. Rode seed:popular primeiro.",
+      );
+    }
+
+    const jaTem = await ctx.db
+      .query("avarias")
+      .withIndex("by_veiculo", (q) => q.eq("veiculoId", veiculo._id))
+      .first();
+    if (jaTem) return { avariaId: jaTem._id };
+
+    const avariaId = await ctx.db.insert("avarias", {
+      empresaId: empresa._id,
+      veiculoId: veiculo._id,
+      motoristaId: motorista._id,
+      descricao:
+        "Arranhão no para-choque traseiro, uns 15cm, estacionando na garagem",
+      gravidade: "leve",
+      fotoId: args.fotoId,
+      status: "aberta",
+      registradoEm: Date.now(),
+    });
+
+    return { avariaId };
   },
 });
 
@@ -451,6 +591,21 @@ export const limpar = internalMutation({
         .withIndex("by_veiculo", (q) => q.eq("veiculoId", veiculo._id))
         .collect();
       for (const p of planos) await ctx.db.delete(p._id);
+
+      const contratos = await ctx.db
+        .query("contratosComodato")
+        .withIndex("by_veiculo_inicio", (q) => q.eq("veiculoId", veiculo._id))
+        .collect();
+      for (const c of contratos) await ctx.db.delete(c._id);
+
+      const avarias = await ctx.db
+        .query("avarias")
+        .withIndex("by_veiculo", (q) => q.eq("veiculoId", veiculo._id))
+        .collect();
+      for (const a of avarias) {
+        await ctx.storage.delete(a.fotoId);
+        await ctx.db.delete(a._id);
+      }
 
       await ctx.db.delete(veiculo._id);
       removidos++;

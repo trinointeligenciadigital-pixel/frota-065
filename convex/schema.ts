@@ -337,7 +337,12 @@ export default defineSchema({
   })
     .index("by_movimentacao", ["movimentacaoId"])
     .index("by_contrato_tipo", ["contratoId", "tipo"])
-    .index("by_veiculo_tipo", ["veiculoId", "tipo"]),
+    .index("by_veiculo_tipo", ["veiculoId", "tipo"])
+    // Alimenta a revisão do gestor: os últimos checklists do veículo,
+    // cronológicos, misturando saída/retorno/entrega/devolução. by_veiculo_tipo
+    // não serve para isso — ordenar só por ele agrupa por tipo antes de por
+    // tempo, e a lista sairia com todo "retorno" junto, depois todo "entrega".
+    .index("by_veiculo_registrado", ["veiculoId", "registradoEm"]),
 
   // ═══ Check-in periódico do comodato ══════════════════════════════════════
   checkIns: defineTable({
@@ -559,6 +564,33 @@ export default defineSchema({
     .index("by_veiculo_cometida", ["veiculoId", "cometidaEm"])
     .index("by_motorista_indicado", ["motoristaIndicadoId"])
     .index("by_empresa_indicacao", ["empresaId", "statusIndicacao"]),
+
+  // ═══ Avarias comunicadas pelo motorista ════════════════════════ v1.4 ═════
+  // Separada do checklist de propósito: o checklist é rotina (registra o
+  // estado do carro num momento — saída, retorno, entrega, devolução).
+  // `podeComunicarAvaria` é o botão do "aconteceu agora": o motorista bateu, a
+  // porta não fecha, o pneu furou — sem esperar a próxima saída para relatar.
+  avarias: defineTable({
+    empresaId: v.id("empresas"),
+    veiculoId: v.id("veiculos"),
+    motoristaId: v.id("motoristas"),
+    descricao: v.string(),
+    gravidade: v.union(
+      v.literal("leve"),
+      v.literal("media"),
+      v.literal("critica"),
+    ),
+    // Obrigatória — avaria sem foto é a mesma foto inconclusiva que a regra 8
+    // do checklist já existe para evitar.
+    fotoId: v.id("_storage"),
+    status: v.union(v.literal("aberta"), v.literal("resolvida")),
+    resolvidoEm: v.optional(v.number()),
+    resolvidoPor: v.optional(v.string()),
+    notaResolucao: v.optional(v.string()),
+    registradoEm: v.number(),
+  })
+    .index("by_empresa_status", ["empresaId", "status"])
+    .index("by_veiculo", ["veiculoId"]),
 
   // ═══ Alertas (gerados por cron) ══════════════════════════════ MVP 2 ═════
   alertas: defineTable({

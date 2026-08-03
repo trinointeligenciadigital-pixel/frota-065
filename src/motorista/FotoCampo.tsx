@@ -95,11 +95,14 @@ export function FotoCampo({
       />
 
       <div className="mt-2 flex gap-2">
+        {/* min-h-12 (48px) é o piso da escala de toque do DESIGN.md. Este
+            botão captura a prova que sobrevive a uma disputa — era o único
+            controle do fluxo do motorista abaixo do piso (media 42px). */}
         <button
           type="button"
           disabled={enviando}
           onClick={() => inputRef.current?.click()}
-          className="flex-1 rounded-lg border border-line px-3 py-2.5 text-sm font-medium text-ink disabled:opacity-50"
+          className="min-h-12 flex-1 rounded-lg border border-line px-3 py-3.5 text-sm font-medium text-ink disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
         >
           {enviando ? "Enviando…" : enviada ? "Trocar foto" : "Tirar foto"}
         </button>
@@ -110,7 +113,7 @@ export function FotoCampo({
               aoEnviar(null);
               setPrevia(null);
             }}
-            className="rounded-lg px-3 py-2.5 text-sm text-muted"
+            className="min-h-12 rounded-lg px-3 py-3.5 text-sm text-muted-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
           >
             Remover
           </button>
@@ -124,7 +127,7 @@ export function FotoCampo({
             <button
               type="button"
               onClick={() => void enviar(arquivoPendente)}
-              className="ml-2 font-semibold underline"
+              className="ml-2 rounded font-semibold underline focus:outline-none focus-visible:ring-2 focus-visible:ring-crit/50"
             >
               tentar de novo
             </button>

@@ -17,7 +17,7 @@ export function Comodatos() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Comodatos</h1>
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted-ink">
             Veículos entregues a revendedores. Quem está em comodato não abre
             saída — presta check-in periódico.
           </p>
@@ -43,9 +43,9 @@ export function Comodatos() {
       </div>
 
       {contratos === undefined ? (
-        <p className="text-sm text-muted">Carregando…</p>
+        <p className="text-sm text-muted-ink">Carregando…</p>
       ) : contratos.length === 0 ? (
-        <Cartao className="p-8 text-center text-sm text-muted">
+        <Cartao className="p-8 text-center text-sm text-muted-ink">
           {apenasAtivos
             ? "Nenhum comodato ativo — toda a frota está no uso comum."
             : "Nenhum contrato de comodato registrado ainda."}
@@ -69,10 +69,10 @@ export function Comodatos() {
                     <Selo cor={c.status === "ativo" ? "amarelo" : "cinza"}>
                       {c.status === "ativo" ? "Ativo" : "Encerrado"}
                     </Selo>
-                    <span className="text-xs text-muted">{c.numero}</span>
+                    <span className="text-xs text-muted-ink">{c.numero}</span>
                   </div>
                   <p className="mt-1 text-sm text-ink">{c.motoristaNome}</p>
-                  <p className="text-xs text-muted">
+                  <p className="text-xs text-muted-ink">
                     {c.veiculoDescricao}
                     {c.cidadeOperacao ? ` · ${c.cidadeOperacao}` : ""}
                   </p>
@@ -84,11 +84,11 @@ export function Comodatos() {
 
               <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
                 <div>
-                  <dt className="text-xs text-muted">Entrega</dt>
+                  <dt className="text-xs text-muted-ink">Entrega</dt>
                   <dd>{formatarData(c.inicioEm)}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted">
+                  <dt className="text-xs text-muted-ink">
                     {c.status === "ativo" ? "Fim previsto" : "Devolução"}
                   </dt>
                   <dd>
@@ -98,7 +98,7 @@ export function Comodatos() {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted">Rodado no contrato</dt>
+                  <dt className="text-xs text-muted-ink">Rodado no contrato</dt>
                   <dd>
                     {c.kmRodados !== undefined
                       ? `${c.kmRodados.toLocaleString("pt-BR")} km`
@@ -106,7 +106,7 @@ export function Comodatos() {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted">Último check-in</dt>
+                  <dt className="text-xs text-muted-ink">Último check-in</dt>
                   <dd>
                     {c.ultimoCheckInEm ? formatarData(c.ultimoCheckInEm) : "—"}
                   </dd>
@@ -128,7 +128,7 @@ export function Comodatos() {
               )}
 
               {!c.temTermoAssinado && c.status === "ativo" && (
-                <p className="mt-2 text-xs text-muted">
+                <p className="mt-2 text-xs text-muted-ink">
                   Termo assinado ainda não anexado.
                 </p>
               )}

@@ -50,7 +50,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
   }
 
   if (dados === undefined) {
-    return <p className="text-sm text-muted">Carregando…</p>;
+    return <p className="text-sm text-muted-ink">Carregando…</p>;
   }
 
   const m = dados.motorista;
@@ -66,7 +66,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
         <div>
           <Link
             to="/motoristas"
-            className="text-xs font-medium text-muted hover:text-ink"
+            className="text-xs font-medium text-muted-ink hover:text-ink"
           >
             ← Motoristas
           </Link>
@@ -78,7 +78,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
             {!m.ativo && <Selo>Inativo</Selo>}
             {bloqueado && <Selo cor="vermelho">Bloqueado</Selo>}
           </div>
-          <p className="mt-1 font-mono text-sm text-muted">
+          <p className="mt-1 font-mono text-sm text-muted-ink">
             {formatarCpf(m.cpf)}
           </p>
         </div>
@@ -120,7 +120,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
 
           {dados.perfil && (
             <div className="mt-5 border-t border-line pt-4">
-              <h3 className="text-xs font-medium text-muted">
+              <h3 className="text-xs font-medium text-muted-ink">
                 O que o perfil “{dados.perfil.nome}” libera
               </h3>
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -132,7 +132,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
                     </Selo>
                   ))}
               </div>
-              <p className="mt-2 text-xs text-muted">
+              <p className="mt-2 text-xs text-muted-ink">
                 Vale em todos os veículos liberados abaixo. Mudou de ideia sobre
                 o conjunto? Edite o perfil em Perfis — muda para todo mundo nele.
               </p>
@@ -143,7 +143,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
         <Cartao className="space-y-4 p-5">
           <div>
             <h2 className="text-sm font-medium text-ink">Acesso</h2>
-            <p className="mt-1 text-xs text-muted">
+            <p className="mt-1 text-xs text-muted-ink">
               PIN redefinido em {formatarDataHora(m.pinRedefinidoEm)}.
             </p>
           </div>
@@ -195,17 +195,17 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
           )}
 
           <div className="border-t border-line pt-3">
-            <h3 className="text-xs font-medium text-muted">Sessões abertas</h3>
+            <h3 className="text-xs font-medium text-muted-ink">Sessões abertas</h3>
             {sessoes === undefined ? (
-              <p className="mt-1 text-xs text-muted">Carregando…</p>
+              <p className="mt-1 text-xs text-muted-ink">Carregando…</p>
             ) : sessoes.length === 0 ? (
-              <p className="mt-1 text-xs text-muted">Nenhuma.</p>
+              <p className="mt-1 text-xs text-muted-ink">Nenhuma.</p>
             ) : (
               <ul className="mt-2 space-y-1.5 text-xs">
                 {sessoes.map((s) => (
                   <li key={s._id} className="flex justify-between gap-2">
                     <span className="font-mono">{s.placa}</span>
-                    <span className="text-muted">
+                    <span className="text-muted-ink">
                       até {formatarDataHora(s.expiraEm)}
                     </span>
                   </li>
@@ -222,7 +222,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
                 Encerrar sessões
               </Botao>
             )}
-            <p className="mt-2 text-[11px] text-muted">
+            <p className="mt-2 text-[11px] text-muted-ink">
               Use ao perder o celular. Redefinir o PIN não derruba a sessão em
               curso — o motorista pode estar no meio de uma viagem.
             </p>
@@ -234,7 +234,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-sm font-medium text-ink">Veículos liberados</h2>
-            <p className="mt-1 text-xs text-muted">
+            <p className="mt-1 text-xs text-muted-ink">
               Sem registro aqui, o QR do veículo não abre para ele. Ausência é
               ausência de acesso.
             </p>
@@ -242,7 +242,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
         </div>
 
         {concessoes === undefined ? (
-          <p className="mt-4 text-sm text-muted">Carregando…</p>
+          <p className="mt-4 text-sm text-muted-ink">Carregando…</p>
         ) : liberados.length === 0 ? (
           <p className="mt-4 rounded-lg bg-warn-soft p-3 text-sm text-warn">
             Nenhum veículo liberado — este motorista ainda não consegue entrar em
@@ -262,11 +262,11 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
                   >
                     {c.placa}
                   </Link>
-                  <span className="ml-2 text-sm text-muted">{c.descricao}</span>
+                  <span className="ml-2 text-sm text-muted-ink">{c.descricao}</span>
                   {!c.veiculoAtivo && <Selo>Veículo inativo</Selo>}
                   {(c.vigenciaInicio !== undefined ||
                     c.vigenciaFim !== undefined) && (
-                    <div className="text-xs text-muted">
+                    <div className="text-xs text-muted-ink">
                       Vigência: {formatarData(c.vigenciaInicio)} até{" "}
                       {formatarData(c.vigenciaFim)}
                     </div>
@@ -322,7 +322,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
             <h2 className="text-sm font-medium text-ink">
               {m.ativo ? "Inativar motorista" : "Reativar motorista"}
             </h2>
-            <p className="text-xs text-muted">
+            <p className="text-xs text-muted-ink">
               {m.ativo
                 ? "Corta o acesso agora e encerra as sessões abertas. O histórico fica."
                 : "Devolve o acesso conforme os veículos liberados."}
@@ -346,7 +346,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
 function Dado({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
     <div>
-      <dt className="text-xs text-muted">{rotulo}</dt>
+      <dt className="text-xs text-muted-ink">{rotulo}</dt>
       <dd className="text-ink">{valor}</dd>
     </div>
   );

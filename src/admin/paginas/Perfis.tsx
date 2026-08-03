@@ -33,7 +33,7 @@ export function Perfis() {
           <h1 className="text-2xl font-semibold tracking-tight">
             Perfis de permissão
           </h1>
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted-ink">
             Conjuntos de permissões reutilizáveis, aplicados a motoristas.
           </p>
         </div>
@@ -48,14 +48,14 @@ export function Perfis() {
         </h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           <div className="rounded-lg bg-ground p-3">
-            <div className="text-xs font-medium text-muted">1. O perfil</div>
+            <div className="text-xs font-medium text-muted-ink">1. O perfil</div>
             <p className="mt-1 text-sm text-ink">
               Diz <strong className="font-semibold">o que</strong> a pessoa pode
               fazer: abrir saída, lançar despesa, preencher checklist.
             </p>
           </div>
           <div className="rounded-lg bg-ground p-3">
-            <div className="text-xs font-medium text-muted">
+            <div className="text-xs font-medium text-muted-ink">
               2. Os veículos liberados
             </div>
             <p className="mt-1 text-sm text-ink">
@@ -64,7 +64,7 @@ export function Perfis() {
             </p>
           </div>
           <div className="rounded-lg bg-ground p-3">
-            <div className="text-xs font-medium text-muted">
+            <div className="text-xs font-medium text-muted-ink">
               3. O que ele consegue
             </div>
             <p className="mt-1 text-sm text-ink">
@@ -73,7 +73,7 @@ export function Perfis() {
             </p>
           </div>
         </div>
-        <p className="mt-3 text-xs text-muted">
+        <p className="mt-3 text-xs text-muted-ink">
           Editar um perfil muda todo mundo que está nele de uma vez. É esse o
           ponto: dar uma permissão nova a todos os revendedores é um clique, não
           doze.
@@ -83,7 +83,7 @@ export function Perfis() {
       {criando && <NovoPerfil aoTerminar={() => setCriando(false)} />}
 
       {perfis === undefined ? (
-        <p className="text-sm text-muted">Carregando…</p>
+        <p className="text-sm text-muted-ink">Carregando…</p>
       ) : (
         <div className="space-y-4">
           {perfis.map((perfil) => (
@@ -202,7 +202,7 @@ function PerfilEditor({
             {perfil.ehPadraoDoTipo && <Selo cor="azul">Padrão do sistema</Selo>}
             {!perfil.ativo && <Selo>Inativo</Selo>}
           </div>
-          <p className="mt-1 text-xs text-muted">
+          <p className="mt-1 text-xs text-muted-ink">
             {perfil.motoristasVinculados === 0
               ? "Nenhum motorista usa este perfil."
               : `Em uso por ${perfil.motoristasVinculados} motorista${perfil.motoristasVinculados === 1 ? "" : "s"}:`}
@@ -221,14 +221,14 @@ function PerfilEditor({
                 </Link>
               ))}
               {perfil.motoristasVinculados > perfil.motoristas.length && (
-                <span className="px-1 py-0.5 text-xs text-muted">
+                <span className="px-1 py-0.5 text-xs text-muted-ink">
                   +{perfil.motoristasVinculados - perfil.motoristas.length}
                 </span>
               )}
             </div>
           )}
 
-          <p className="mt-2 text-xs text-muted">
+          <p className="mt-2 text-xs text-muted-ink">
             Identificador interno:{" "}
             <span className="font-mono">{perfil.chave}</span> — usado pelo
             sistema, não aparece para o motorista.
@@ -323,7 +323,7 @@ function PerfilEditor({
             <div className="text-xs font-medium text-ok">Pode</div>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {permissoesEmOrdem.filter((c) => perfil[c]).length === 0 ? (
-                <span className="text-xs text-muted">
+                <span className="text-xs text-muted-ink">
                   Nada — quem estiver neste perfil entra e não consegue agir.
                 </span>
               ) : (
@@ -338,10 +338,10 @@ function PerfilEditor({
             </div>
           </div>
           <div>
-            <div className="text-xs font-medium text-muted">Não pode</div>
+            <div className="text-xs font-medium text-muted-ink">Não pode</div>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {permissoesEmOrdem.filter((c) => !perfil[c]).length === 0 ? (
-                <span className="text-xs text-muted">
+                <span className="text-xs text-muted-ink">
                   Nada — este perfil libera tudo.
                 </span>
               ) : (
@@ -350,7 +350,7 @@ function PerfilEditor({
                   .map((chave) => (
                     <span
                       key={chave}
-                      className="inline-flex items-center rounded-full border border-line px-2 py-0.5 text-xs text-muted"
+                      className="inline-flex items-center rounded-full border border-line px-2 py-0.5 text-xs text-muted-ink"
                     >
                       {rotuloPermissao[chave]}
                     </span>

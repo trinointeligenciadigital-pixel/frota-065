@@ -39,6 +39,14 @@ export function Dashboard() {
   });
   const manutencao = useQuery(api.manutencoes.listar, { limite: 20 });
   const planosPreventivos = useQuery(api.manutencoes.planos, { agora });
+  const avariasAbertas = useQuery(api.avarias.listar, { apenasAbertas: true });
+
+  // Avaria crítica em aberto é a única coisa deste painel que pode significar
+  // "não deixa esse carro sair" — merece faixa própria, não só o cartão do
+  // veículo.
+  const avariasCriticas = (avariasAbertas ?? []).filter(
+    (a) => a.gravidade === "critica",
+  );
 
   // Revisão vencida é o único item deste painel que custa dinheiro em silêncio:
   // não chega boleto, chega motor.
@@ -73,7 +81,7 @@ export function Dashboard() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Painel</h1>
-        <p className="text-sm text-muted">Visão geral da frota.</p>
+        <p className="text-sm text-muted-ink">Visão geral da frota.</p>
       </div>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
@@ -97,6 +105,27 @@ export function Dashboard() {
       <Alertas />
 
       <Analise />
+
+      {avariasCriticas.length > 0 && (
+        <Link
+          to="/avarias"
+          className="block rounded-xl bg-crit-soft px-4 py-3 text-sm text-crit transition hover:brightness-95"
+        >
+          <strong className="font-semibold">
+            {avariasCriticas.length} avaria
+            {avariasCriticas.length === 1 ? " crítica" : "s críticas"} em
+            aberto
+          </strong>{" "}
+          — {avariasCriticas
+            .slice(0, 3)
+            .map((a) => a.placa)
+            .join(", ")}
+          {avariasCriticas.length > 3
+            ? ` e mais ${avariasCriticas.length - 3}`
+            : ""}
+          . Ver →
+        </Link>
+      )}
 
       {prazoCritico.length > 0 && (
         <Link
@@ -172,9 +201,9 @@ export function Dashboard() {
           </Link>
         </div>
         {veiculos === undefined ? (
-          <p className="mt-4 text-sm text-muted">Carregando…</p>
+          <p className="mt-4 text-sm text-muted-ink">Carregando…</p>
         ) : porStatus.size === 0 ? (
-          <p className="mt-4 text-sm text-muted">
+          <p className="mt-4 text-sm text-muted-ink">
             Nenhum veículo cadastrado ainda.
           </p>
         ) : (
@@ -208,9 +237,9 @@ export function Dashboard() {
         </div>
 
         {despesas === undefined ? (
-          <p className="mt-4 text-sm text-muted">Carregando…</p>
+          <p className="mt-4 text-sm text-muted-ink">Carregando…</p>
         ) : despesas.itens.length === 0 ? (
-          <p className="mt-4 text-sm text-muted">
+          <p className="mt-4 text-sm text-muted-ink">
             Nenhuma despesa de viagem lançada ainda.
           </p>
         ) : (
@@ -220,12 +249,12 @@ export function Dashboard() {
                 errado — é decisão de negócio, não de layout. */}
             <div className="mt-4 flex flex-wrap items-baseline gap-x-5 gap-y-1">
               <div>
-                <div className="text-xs text-muted">Por conta da empresa</div>
+                <div className="text-xs text-muted-ink">Por conta da empresa</div>
                 <div className="font-mono text-2xl font-semibold text-primary">
                   {formatarMoeda(despesas.totais.empresa)}
                 </div>
               </div>
-              <div className="text-xs text-muted">
+              <div className="text-xs text-muted-ink">
                 Comodatário {formatarMoeda(despesas.totais.comodatario)} ·
                 Motorista {formatarMoeda(despesas.totais.motorista)}
               </div>
@@ -240,7 +269,7 @@ export function Dashboard() {
                   <span className="min-w-0 truncate text-ink">
                     <span className="font-mono">{d.placa}</span> ·{" "}
                     {rotuloCategoriaDespesa[d.categoria]}
-                    <span className="text-muted">
+                    <span className="text-muted-ink">
                       {" "}
                       · {d.motoristaNome} · {formatarData(d.dataEm)}
                     </span>
@@ -269,9 +298,9 @@ export function Dashboard() {
         </div>
 
         {combustivel === undefined ? (
-          <p className="mt-4 text-sm text-muted">Carregando…</p>
+          <p className="mt-4 text-sm text-muted-ink">Carregando…</p>
         ) : combustivel.itens.length === 0 ? (
-          <p className="mt-4 text-sm text-muted">
+          <p className="mt-4 text-sm text-muted-ink">
             Nenhum abastecimento registrado ainda.
           </p>
         ) : (
@@ -280,12 +309,12 @@ export function Dashboard() {
                 pagou. O litro do comodatário é custo dele. */}
             <div className="mt-4 flex flex-wrap items-baseline gap-x-5 gap-y-1">
               <div>
-                <div className="text-xs text-muted">Por conta da empresa</div>
+                <div className="text-xs text-muted-ink">Por conta da empresa</div>
                 <div className="font-mono text-2xl font-semibold text-primary">
                   {formatarMoeda(combustivel.totais.empresa)}
                 </div>
               </div>
-              <div className="text-xs text-muted">
+              <div className="text-xs text-muted-ink">
                 Comodatário {formatarMoeda(combustivel.totais.comodatario)}
                 {combustivel.consumoMedio !== undefined && (
                   <>
@@ -306,7 +335,7 @@ export function Dashboard() {
                   <span className="min-w-0 truncate text-ink">
                     <span className="font-mono">{a.placa}</span> ·{" "}
                     {a.litros.toLocaleString("pt-BR")} L
-                    <span className="text-muted">
+                    <span className="text-muted-ink">
                       {" "}
                       · {a.motoristaNome} · {formatarData(a.dataEm)}
                     </span>
@@ -335,9 +364,9 @@ export function Dashboard() {
         </div>
 
         {manutencao === undefined ? (
-          <p className="mt-4 text-sm text-muted">Carregando…</p>
+          <p className="mt-4 text-sm text-muted-ink">Carregando…</p>
         ) : manutencao.itens.length === 0 ? (
-          <p className="mt-4 text-sm text-muted">
+          <p className="mt-4 text-sm text-muted-ink">
             Nenhuma manutenção registrada ainda.
           </p>
         ) : (
@@ -347,12 +376,12 @@ export function Dashboard() {
                 mas a comprovação é problema da empresa, porque o carro é dela. */}
             <div className="mt-4 flex flex-wrap items-baseline gap-x-5 gap-y-1">
               <div>
-                <div className="text-xs text-muted">Por conta da empresa</div>
+                <div className="text-xs text-muted-ink">Por conta da empresa</div>
                 <div className="font-mono text-2xl font-semibold text-primary">
                   {formatarMoeda(manutencao.totais.empresa)}
                 </div>
               </div>
-              <div className="text-xs text-muted">
+              <div className="text-xs text-muted-ink">
                 Comodatário {formatarMoeda(manutencao.totais.comodatario)}
                 {manutencao.pendentesDeComprovacao > 0 && (
                   <>
@@ -373,7 +402,7 @@ export function Dashboard() {
                   <span className="min-w-0 truncate text-ink">
                     <span className="font-mono">{m.placa}</span> ·{" "}
                     {m.descricao}
-                    <span className="text-muted">
+                    <span className="text-muted-ink">
                       {" "}
                       · {rotuloTipoManutencao[m.tipo]} ·{" "}
                       {formatarData(m.dataEm)}
@@ -471,7 +500,7 @@ function Analise() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-sm font-medium text-ink">Análise de custo</h2>
-          <p className="text-xs text-muted">
+          <p className="text-xs text-muted-ink">
             Os filtros abaixo valem para tudo nesta seção.
           </p>
         </div>
@@ -494,7 +523,7 @@ function Analise() {
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
                 meses === p.meses
                   ? "bg-primary text-on-primary"
-                  : "text-muted hover:text-ink"
+                  : "text-muted-ink hover:text-ink"
               }`}
             >
               {p.rotulo}
@@ -533,7 +562,7 @@ function Analise() {
 
       <div className="grid gap-3 sm:grid-cols-3">
         <Cartao className="p-4">
-          <div className="text-xs text-muted">
+          <div className="text-xs text-muted-ink">
             Custo no período
             {responsavel && ` · ${rotuloResponsavel[responsavel].toLowerCase()}`}
           </div>
@@ -542,13 +571,13 @@ function Analise() {
           </div>
         </Cartao>
         <Cartao className="p-4">
-          <div className="text-xs text-muted">Km rodados</div>
+          <div className="text-xs text-muted-ink">Km rodados</div>
           <div className="mt-1 font-mono text-2xl font-semibold text-ink">
             {(dados?.kmTotal ?? 0).toLocaleString("pt-BR")}
           </div>
         </Cartao>
         <Cartao className="p-4">
-          <div className="text-xs text-muted">Custo por km</div>
+          <div className="text-xs text-muted-ink">Custo por km</div>
           <div className="mt-1 font-mono text-2xl font-semibold text-ink">
             {dados?.custoPorKm != null ? formatarMoeda(dados.custoPorKm) : "—"}
           </div>
@@ -649,7 +678,7 @@ function Alertas() {
     <Cartao className="p-5">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-medium text-ink">Precisa de atenção</h2>
-        <span className="text-xs text-muted">
+        <span className="text-xs text-muted-ink">
           {alertas.length} {alertas.length === 1 ? "item" : "itens"}
         </span>
       </div>
@@ -687,7 +716,7 @@ function Alertas() {
       </ul>
 
       {alertas.length > 8 && (
-        <p className="mt-2 text-xs text-muted">
+        <p className="mt-2 text-xs text-muted-ink">
           e mais {alertas.length - 8}.
         </p>
       )}
@@ -706,7 +735,7 @@ function Metrica({
 }) {
   return (
     <Cartao className="p-4">
-      <div className="text-xs text-muted">{rotulo}</div>
+      <div className="text-xs text-muted-ink">{rotulo}</div>
       <div
         className={`mt-1 text-2xl font-semibold ${
           destaque ? "text-primary" : "text-ink"

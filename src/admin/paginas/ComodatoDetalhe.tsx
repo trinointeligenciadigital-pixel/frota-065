@@ -41,7 +41,7 @@ export function ComodatoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
   });
 
   if (contrato === undefined) {
-    return <p className="text-sm text-muted">Carregando…</p>;
+    return <p className="text-sm text-muted-ink">Carregando…</p>;
   }
 
   return (
@@ -59,7 +59,7 @@ export function ComodatoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
               {rotuloStatusContrato[contrato.status]}
             </Selo>
           </div>
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted-ink">
             Contrato {contrato.numero} ·{" "}
             <Link
               to={`/motoristas/${contrato.motoristaId}`}
@@ -93,27 +93,27 @@ export function ComodatoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
         <h2 className="text-sm font-semibold">Contrato</h2>
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
           <div>
-            <dt className="text-xs text-muted">Entrega</dt>
+            <dt className="text-xs text-muted-ink">Entrega</dt>
             <dd>{formatarData(contrato.inicioEm)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted">Fim previsto</dt>
+            <dt className="text-xs text-muted-ink">Fim previsto</dt>
             <dd>{formatarData(contrato.fimPrevistoEm)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted">Devolução</dt>
+            <dt className="text-xs text-muted-ink">Devolução</dt>
             <dd>{formatarData(contrato.encerradoEm)}</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted">Cidade de operação</dt>
+            <dt className="text-xs text-muted-ink">Cidade de operação</dt>
             <dd>{contrato.cidadeOperacao ?? "—"}</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted">Hodômetro na entrega</dt>
+            <dt className="text-xs text-muted-ink">Hodômetro na entrega</dt>
             <dd>{contrato.hodometroEntrega.toLocaleString("pt-BR")} km</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted">Hodômetro na devolução</dt>
+            <dt className="text-xs text-muted-ink">Hodômetro na devolução</dt>
             <dd>
               {contrato.hodometroDevolucao !== undefined
                 ? `${contrato.hodometroDevolucao.toLocaleString("pt-BR")} km`
@@ -121,11 +121,11 @@ export function ComodatoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-muted">Cadência de check-in</dt>
+            <dt className="text-xs text-muted-ink">Cadência de check-in</dt>
             <dd>{contrato.checkInCadaDias} dias</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted">Próximo check-in</dt>
+            <dt className="text-xs text-muted-ink">Próximo check-in</dt>
             <dd>
               {contrato.status === "ativo"
                 ? formatarData(contrato.proximoCheckInEm)
@@ -135,7 +135,7 @@ export function ComodatoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
         </dl>
 
         {(contrato.revisaoCadaKm || contrato.revisaoCadaDias) && (
-          <p className="mt-3 text-xs text-muted">
+          <p className="mt-3 text-xs text-muted-ink">
             Revisão obrigatória:{" "}
             {contrato.revisaoCadaKm
               ? `a cada ${contrato.revisaoCadaKm.toLocaleString("pt-BR")} km`
@@ -160,7 +160,7 @@ export function ComodatoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
         <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
           {responsabilidadesContrato.map((r) => (
             <div key={r.chave}>
-              <dt className="text-xs text-muted">{r.rotulo}</dt>
+              <dt className="text-xs text-muted-ink">{r.rotulo}</dt>
               <dd className="font-medium">
                 {rotuloResponsavel[contrato[r.chave]]}
               </dd>
@@ -176,7 +176,7 @@ export function ComodatoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
       <section className="space-y-3">
         <h2 className="text-sm font-semibold">Entrega e devolução</h2>
         {contrato.checklists.length === 0 ? (
-          <Cartao className="p-5 text-sm text-muted">
+          <Cartao className="p-5 text-sm text-muted-ink">
             Nenhum checklist registrado.
           </Cartao>
         ) : (
@@ -189,11 +189,11 @@ export function ComodatoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
                   <h3 className="text-sm font-semibold">
                     {rotuloTipoChecklist[c.tipo]}
                   </h3>
-                  <span className="text-xs text-muted">
+                  <span className="text-xs text-muted-ink">
                     {formatarDataHora(c.registradoEm)}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-muted">
+                <p className="mt-1 text-xs text-muted-ink">
                   Hodômetro: {c.hodometro.toLocaleString("pt-BR")} km
                   {c.nivelCombustivel
                     ? ` · combustível ${rotuloNivelCombustivel[c.nivelCombustivel]}`
@@ -235,7 +235,7 @@ export function ComodatoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
                           alt={rotuloAngulo[f.angulo] ?? f.angulo}
                           className="h-28 w-full rounded-lg object-cover"
                         />
-                        <span className="mt-1 block text-xs text-muted group-hover:text-primary">
+                        <span className="mt-1 block text-xs text-muted-ink group-hover:text-primary">
                           {rotuloAngulo[f.angulo] ?? f.angulo}
                         </span>
                       </a>
@@ -277,13 +277,13 @@ function Termo({
     <Cartao className="space-y-3 p-5">
       <div>
         <h2 className="text-sm font-semibold">Termo de comodato</h2>
-        <p className="text-xs text-muted">
+        <p className="text-xs text-muted-ink">
           O sistema gera o termo para impressão. O PDF assinado volta aqui como
           anexo — é ele que vale numa discussão.
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-ink">
         {contrato.termoGeradoEm && (
           <span>Gerado em {formatarDataHora(contrato.termoGeradoEm)}.</span>
         )}
@@ -339,12 +339,12 @@ function CheckIns({
     <Cartao className="p-5">
       <h2 className="text-sm font-semibold">
         Check-ins{" "}
-        <span className="font-normal text-muted">
+        <span className="font-normal text-muted-ink">
           ({contrato.checkIns.length})
         </span>
       </h2>
       {contrato.checkIns.length === 0 ? (
-        <p className="mt-2 text-sm text-muted">
+        <p className="mt-2 text-sm text-muted-ink">
           Nenhum check-in registrado. O comodatário registra pelo QR do veículo.
         </p>
       ) : (
@@ -367,11 +367,11 @@ function CheckIns({
                 <div className="font-medium">
                   {c.hodometro.toLocaleString("pt-BR")} km
                 </div>
-                <div className="text-xs text-muted">
+                <div className="text-xs text-muted-ink">
                   {formatarDataHora(c.registradoEm)}
                 </div>
                 {c.observacoes && (
-                  <div className="truncate text-xs text-muted">
+                  <div className="truncate text-xs text-muted-ink">
                     {c.observacoes}
                   </div>
                 )}
@@ -430,7 +430,7 @@ function Devolucao({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold">Devolução</h2>
-          <p className="text-xs text-muted">
+          <p className="text-xs text-muted-ink">
             Encerra o contrato, devolve o veículo ao uso comum e revoga o acesso
             do comodatário. Exige as seis fotos, como a entrega.
           </p>
@@ -445,7 +445,7 @@ function Devolucao({
 
       {aberto && (
         <div className="space-y-4 border-t border-line pt-4">
-          <p className="text-xs text-muted">
+          <p className="text-xs text-muted-ink">
             Hodômetro na entrega:{" "}
             {hodometroEntrega.toLocaleString("pt-BR")} km. A devolução não pode
             ser menor.
@@ -470,7 +470,7 @@ function Devolucao({
           )}
 
           {papel !== "admin" && (
-            <p className="text-xs text-muted">
+            <p className="text-xs text-muted-ink">
               Gestores também encerram comodato — a ação fica registrada em
               logsAuditoria com o seu nome.
             </p>
