@@ -17,6 +17,8 @@ import { MotoristaRetorno } from "./Retorno";
 import { MotoristaChecklist } from "./Checklist";
 import { MotoristaCheckIn } from "./CheckIn";
 import { MotoristaDespesa } from "./Despesa";
+import { MotoristaAbastecimento } from "./Abastecimento";
+import { MotoristaManutencao } from "./Manutencao";
 import { MotoristaMultas } from "./Multas";
 import { formatarMoeda } from "../ui/moeda";
 
@@ -50,11 +52,21 @@ const JA_IMPLEMENTADAS = new Set([
   "podeFinalizarRetorno",
   "podePreencherChecklist",
   "podeFazerCheckIn",
+  "podeAbastecer",
   "podeLancarDespesa",
+  "podeSolicitarManutencao",
   "podeVerMultas",
 ]);
 
-type Tela = "painel" | "saida" | "retorno" | "checklist" | "checkin" | "despesa";
+type Tela =
+  | "painel"
+  | "saida"
+  | "retorno"
+  | "checklist"
+  | "checkin"
+  | "despesa"
+  | "abastecimento"
+  | "manutencao";
 
 // O relógio mora aqui, e não no painel, para que o tique de cada minuto
 // re-renderize três linhas de aviso em vez da tela inteira — com a lista de
@@ -96,13 +108,25 @@ export function MotoristaPainel({
   aoSair: () => void;
 }) {
   const sair = useMutation(api.acessoMotorista.sair);
+  // O relógio de todas as queries que dependem de "agora": prazo do check-in,
+  // situação da revisão. Query no Convex não é reexecutada porque o tempo
+  // passou — quem entrega a hora é o cliente, uma vez, na montagem.
+  const [agora] = useState(() => Date.now());
   const aberta = useQuery(api.movimentacoes.minhaAberta, { token: tokenSessao });
-  const comodato = useQuery(api.comodatos.meuAtivo, { token: tokenSessao });
+  const comodato = useQuery(api.comodatos.meuAtivo, {
+    token: tokenSessao,
+    agora,
+  });
   const despesas = useQuery(api.despesas.daMinhaViagem, { token: tokenSessao });
-  // Início do mês corrente, calculado no cliente: a query não lê relógio.
+  const combustivel = useQuery(api.abastecimentos.meus, { token: tokenSessao });
+  // Início do mês corrente, calculado no cliente pelo mesmo motivo.
   const [inicioDoMes] = useState(() => {
     const d = new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+  });
+  const manutencao = useQuery(api.manutencoes.meus, {
+    token: tokenSessao,
+    agora,
   });
   const minhasMultas = useQuery(api.multas.minhas, { token: tokenSessao });
   const meuResumo = useQuery(api.movimentacoes.meuResumo, {
@@ -141,6 +165,8 @@ export function MotoristaPainel({
     checklist: "Checklist do veículo",
     checkin: "Check-in do comodato",
     despesa: "Lançar despesa",
+    abastecimento: "Registrar abastecimento",
+    manutencao: "Registrar manutenção",
   }[tela];
 
   return (
@@ -273,6 +299,46 @@ export function MotoristaPainel({
             chaveRascunho={`${veiculo.placa}:despesa`}
             aoConcluir={(valor) =>
               voltar(`Despesa de ${formatarMoeda(valor)} lançada.`)
+            }
+            aoCancelar={() => setTela("painel")}
+          />
+        )}
+
+        {tela === "abastecimento" && (
+          <MotoristaAbastecimento
+            token={tokenSessao}
+            hodometroAtual={veiculo.hodometroAtual}
+            combustivelDoVeiculo={veiculo.combustivel}
+            emComodato={Boolean(comodato)}
+            chaveRascunho={`${veiculo.placa}:abastecimento`}
+            aoConcluir={({ valor, consumoKmL }) =>
+              voltar(
+                consumoKmL !== undefined
+                  ? `Abastecimento de ${formatarMoeda(valor)} registrado — ${consumoKmL.toLocaleString("pt-BR")} km/l desde o último tanque cheio.`
+                  : `Abastecimento de ${formatarMoeda(valor)} registrado.`,
+              )
+            }
+            aoCancelar={() => setTela("painel")}
+          />
+        )}
+
+        {tela === "manutencao" && (
+          <MotoristaManutencao
+            token={tokenSessao}
+            hodometroAtual={veiculo.hodometroAtual}
+            emComodato={Boolean(comodato)}
+            planos={manutencao?.planos ?? []}
+            chaveRascunho={`${veiculo.placa}:manutencao`}
+            aoConcluir={({ statusComprovacao, proximaEmKm, proximaEmData }) =>
+              voltar(
+                statusComprovacao === "pendente"
+                  ? "Manutenção registrada. A empresa vai conferir a nota."
+                  : proximaEmKm !== undefined
+                    ? `Manutenção registrada. Próxima aos ${proximaEmKm.toLocaleString("pt-BR")} km.`
+                    : proximaEmData !== undefined
+                      ? `Manutenção registrada. Próxima até ${formatarData(proximaEmData)}.`
+                      : "Manutenção registrada.",
+              )
             }
             aoCancelar={() => setTela("painel")}
           />
@@ -503,6 +569,28 @@ export function MotoristaPainel({
               </button>
             )}
 
+            {/* Abastecer não depende de saída aberta: veículo em comodato
+                abastece sem movimentação nenhuma. */}
+            {permissoes.podeAbastecer && (
+              <button
+                onClick={() => setTela("abastecimento")}
+                className="w-full rounded-xl border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink"
+              >
+                Registrar abastecimento
+              </button>
+            )}
+
+            {/* Manutenção também não depende de saída aberta: o carro vai à
+                oficina parado, e sob comodato quem o leva é o revendedor. */}
+            {permissoes.podeSolicitarManutencao && (
+              <button
+                onClick={() => setTela("manutencao")}
+                className="w-full rounded-xl border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink"
+              >
+                Registrar manutenção
+              </button>
+            )}
+
             <section className="rounded-2xl border border-line bg-surface p-4">
               <h2 className="text-sm font-semibold">Veículo</h2>
               <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
@@ -527,6 +615,124 @@ export function MotoristaPainel({
                 </div>
               </dl>
             </section>
+
+            {/* A revisão que vence é informação de quem dirige, não só do
+                gestor: quem leva o carro na oficina é ele. E a comprovação
+                rejeitada precisa chegar com o motivo — senão o revendedor
+                descobre que não foi aceita só na hora do acerto. */}
+            {manutencao &&
+              (manutencao.planos.length > 0 ||
+                manutencao.itens.some(
+                  (m) =>
+                    m.minha &&
+                    (m.statusComprovacao === "pendente" ||
+                      m.statusComprovacao === "rejeitada"),
+                )) && (
+                <section className="rounded-2xl border border-line bg-surface p-4">
+                  <h2 className="text-sm font-semibold">Revisões do veículo</h2>
+
+                  {manutencao.planos.length > 0 ? (
+                    <ul className="mt-3 space-y-1.5">
+                      {manutencao.planos.slice(0, 4).map((p) => (
+                        <li
+                          key={p._id}
+                          className="flex items-baseline justify-between gap-3 text-xs"
+                        >
+                          <span className="min-w-0 truncate text-ink">
+                            {p.tipoServico}
+                          </span>
+                          <span
+                            className={`shrink-0 ${
+                              p.status === "vencida"
+                                ? "font-semibold text-crit"
+                                : p.status === "proxima"
+                                  ? "font-semibold text-warn"
+                                  : "text-muted"
+                            }`}
+                          >
+                            {p.texto}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-2 text-xs text-muted">
+                      Nenhuma revisão programada para este veículo.
+                    </p>
+                  )}
+
+                  {manutencao.itens
+                    .filter(
+                      (m) =>
+                        m.minha &&
+                        (m.statusComprovacao === "pendente" ||
+                          m.statusComprovacao === "rejeitada"),
+                    )
+                    .slice(0, 2)
+                    .map((m) => (
+                      <p
+                        key={m._id}
+                        className={`mt-3 rounded-lg px-3 py-2 text-xs ${
+                          m.statusComprovacao === "rejeitada"
+                            ? "bg-crit-soft text-crit"
+                            : "bg-warn-soft text-warn"
+                        }`}
+                      >
+                        <strong className="font-semibold">
+                          {m.descricao} ({formatarData(m.dataEm)})
+                        </strong>{" "}
+                        {m.statusComprovacao === "rejeitada"
+                          ? `— comprovante rejeitado: ${m.motivoRejeicao ?? "fale com o gestor"}.`
+                          : "— aguardando a empresa conferir a nota."}
+                      </p>
+                    ))}
+                </section>
+              )}
+
+            {/* O km/l é o único número que o abastecimento devolve para quem
+                abastece. Sem ele a tela de combustível seria só digitação. */}
+            {permissoes.podeAbastecer &&
+              combustivel &&
+              combustivel.itens.length > 0 && (
+                <section className="rounded-2xl border border-line bg-surface p-4">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h2 className="text-sm font-semibold">Combustível</h2>
+                    {combustivel.consumoMedio !== undefined && (
+                      <span className="font-mono text-sm font-semibold">
+                        {combustivel.consumoMedio.toLocaleString("pt-BR")} km/l
+                      </span>
+                    )}
+                  </div>
+
+                  {combustivel.consumoMedio === undefined && (
+                    <p className="mt-1 text-xs text-muted">
+                      O km/l aparece depois de dois abastecimentos com o tanque
+                      cheio.
+                    </p>
+                  )}
+
+                  <ul className="mt-3 space-y-1.5">
+                    {combustivel.itens.slice(0, 3).map((a) => (
+                      <li
+                        key={a._id}
+                        className="flex items-baseline justify-between gap-3 text-xs"
+                      >
+                        <span className="min-w-0 truncate text-muted">
+                          {formatarData(a.dataEm)} ·{" "}
+                          {a.litros.toLocaleString("pt-BR")} L
+                          {a.tanqueCheio ? "" : " (parcial)"}
+                          {a.posto ? ` · ${a.posto}` : ""}
+                        </span>
+                        <span className="shrink-0 font-mono">
+                          {a.consumoKmL !== undefined
+                            ? `${a.consumoKmL.toLocaleString("pt-BR")} km/l`
+                            : formatarMoeda(a.valorTotal)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
 
             {/* O trabalho dele, devolvido em números que são dele. Sem isto o
                 painel é só cobrança — e o risco nº 1 do projeto é o revendedor

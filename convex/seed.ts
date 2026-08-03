@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import { internalMutation } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
 import { criarHashPin } from "./lib/pin";
 import { gerarToken } from "./lib/token";
 
@@ -96,7 +97,7 @@ export const popular = internalMutation({
       },
     ];
 
-    const veiculoIds = [];
+    const veiculoIds: Id<"veiculos">[] = [];
     for (const m of modelos) {
       const jaExiste = await ctx.db
         .query("veiculos")
@@ -234,6 +235,137 @@ export const popular = internalMutation({
       });
     }
 
+    // ── Abastecimentos: dois tanques cheios, para o km/l existir ────────
+    // Um abastecimento sozinho não produz consumo — ele é a base do próximo.
+    // Com só um no banco, a tela de combustível nasce vazia e parece quebrada.
+    const primeiroVeiculo = veiculoIds[0];
+    if (primeiroVeiculo) {
+      const jaAbasteceu = await ctx.db
+        .query("abastecimentos")
+        .withIndex("by_veiculo_data", (q) => q.eq("veiculoId", primeiroVeiculo))
+        .first();
+
+      if (!jaAbasteceu) {
+        const veiculo = await ctx.db.get(primeiroVeiculo);
+        const hodometroFinal = veiculo?.hodometroAtual ?? 84_320;
+        const hodometroInicial = hodometroFinal - 520;
+
+        await ctx.db.insert("abastecimentos", {
+          empresaId: empresa._id,
+          veiculoId: primeiroVeiculo,
+          motoristaId: motoristaIds[0],
+          dataEm: agora - 14 * DIA_MS,
+          hodometro: hodometroInicial,
+          litros: 55,
+          valorTotal: 34_100,
+          tipoCombustivel: "diesel",
+          posto: "Posto Ipiranga, BR-070",
+          tanqueCheio: true,
+          responsavelFinanceiro: "empresa",
+          registradoPor: "seed:desenvolvimento",
+        });
+
+        // 520 km com 52 litros: 10 km/l, R$ 0,62 por km. Os derivados são
+        // calculados na mutation; aqui vão escritos porque o insert é direto.
+        await ctx.db.insert("abastecimentos", {
+          empresaId: empresa._id,
+          veiculoId: primeiroVeiculo,
+          motoristaId: motoristaIds[0],
+          dataEm: agora - 3 * DIA_MS,
+          hodometro: hodometroFinal,
+          litros: 52,
+          valorTotal: 32_240,
+          tipoCombustivel: "diesel",
+          posto: "Posto Trevo, Cuiabá",
+          tanqueCheio: true,
+          responsavelFinanceiro: "empresa",
+          kmPercorridos: 520,
+          consumoKmL: 10,
+          custoPorKm: 62,
+          registradoPor: "seed:desenvolvimento",
+        });
+      }
+    }
+
+    // ── Manutenção: um plano perto de vencer e um já vencido ───────────
+    // Seed com tudo em dia não testa nada. O primeiro plano vence por KM com o
+    // prazo em dia — o caso que a planilha erra, porque ela só conta um dos
+    // dois. O segundo já venceu por tempo.
+    const planosSeed = [
+      {
+        veiculoId: veiculoIds[0],
+        tipoServico: "Troca de óleo e filtro",
+        intervaloKm: 10_000,
+        intervaloDias: 180,
+        atrasoKm: 9_800, // faltam 200 km: dentro da janela de aviso
+        ultimaHaDias: 150,
+      },
+      {
+        veiculoId: veiculoIds[1],
+        tipoServico: "Correia dentada",
+        intervaloKm: 60_000,
+        intervaloDias: 365,
+        atrasoKm: 20_000, // longe pelo km…
+        ultimaHaDias: 400, // …e vencido pelo tempo
+      },
+    ];
+
+    for (const p of planosSeed) {
+      if (!p.veiculoId) continue;
+      const jaTem = await ctx.db
+        .query("planosPreventivos")
+        .withIndex("by_veiculo", (q) => q.eq("veiculoId", p.veiculoId))
+        .collect();
+      if (jaTem.some((x) => x.tipoServico === p.tipoServico)) continue;
+
+      const veiculo = await ctx.db.get(p.veiculoId);
+      if (!veiculo) continue;
+
+      const ultimaEmKm = Math.max(0, veiculo.hodometroAtual - p.atrasoKm);
+      const ultimaEmData = agora - p.ultimaHaDias * DIA_MS;
+
+      await ctx.db.insert("planosPreventivos", {
+        empresaId: empresa._id,
+        veiculoId: p.veiculoId,
+        tipoServico: p.tipoServico,
+        intervaloKm: p.intervaloKm,
+        intervaloDias: p.intervaloDias,
+        ultimaEmKm,
+        ultimaEmData,
+        proximaEmKm: ultimaEmKm + p.intervaloKm,
+        proximaEmData: ultimaEmData + p.intervaloDias * DIA_MS,
+        responsavelFinanceiro: "empresa",
+        ativo: true,
+      });
+    }
+
+    // Um serviço pago pelo motorista e ainda sem comprovante: é o estado que a
+    // fila de conferência do gestor existe para resolver.
+    if (veiculoIds[1] && motoristaIds[1]) {
+      const jaTemServico = await ctx.db
+        .query("manutencoes")
+        .withIndex("by_veiculo_data", (q) => q.eq("veiculoId", veiculoIds[1]))
+        .first();
+
+      if (!jaTemServico) {
+        const veiculo = await ctx.db.get(veiculoIds[1]);
+        await ctx.db.insert("manutencoes", {
+          empresaId: empresa._id,
+          veiculoId: veiculoIds[1],
+          motoristaId: motoristaIds[1],
+          tipo: "corretiva",
+          descricao: "Troca das pastilhas de freio dianteiras",
+          dataEm: agora - 11 * DIA_MS,
+          hodometro: (veiculo?.hodometroAtual ?? 122_780) - 300,
+          valor: 48_000,
+          oficina: "Auto Center Cuiabá",
+          responsavelFinanceiro: "motorista",
+          statusComprovacao: "pendente",
+          registradoPor: "seed:desenvolvimento",
+        });
+      }
+    }
+
     // Os links do QR, que é o que se abre no celular para testar.
     const veiculos = await Promise.all(veiculoIds.map((id) => ctx.db.get(id)));
     const links = veiculos
@@ -301,6 +433,25 @@ export const limpar = internalMutation({
         )
         .first();
       if (!veiculo) continue;
+
+      const abastecimentos = await ctx.db
+        .query("abastecimentos")
+        .withIndex("by_veiculo_data", (q) => q.eq("veiculoId", veiculo._id))
+        .collect();
+      for (const a of abastecimentos) await ctx.db.delete(a._id);
+
+      const manutencoes = await ctx.db
+        .query("manutencoes")
+        .withIndex("by_veiculo_data", (q) => q.eq("veiculoId", veiculo._id))
+        .collect();
+      for (const m of manutencoes) await ctx.db.delete(m._id);
+
+      const planos = await ctx.db
+        .query("planosPreventivos")
+        .withIndex("by_veiculo", (q) => q.eq("veiculoId", veiculo._id))
+        .collect();
+      for (const p of planos) await ctx.db.delete(p._id);
+
       await ctx.db.delete(veiculo._id);
       removidos++;
     }

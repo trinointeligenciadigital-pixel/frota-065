@@ -56,6 +56,27 @@ export async function contratoAtivoDoVeiculo(
   return contratos.find((c) => c.status === "ativo") ?? null;
 }
 
+// O contrato que cobria o veículo NUM INSTANTE — não hoje. É o que responde
+// "de quem era o combustível quando este abastecimento aconteceu", numa nota
+// fiscal que chega semanas depois, já com o comodato encerrado.
+export async function contratoCobrindo(
+  ctx: Ctx,
+  veiculoId: Id<"veiculos">,
+  instante: number,
+): Promise<Doc<"contratosComodato"> | null> {
+  const contrato = await ctx.db
+    .query("contratosComodato")
+    .withIndex("by_veiculo_inicio", (q) =>
+      q.eq("veiculoId", veiculoId).lte("inicioEm", instante),
+    )
+    .order("desc")
+    .first();
+  if (!contrato) return null;
+  const cobre =
+    contrato.encerradoEm === undefined || contrato.encerradoEm > instante;
+  return cobre ? contrato : null;
+}
+
 // Regra 3 — um revendedor tem no máximo um comodato ativo.
 export async function contratoAtivoDoMotorista(
   ctx: Ctx,
@@ -83,12 +104,20 @@ export async function ultimoCheckIn(
 // O prazo corre a partir do último check-in — ou da entrega, se nunca houve um.
 // Contrato recém-aberto já nasce com prazo correndo: é o primeiro check-in que
 // mais falha, porque ainda não virou hábito de ninguém.
+//
+// `agora` é ARGUMENTO, não `Date.now()` aqui dentro. Query no Convex não é
+// reexecutada porque o tempo passou: com o relógio lido nesta função, o
+// "atrasado há N dias" congelava no valor calculado quando o resultado entrou em
+// cache, e um comodato vencido seguia exibindo "em dia" no painel do revendedor.
+// Quem chama de dentro de mutation ou cron passa `Date.now()`; quem chama de
+// query passa o relógio do cliente.
 export function prazoCheckIn(
   contrato: Doc<"contratosComodato">,
   ultimoEm: number | undefined,
+  agora: number,
 ): { proximoEm: number; diasAtraso: number } {
   const base = ultimoEm ?? contrato.inicioEm;
   const proximoEm = base + contrato.checkInCadaDias * DIA;
-  const diasAtraso = Math.floor((Date.now() - proximoEm) / DIA);
+  const diasAtraso = Math.floor((agora - proximoEm) / DIA);
   return { proximoEm, diasAtraso: diasAtraso > 0 ? diasAtraso : 0 };
 }

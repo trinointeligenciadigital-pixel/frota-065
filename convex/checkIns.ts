@@ -72,7 +72,7 @@ export const registrar = mutation({
       },
     });
 
-    const { proximoEm } = prazoCheckIn(contrato, agora);
+    const { proximoEm } = prazoCheckIn(contrato, agora, agora);
     return { checkInId, proximoCheckInEm: proximoEm };
   },
 });

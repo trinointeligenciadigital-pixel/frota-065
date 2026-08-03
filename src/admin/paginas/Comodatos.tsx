@@ -7,7 +7,10 @@ import { formatarData } from "../../ui/datas";
 
 export function Comodatos() {
   const [apenasAtivos, setApenasAtivos] = useState(true);
-  const contratos = useQuery(api.comodatos.listar, { apenasAtivos });
+  // O relógio é do cliente: a query não lê hora, senão o atraso do check-in
+  // congela no valor do cache.
+  const [agora] = useState(() => Date.now());
+  const contratos = useQuery(api.comodatos.listar, { agora, apenasAtivos });
 
   return (
     <div className="space-y-6">

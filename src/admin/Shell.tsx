@@ -6,6 +6,7 @@ import { Dashboard } from "./paginas/Dashboard";
 import { Veiculos } from "./paginas/Veiculos";
 import { VeiculoForm } from "./paginas/VeiculoForm";
 import { VeiculoDetalhe } from "./paginas/VeiculoDetalhe";
+import { VeiculoQR } from "./paginas/VeiculoQR";
 import { Movimentacoes } from "./paginas/Movimentacoes";
 import { Comodatos } from "./paginas/Comodatos";
 import { ComodatoForm } from "./paginas/ComodatoForm";
@@ -22,11 +23,15 @@ import { Usuarios } from "./paginas/Usuarios";
 import { Empresa } from "./paginas/Empresa";
 import { Auditoria } from "./paginas/Auditoria";
 import { Documentos } from "./paginas/Documentos";
+import { Abastecimentos } from "./paginas/Abastecimentos";
+import { Manutencao } from "./paginas/Manutencao";
 
 const navItens = [
   { para: "/", rotulo: "Painel", fim: true },
   { para: "/movimentacoes", rotulo: "Movimentações", fim: false },
   { para: "/comodatos", rotulo: "Comodatos", fim: false },
+  { para: "/abastecimentos", rotulo: "Abastecimentos", fim: false },
+  { para: "/manutencao", rotulo: "Manutenção", fim: false },
   { para: "/multas", rotulo: "Multas", fim: false },
   { para: "/documentos", rotulo: "Documentos", fim: false },
   { para: "/veiculos", rotulo: "Veículos", fim: false },
@@ -106,6 +111,7 @@ export function Shell({
             <Route path="/veiculos/novo" element={<VeiculoForm />} />
             <Route path="/veiculos/:id" element={<VeiculoDetalhe papel={usuario.papel} />} />
             <Route path="/veiculos/:id/editar" element={<VeiculoForm />} />
+            <Route path="/veiculos/:id/qr" element={<VeiculoQR />} />
             <Route
               path="/movimentacoes"
               element={<Movimentacoes papel={usuario.papel} />}
@@ -117,6 +123,14 @@ export function Shell({
               element={<ComodatoDetalhe papel={usuario.papel} />}
             />
             <Route path="/comodatos/:id/termo" element={<ComodatoTermo />} />
+            <Route
+              path="/abastecimentos"
+              element={<Abastecimentos papel={usuario.papel} />}
+            />
+            <Route
+              path="/manutencao"
+              element={<Manutencao papel={usuario.papel} />}
+            />
             <Route path="/multas" element={<Multas />} />
             <Route path="/multas/nova" element={<MultaForm />} />
             <Route path="/multas/:id" element={<MultaDetalhe />} />

@@ -19,10 +19,16 @@ export default defineConfig({
     // e só os dados viajam pela rede.
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.svg", "icone.svg"],
+      includeAssets: [
+        "favicon-64.png",
+        "apple-touch-icon.png",
+        "icone-192.png",
+        "icone-512.png",
+        "icone-maskable-512.png",
+      ],
       manifest: {
-        name: "Frota 065",
-        short_name: "Frota 065",
+        name: "065 Frota — Gestão de Frotas",
+        short_name: "065 Frota",
         description:
           "Registro de uso da frota da 065 Gelo Saborizado: saída, retorno, checklist e comodato.",
         lang: "pt-BR",
@@ -32,24 +38,24 @@ export default defineConfig({
         orientation: "portrait",
         background_color: "#0c1e29",
         theme_color: "#0c1e29",
+        // "any" e "maskable" são arquivos DIFERENTES de propósito. O Android
+        // recorta o maskable em círculo/squircle; se ele recebesse a arte
+        // inteira sem margem, a logomarca seria decepada nas bordas — daí o
+        // PNG próprio com 78% de conteúdo e a mesma cor de fundo por trás.
         icons: [
+          { src: "/icone-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "/icone-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
           {
-            src: "/icone.svg",
-            sizes: "any",
-            type: "image/svg+xml",
-            purpose: "any",
-          },
-          {
-            src: "/icone.svg",
-            sizes: "any",
-            type: "image/svg+xml",
+            src: "/icone-maskable-512.png",
+            sizes: "512x512",
+            type: "image/png",
             purpose: "maskable",
           },
         ],
       },
       workbox: {
         // Só os artefatos do build. Nada de rota de API aqui.
-        globPatterns: ["**/*.{js,css,html,svg,woff2}"],
+        globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
         // O endpoint do Convex nunca passa pelo service worker: sem dado
         // operacional servido de cache.
         navigateFallbackDenylist: [/^\/api/],

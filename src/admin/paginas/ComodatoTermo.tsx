@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
@@ -12,8 +13,10 @@ import { responsabilidadesContrato, rotuloResponsavel } from "../../ui/labels";
 // já conhece, para ninguém redigitar placa e hodômetro à mão.
 export function ComodatoTermo() {
   const { id } = useParams<{ id: string }>();
+  const [agora] = useState(() => Date.now());
   const contrato = useQuery(api.comodatos.obter, {
     contratoId: id as Id<"contratosComodato">,
+    agora,
   });
   const marcarGerado = useMutation(api.comodatos.marcarTermoGerado);
 

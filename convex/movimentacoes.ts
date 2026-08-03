@@ -9,6 +9,10 @@ import {
 } from "./lib/auth";
 import { registrarLog } from "./lib/auditoria";
 import { avancarHodometro } from "./lib/hodometro";
+import {
+  movimentacaoAbertaDoMotorista,
+  movimentacaoAbertaDoVeiculo,
+} from "./lib/movimentacao";
 
 const nivelCombustivel = v.union(
   v.literal("reserva"),
@@ -39,20 +43,6 @@ async function recusarSeComodatoAtivo(
       "Este veículo está em comodato. Movimentação de uso comum não se abre — o fluxo é o check-in periódico.",
     );
   }
-}
-
-async function movimentacaoAbertaDoVeiculo(
-  ctx: QueryCtx | MutationCtx,
-  empresaId: Id<"empresas">,
-  veiculoId: Id<"veiculos">,
-): Promise<Doc<"movimentacoes"> | null> {
-  const abertas = await ctx.db
-    .query("movimentacoes")
-    .withIndex("by_empresa_status", (q) =>
-      q.eq("empresaId", empresaId).eq("status", "aberta"),
-    )
-    .collect();
-  return abertas.find((m) => m.veiculoId === veiculoId) ?? null;
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -119,11 +109,11 @@ export const abrir = mutation({
     // Um motorista não dirige dois veículos ao mesmo tempo. Sem esta checagem,
     // a sugestão de condutor da multa acha duas movimentações cobrindo o mesmo
     // instante e devolve "ambigua" — perdendo justamente a resposta.
-    const minhas = await ctx.db
-      .query("movimentacoes")
-      .withIndex("by_motorista", (q) => q.eq("motoristaId", motorista._id))
-      .collect();
-    const outraAberta = minhas.find((m) => m.status === "aberta");
+    const outraAberta = await movimentacaoAbertaDoMotorista(
+      ctx,
+      veiculo.empresaId,
+      motorista._id,
+    );
     if (outraAberta) {
       const outroVeiculo = await ctx.db.get(outraAberta.veiculoId);
       throw new ConvexError(

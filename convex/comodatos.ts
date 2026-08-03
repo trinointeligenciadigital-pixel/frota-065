@@ -5,6 +5,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { requireRole, requireSessaoMotorista } from "./lib/auth";
 import { registrarLog } from "./lib/auditoria";
 import { avancarHodometro } from "./lib/hodometro";
+import { movimentacaoAbertaDoVeiculo } from "./lib/movimentacao";
 import {
   contratoAtivoDoMotorista,
   contratoAtivoDoVeiculo,
@@ -148,13 +149,11 @@ export const abrir = mutation({
     // Carro com saída em aberto não vira comodato: a movimentação ficaria órfã,
     // sem ninguém para dar retorno, e o fluxo de check-in começaria por cima
     // de um uso que nunca fechou.
-    const abertas = await ctx.db
-      .query("movimentacoes")
-      .withIndex("by_empresa_status", (q) =>
-        q.eq("empresaId", usuario.empresaId).eq("status", "aberta"),
-      )
-      .collect();
-    const emUso = abertas.find((m) => m.veiculoId === args.veiculoId);
+    const emUso = await movimentacaoAbertaDoVeiculo(
+      ctx,
+      usuario.empresaId,
+      args.veiculoId,
+    );
     if (emUso) {
       throw new ConvexError(
         "Este veículo tem uma saída em aberto. Finalize o retorno antes de entregar em comodato.",
@@ -464,7 +463,11 @@ export const anexarTermo = mutation({
 // Leitura — painel
 // ─────────────────────────────────────────────────────────────────────────
 
-async function enriquecer(ctx: QueryCtx, contratos: Doc<"contratosComodato">[]) {
+async function enriquecer(
+  ctx: QueryCtx,
+  contratos: Doc<"contratosComodato">[],
+  agora: number,
+) {
   return await Promise.all(
     contratos.map(async (c) => {
       const [veiculo, motorista, ultimo] = await Promise.all([
@@ -472,7 +475,11 @@ async function enriquecer(ctx: QueryCtx, contratos: Doc<"contratosComodato">[]) 
         ctx.db.get(c.motoristaId),
         ultimoCheckIn(ctx, c._id),
       ]);
-      const { proximoEm, diasAtraso } = prazoCheckIn(c, ultimo?.registradoEm);
+      const { proximoEm, diasAtraso } = prazoCheckIn(
+        c,
+        ultimo?.registradoEm,
+        agora,
+      );
       return {
         _id: c._id,
         numero: c.numero,
@@ -504,8 +511,10 @@ async function enriquecer(ctx: QueryCtx, contratos: Doc<"contratosComodato">[]) 
   );
 }
 
+// `agora` vem do cliente: query não lê relógio, senão o atraso do check-in
+// congela no valor do cache e o comodato vencido aparece como em dia.
 export const listar = query({
-  args: { apenasAtivos: v.optional(v.boolean()) },
+  args: { agora: v.number(), apenasAtivos: v.optional(v.boolean()) },
   handler: async (ctx, args) => {
     const usuario = await requireRole(ctx, ["admin", "gestor"]);
     if (args.apenasAtivos) {
@@ -515,19 +524,19 @@ export const listar = query({
           q.eq("empresaId", usuario.empresaId).eq("status", "ativo"),
         )
         .collect();
-      return await enriquecer(ctx, ativos);
+      return await enriquecer(ctx, ativos, args.agora);
     }
     const todos = await ctx.db
       .query("contratosComodato")
       .withIndex("by_empresa", (q) => q.eq("empresaId", usuario.empresaId))
       .order("desc")
       .take(100);
-    return await enriquecer(ctx, todos);
+    return await enriquecer(ctx, todos, args.agora);
   },
 });
 
 export const obter = query({
-  args: { contratoId: v.id("contratosComodato") },
+  args: { contratoId: v.id("contratosComodato"), agora: v.number() },
   handler: async (ctx, args) => {
     const usuario = await requireRole(ctx, ["admin", "gestor"]);
     const contrato = await ctx.db.get(args.contratoId);
@@ -582,6 +591,7 @@ export const obter = query({
     const { proximoEm, diasAtraso } = prazoCheckIn(
       contrato,
       checkIns[0]?.registradoEm,
+      args.agora,
     );
 
     return {
@@ -623,7 +633,7 @@ export const obter = query({
 
 // Histórico do veículo — alimenta a linha do tempo em VeiculoDetalhe.
 export const porVeiculo = query({
-  args: { veiculoId: v.id("veiculos") },
+  args: { veiculoId: v.id("veiculos"), agora: v.number() },
   handler: async (ctx, args) => {
     const usuario = await requireRole(ctx, ["admin", "gestor"]);
     const veiculo = await ctx.db.get(args.veiculoId);
@@ -635,7 +645,7 @@ export const porVeiculo = query({
       .withIndex("by_veiculo_inicio", (q) => q.eq("veiculoId", args.veiculoId))
       .order("desc")
       .collect();
-    return await enriquecer(ctx, contratos);
+    return await enriquecer(ctx, contratos, args.agora);
   },
 });
 
@@ -644,7 +654,7 @@ export const porVeiculo = query({
 // ─────────────────────────────────────────────────────────────────────────
 
 export const meuAtivo = query({
-  args: { token: v.string() },
+  args: { token: v.string(), agora: v.number() },
   handler: async (ctx, args) => {
     let contexto;
     try {
@@ -663,6 +673,7 @@ export const meuAtivo = query({
     const { proximoEm, diasAtraso } = prazoCheckIn(
       contrato,
       ultimo?.registradoEm,
+      args.agora,
     );
 
     return {

@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as abastecimentos from "../abastecimentos.js";
 import type * as acessoMotorista from "../acessoMotorista.js";
 import type * as acessos from "../acessos.js";
 import type * as alertas from "../alertas.js";
@@ -25,14 +26,19 @@ import type * as lib_auth from "../lib/auth.js";
 import type * as lib_comodato from "../lib/comodato.js";
 import type * as lib_cpf from "../lib/cpf.js";
 import type * as lib_hodometro from "../lib/hodometro.js";
+import type * as lib_manutencao from "../lib/manutencao.js";
+import type * as lib_movimentacao from "../lib/movimentacao.js";
 import type * as lib_multas from "../lib/multas.js";
 import type * as lib_perfis from "../lib/perfis.js";
 import type * as lib_pin from "../lib/pin.js";
+import type * as lib_statusVeiculo from "../lib/statusVeiculo.js";
 import type * as lib_token from "../lib/token.js";
+import type * as manutencoes from "../manutencoes.js";
 import type * as motoristas from "../motoristas.js";
 import type * as movimentacoes from "../movimentacoes.js";
 import type * as multas from "../multas.js";
 import type * as perfis from "../perfis.js";
+import type * as relatorios from "../relatorios.js";
 import type * as seed from "../seed.js";
 import type * as usuarios from "../usuarios.js";
 import type * as veiculos from "../veiculos.js";
@@ -44,6 +50,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  abastecimentos: typeof abastecimentos;
   acessoMotorista: typeof acessoMotorista;
   acessos: typeof acessos;
   alertas: typeof alertas;
@@ -61,14 +68,19 @@ declare const fullApi: ApiFromModules<{
   "lib/comodato": typeof lib_comodato;
   "lib/cpf": typeof lib_cpf;
   "lib/hodometro": typeof lib_hodometro;
+  "lib/manutencao": typeof lib_manutencao;
+  "lib/movimentacao": typeof lib_movimentacao;
   "lib/multas": typeof lib_multas;
   "lib/perfis": typeof lib_perfis;
   "lib/pin": typeof lib_pin;
+  "lib/statusVeiculo": typeof lib_statusVeiculo;
   "lib/token": typeof lib_token;
+  manutencoes: typeof manutencoes;
   motoristas: typeof motoristas;
   movimentacoes: typeof movimentacoes;
   multas: typeof multas;
   perfis: typeof perfis;
+  relatorios: typeof relatorios;
   seed: typeof seed;
   usuarios: typeof usuarios;
   veiculos: typeof veiculos;

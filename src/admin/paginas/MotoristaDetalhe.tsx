@@ -90,7 +90,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
       {erro && <p className="text-sm text-crit">{erro}</p>}
       {pinNovo && (
         <div className="space-y-3">
-          <PinProvisorio pin={pinNovo} nome={m.nome} />
+          <PinProvisorio pin={pinNovo} nome={m.nome} telefone={m.telefone} />
           <Botao variante="secundario" onClick={() => setPinNovo(null)}>
             Já anotei, ocultar
           </Botao>

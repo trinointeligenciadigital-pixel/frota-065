@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
 import { describe, expect, test } from "vitest";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 import {
@@ -9,6 +9,7 @@ import {
   severidadeDoPrazo,
   sugerirCondutor,
 } from "./lib/multas";
+import { situacaoDoPlano } from "./lib/manutencao";
 
 const modules = import.meta.glob("./**/*.ts");
 
@@ -298,6 +299,181 @@ describe("checklist de comodato", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────
+// Abastecimento — km/l só entre tanques cheios, e quem paga o litro
+// ─────────────────────────────────────────────────────────────────────────
+describe("abastecimento", () => {
+  // O abastecimento anterior entra direto no banco, com data explícita: duas
+  // mutations seguidas caem no mesmo milissegundo aqui dentro, e aí não haveria
+  // "anterior" nenhum para medir.
+  async function abastecimentoAnterior(
+    t: ReturnType<typeof convexTest>,
+    base: {
+      empresaId: Id<"empresas">;
+      veiculoId: Id<"veiculos">;
+      joao: Id<"motoristas">;
+    },
+    dados: { hodometro: number; litros: number; tanqueCheio: boolean },
+  ) {
+    await t.run(async (ctx) => {
+      await ctx.db.insert("abastecimentos", {
+        empresaId: base.empresaId,
+        veiculoId: base.veiculoId,
+        motoristaId: base.joao,
+        dataEm: Date.now() - 3 * DIA,
+        hodometro: dados.hodometro,
+        litros: dados.litros,
+        valorTotal: 30_000,
+        tipoCombustivel: "diesel",
+        tanqueCheio: dados.tanqueCheio,
+        responsavelFinanceiro: "empresa",
+        registradoPor: base.joao,
+      });
+    });
+  }
+
+  test("dois tanques cheios produzem km/l", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+    await abastecimentoAnterior(t, base, {
+      hodometro: 100_000,
+      litros: 50,
+      tanqueCheio: true,
+    });
+
+    const resultado = await t.mutation(api.abastecimentos.registrar, {
+      token: "sessao-joao",
+      hodometro: 100_500,
+      litros: 50,
+      valorTotal: 32_000,
+      tipoCombustivel: "diesel",
+      tanqueCheio: true,
+    });
+
+    expect(resultado.kmPercorridos).toBe(500);
+    expect(resultado.consumoKmL).toBe(10);
+    // Centavos por km: 32.000 centavos em 500 km.
+    expect(resultado.custoPorKm).toBe(64);
+  });
+
+  test("tanque parcial registra o gasto mas não inventa km/l", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+    await abastecimentoAnterior(t, base, {
+      hodometro: 100_000,
+      litros: 50,
+      tanqueCheio: true,
+    });
+
+    const resultado = await t.mutation(api.abastecimentos.registrar, {
+      token: "sessao-joao",
+      hodometro: 100_400,
+      litros: 20,
+      valorTotal: 12_000,
+      tipoCombustivel: "diesel",
+      tanqueCheio: false,
+    });
+
+    // Os km rodados são leitura de painel menos leitura de painel — valem
+    // sempre. O consumo, não: 20 litros não cobrem os 400 km.
+    expect(resultado.kmPercorridos).toBe(400);
+    expect(resultado.consumoKmL).toBeUndefined();
+    expect(resultado.custoPorKm).toBeUndefined();
+  });
+
+  test("sob comodato o combustível herda o contrato, não a escolha do motorista", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.ana, "sessao-ana");
+
+    await t.run(async (ctx) => {
+      await ctx.db.insert("contratosComodato", {
+        empresaId: base.empresaId,
+        numero: "CMD-001",
+        veiculoId: base.veiculoId,
+        motoristaId: base.ana,
+        inicioEm: Date.now() - 30 * DIA,
+        hodometroEntrega: 99_000,
+        status: "ativo",
+        manutencaoPorConta: "comodatario",
+        combustivelPorConta: "comodatario",
+        multasPorConta: "comodatario",
+        seguroPorConta: "empresa",
+        documentacaoPorConta: "empresa",
+        avariasPorConta: "comodatario",
+        checkInCadaDias: 7,
+        abertoPor: "clerk_admin",
+      });
+    });
+
+    const resultado = await t.mutation(api.abastecimentos.registrar, {
+      token: "sessao-ana",
+      hodometro: 100_200,
+      litros: 40,
+      valorTotal: 25_000,
+      tipoCombustivel: "diesel",
+      tanqueCheio: true,
+      // Para a revendedora, "minha conta" e "comodatário" são a mesma pessoa
+      // com contas diferentes. O contrato decide, e o litro dela não entra no
+      // custo da empresa.
+      porMinhaConta: true,
+    });
+
+    expect(resultado.responsavelFinanceiro).toBe("comodatario");
+  });
+
+  test("nota lançada com data velha não mexe no hodômetro e refaz o km/l do seguinte", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+
+    await t.run(async (ctx) => {
+      await ctx.db.insert("usuarios", {
+        clerkId: "clerk_admin",
+        empresaId: base.empresaId,
+        nome: "Gestora",
+        email: "gestora@065.com.br",
+        papel: "admin",
+        ativo: true,
+      });
+    });
+
+    // O que o motorista já lançou: sem anterior, não tem consumo.
+    const { abastecimentoId } = await t.mutation(api.abastecimentos.registrar, {
+      token: "sessao-joao",
+      hodometro: 100_800,
+      litros: 50,
+      valorTotal: 32_000,
+      tipoCombustivel: "diesel",
+      tanqueCheio: true,
+    });
+
+    const comoAdmin = t.withIdentity({ subject: "clerk_admin" });
+    await comoAdmin.mutation(api.abastecimentos.registrarPeloGestor, {
+      veiculoId: base.veiculoId,
+      dataEm: Date.now() - 5 * DIA,
+      hodometro: 100_300,
+      litros: 45,
+      valorTotal: 29_000,
+      tipoCombustivel: "diesel",
+      tanqueCheio: true,
+    });
+
+    const veiculo = await t.run(async (ctx) => await ctx.db.get(base.veiculoId));
+    // A leitura é histórica: o hodômetro de hoje continua sendo o de hoje.
+    expect(veiculo?.hodometroAtual).toBe(100_800);
+
+    const seguinte = await t.run(
+      async (ctx) => await ctx.db.get(abastecimentoId),
+    );
+    // O lançamento do motorista passou a ter base de comparação.
+    expect(seguinte?.kmPercorridos).toBe(500);
+    expect(seguinte?.consumoKmL).toBe(10);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
 // O motor do prazo NIC e a sugestão de condutor
 // ─────────────────────────────────────────────────────────────────────────
 describe("prazo de indicação (CTB art. 257 §8º)", () => {
@@ -528,6 +704,497 @@ describe("indicação de condutor", () => {
         confirmo: false,
       }),
     ).rejects.toThrow();
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// Manutenção preventiva — "o que vier primeiro" e o ciclo que reancora
+// ─────────────────────────────────────────────────────────────────────────
+describe("plano preventivo", () => {
+  test("vence pelo km mesmo com o prazo em dia", async () => {
+    const agora = Date.now();
+    // Alvo 200 km à frente (dentro da janela de 500) e ainda 60 dias de prazo.
+    // É o caso que a planilha erra, porque ela só sabe contar um dos dois.
+    const situacao = situacaoDoPlano(
+      { proximaEmKm: 100_200, proximaEmData: agora + 60 * DIA },
+      100_000,
+      agora,
+    );
+    expect(situacao.status).toBe("proxima");
+    expect(situacao.por).toBe("km");
+  });
+
+  test("vence pelo prazo mesmo com o km longe", async () => {
+    const agora = Date.now();
+    const situacao = situacaoDoPlano(
+      { proximaEmKm: 140_000, proximaEmData: agora - 3 * DIA },
+      100_000,
+      agora,
+    );
+    expect(situacao.status).toBe("vencida");
+    expect(situacao.por).toBe("data");
+  });
+
+  test("preventiva registrada reancora o ciclo no hodômetro do serviço", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+
+    const planoId = await t.run(async (ctx) =>
+      ctx.db.insert("planosPreventivos", {
+        empresaId: base.empresaId,
+        veiculoId: base.veiculoId,
+        tipoServico: "Troca de óleo e filtro",
+        intervaloKm: 10_000,
+        intervaloDias: 180,
+        ultimaEmKm: 92_000,
+        ultimaEmData: Date.now() - 100 * DIA,
+        proximaEmKm: 102_000,
+        proximaEmData: Date.now() + 80 * DIA,
+        responsavelFinanceiro: "empresa",
+        ativo: true,
+      }),
+    );
+
+    await t.mutation(api.manutencoes.registrar, {
+      token: "sessao-joao",
+      planoId,
+      tipo: "preventiva",
+      descricao: "Troca de óleo e filtro",
+      hodometro: 100_500,
+      valor: 42_000,
+    });
+
+    const plano = await t.run(async (ctx) => await ctx.db.get(planoId));
+    // Sem isto, o plano continuaria cobrando uma revisão que já foi feita.
+    expect(plano?.ultimaEmKm).toBe(100_500);
+    expect(plano?.proximaEmKm).toBe(110_500);
+  });
+
+  test("serviço retroativo não empurra o plano para trás", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+
+    const { planoId, ultimaEmData } = await t.run(async (ctx) => {
+      await ctx.db.insert("usuarios", {
+        clerkId: "clerk_admin",
+        empresaId: base.empresaId,
+        nome: "Gestora",
+        email: "gestora@065.com.br",
+        papel: "admin",
+        ativo: true,
+      });
+      const ultima = Date.now() - 10 * DIA;
+      const id = await ctx.db.insert("planosPreventivos", {
+        empresaId: base.empresaId,
+        veiculoId: base.veiculoId,
+        tipoServico: "Troca de óleo e filtro",
+        intervaloKm: 10_000,
+        ultimaEmKm: 99_000,
+        ultimaEmData: ultima,
+        proximaEmKm: 109_000,
+        responsavelFinanceiro: "empresa",
+        ativo: true,
+      });
+      return { planoId: id, ultimaEmData: ultima };
+    });
+
+    // A nota que chega hoje, de um serviço de dois meses atrás, não pode
+    // desfazer a troca que já reancorou o ciclo.
+    const comoAdmin = t.withIdentity({ subject: "clerk_admin" });
+    await comoAdmin.mutation(api.manutencoes.registrarPeloGestor, {
+      veiculoId: base.veiculoId,
+      planoId,
+      tipo: "preventiva",
+      descricao: "Troca de óleo antiga",
+      dataEm: Date.now() - 60 * DIA,
+      hodometro: 95_000,
+    });
+
+    const plano = await t.run(async (ctx) => await ctx.db.get(planoId));
+    expect(plano?.ultimaEmKm).toBe(99_000);
+    expect(plano?.ultimaEmData).toBe(ultimaEmData);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// Regra 7 — o motorista não aprova a própria comprovação
+//
+// Sob comodato o revendedor paga a manutenção, mas o ativo é da empresa: se
+// ele pudesse comprovar sozinho, o campo não valeria nada.
+// ─────────────────────────────────────────────────────────────────────────
+describe("comprovação de manutenção", () => {
+  test("serviço por conta do comodatário nasce pendente", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.ana, "sessao-ana");
+
+    await t.run(async (ctx) => {
+      await ctx.db.insert("contratosComodato", {
+        empresaId: base.empresaId,
+        numero: "CC-2026-001",
+        veiculoId: base.veiculoId,
+        motoristaId: base.ana,
+        inicioEm: Date.now() - 30 * DIA,
+        hodometroEntrega: 99_000,
+        status: "ativo",
+        manutencaoPorConta: "comodatario",
+        combustivelPorConta: "comodatario",
+        multasPorConta: "comodatario",
+        seguroPorConta: "empresa",
+        documentacaoPorConta: "empresa",
+        avariasPorConta: "comodatario",
+        checkInCadaDias: 7,
+        abertoPor: "clerk_admin",
+      });
+    });
+
+    const { manutencaoId } = await t.mutation(api.manutencoes.registrar, {
+      token: "sessao-ana",
+      tipo: "corretiva",
+      descricao: "Pastilhas de freio",
+      hodometro: 100_400,
+      valor: 48_000,
+    });
+
+    const manutencao = await t.run(async (ctx) => ctx.db.get(manutencaoId));
+    // O contrato manda em quem paga; o revendedor não é perguntado.
+    expect(manutencao?.responsavelFinanceiro).toBe("comodatario");
+    expect(manutencao?.statusComprovacao).toBe("pendente");
+  });
+
+  test("serviço por conta da empresa não pede comprovação a ninguém", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+
+    const { manutencaoId } = await t.mutation(api.manutencoes.registrar, {
+      token: "sessao-joao",
+      tipo: "corretiva",
+      descricao: "Troca de lâmpada do farol",
+      hodometro: 100_050,
+      valor: 4_500,
+    });
+
+    const manutencao = await t.run(async (ctx) => ctx.db.get(manutencaoId));
+    expect(manutencao?.responsavelFinanceiro).toBe("empresa");
+    expect(manutencao?.statusComprovacao).toBe("dispensada");
+  });
+
+  test("aprovar comprovação exige identidade do painel", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+
+    const manutencaoId = await t.run(async (ctx) =>
+      ctx.db.insert("manutencoes", {
+        empresaId: base.empresaId,
+        veiculoId: base.veiculoId,
+        motoristaId: base.ana,
+        tipo: "corretiva",
+        descricao: "Pastilhas de freio",
+        dataEm: Date.now() - DIA,
+        hodometro: 100_400,
+        valor: 48_000,
+        responsavelFinanceiro: "comodatario",
+        statusComprovacao: "pendente",
+        registradoPor: base.ana,
+      }),
+    );
+
+    // Sem identidade Clerk não existe caminho até a aprovação — e o motorista
+    // não tem uma. A regra não depende de disciplina de tela.
+    await expect(
+      t.mutation(api.manutencoes.aprovarComprovacao, { manutencaoId }),
+    ).rejects.toThrow();
+
+    const manutencao = await t.run(async (ctx) => ctx.db.get(manutencaoId));
+    expect(manutencao?.statusComprovacao).toBe("pendente");
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// Estado do veículo — derivado dos fatos, nunca restaurado do que ficou salvo
+// ─────────────────────────────────────────────────────────────────────────
+describe("status do veículo", () => {
+  test("reativar devolve o veículo como disponível, não como inativo", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("usuarios", {
+        clerkId: "clerk_admin",
+        empresaId: base.empresaId,
+        nome: "Gestora",
+        email: "gestora@065.com.br",
+        papel: "admin",
+        ativo: true,
+      });
+    });
+    const comoAdmin = t.withIdentity({ subject: "clerk_admin" });
+
+    await comoAdmin.mutation(api.veiculos.definirAtivo, {
+      veiculoId: base.veiculoId,
+      ativo: false,
+    });
+    await comoAdmin.mutation(api.veiculos.definirAtivo, {
+      veiculoId: base.veiculoId,
+      ativo: true,
+    });
+
+    const veiculo = await t.run(async (ctx) => ctx.db.get(base.veiculoId));
+    // Restaurar o status guardado devolvia "inativo" — o próprio valor que a
+    // inativação tinha escrito.
+    expect(veiculo?.ativo).toBe(true);
+    expect(veiculo?.status).toBe("disponivel");
+  });
+
+  test("veículo parado para manutenção não abre saída, e liberar recalcula o status", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+    await t.run(async (ctx) => {
+      await ctx.db.insert("usuarios", {
+        clerkId: "clerk_admin",
+        empresaId: base.empresaId,
+        nome: "Gestora",
+        email: "gestora@065.com.br",
+        papel: "admin",
+        ativo: true,
+      });
+    });
+    const comoAdmin = t.withIdentity({ subject: "clerk_admin" });
+
+    await comoAdmin.mutation(api.manutencoes.pararVeiculo, {
+      veiculoId: base.veiculoId,
+      motivo: "Embreagem patinando, foi para a oficina",
+    });
+
+    // A trava de `movimentacoes.abrir` existia desde o MVP 1 e nunca disparava,
+    // porque nada gravava este status.
+    await expect(
+      t.mutation(api.movimentacoes.abrir, {
+        token: "sessao-joao",
+        tipoUso: "interno",
+        destino: "Centro",
+        hodometroSaida: 100_100,
+      }),
+    ).rejects.toThrow();
+
+    const { status } = await comoAdmin.mutation(
+      api.manutencoes.liberarVeiculo,
+      { veiculoId: base.veiculoId },
+    );
+    expect(status).toBe("disponivel");
+
+    await t.mutation(api.movimentacoes.abrir, {
+      token: "sessao-joao",
+      tipoUso: "interno",
+      destino: "Centro",
+      hodometroSaida: 100_100,
+    });
+  });
+
+  test("carro com saída aberta não é marcado como parado", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+    await t.run(async (ctx) => {
+      await ctx.db.insert("usuarios", {
+        clerkId: "clerk_admin",
+        empresaId: base.empresaId,
+        nome: "Gestora",
+        email: "gestora@065.com.br",
+        papel: "admin",
+        ativo: true,
+      });
+    });
+
+    await t.mutation(api.movimentacoes.abrir, {
+      token: "sessao-joao",
+      tipoUso: "interno",
+      destino: "Centro",
+      hodometroSaida: 100_100,
+    });
+
+    // A movimentação ficaria sem ninguém para dar retorno — e é o retorno que
+    // fecha o hodômetro e o rastro do condutor.
+    await expect(
+      t.withIdentity({ subject: "clerk_admin" }).mutation(
+        api.manutencoes.pararVeiculo,
+        { veiculoId: base.veiculoId, motivo: "Barulho no motor" },
+      ),
+    ).rejects.toThrow();
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// Prazo do check-in — derivado de `agora`, que vem de fora
+// ─────────────────────────────────────────────────────────────────────────
+describe("prazo do check-in", () => {
+  test("o atraso acompanha o relógio recebido, não o do servidor", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+
+    const inicioEm = Date.now() - 30 * DIA;
+    await t.run(async (ctx) => {
+      await ctx.db.insert("usuarios", {
+        clerkId: "clerk_admin",
+        empresaId: base.empresaId,
+        nome: "Gestora",
+        email: "gestora@065.com.br",
+        papel: "admin",
+        ativo: true,
+      });
+      await ctx.db.insert("contratosComodato", {
+        empresaId: base.empresaId,
+        numero: "CMD-2026-001",
+        veiculoId: base.veiculoId,
+        motoristaId: base.ana,
+        inicioEm,
+        hodometroEntrega: 100_000,
+        status: "ativo",
+        manutencaoPorConta: "comodatario",
+        combustivelPorConta: "comodatario",
+        multasPorConta: "comodatario",
+        seguroPorConta: "empresa",
+        documentacaoPorConta: "empresa",
+        avariasPorConta: "comodatario",
+        checkInCadaDias: 7,
+        abertoPor: "clerk_admin",
+      });
+    });
+
+    const comoAdmin = t.withIdentity({ subject: "clerk_admin" });
+
+    // Mesmo contrato, mesmo banco, dois relógios: o resultado tem que mudar.
+    // Com `Date.now()` dentro da query, o número era o mesmo nos dois.
+    const noDiaDaEntrega = await comoAdmin.query(api.comodatos.listar, {
+      agora: inicioEm,
+      apenasAtivos: true,
+    });
+    expect(noDiaDaEntrega[0].diasAtrasoCheckIn).toBe(0);
+
+    const hoje = await comoAdmin.query(api.comodatos.listar, {
+      agora: Date.now(),
+      apenasAtivos: true,
+    });
+    expect(hoje[0].diasAtrasoCheckIn).toBe(23);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// Alertas — um por fato, não um por estágio do fato
+// ─────────────────────────────────────────────────────────────────────────
+describe("alertas", () => {
+  test("documento que passa de vencendo para vencido atualiza o alerta em vez de duplicar", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+
+    const documentoId = await t.run(async (ctx) =>
+      ctx.db.insert("documentos", {
+        empresaId: base.empresaId,
+        escopo: "veiculo",
+        veiculoId: base.veiculoId,
+        tipo: "crlv",
+        vencimentoEm: Date.now() + 10 * DIA,
+        responsavelFinanceiro: "empresa",
+        status: "vigente",
+      }),
+    );
+
+    await t.mutation(internal.crons.revisarVencimentos, {});
+    const apos1 = await t.run(async (ctx) => ctx.db.query("alertas").collect());
+    expect(apos1).toHaveLength(1);
+    expect(apos1[0].tipo).toBe("documento_vencendo");
+    expect(apos1[0].severidade).toBe("atencao");
+
+    // O documento vence. Antes, isto criava um SEGUNDO alerta e deixava o
+    // primeiro aberto: duas linhas do mesmo CRLV na lista do gestor.
+    await t.run(async (ctx) => {
+      await ctx.db.patch(documentoId, { vencimentoEm: Date.now() - 2 * DIA });
+    });
+    await t.mutation(internal.crons.revisarVencimentos, {});
+
+    const apos2 = await t.run(async (ctx) => ctx.db.query("alertas").collect());
+    expect(apos2).toHaveLength(1);
+    expect(apos2[0]._id).toBe(apos1[0]._id);
+    expect(apos2[0].tipo).toBe("documento_vencido");
+    expect(apos2[0].severidade).toBe("critico");
+    // Escalou: volta para o topo da lista.
+    expect(apos2[0].geradoEm).toBeGreaterThan(apos1[0].geradoEm);
+  });
+
+  test("a limpeza leva os resolvidos antigos e não encosta nos abertos", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    const agora = Date.now();
+
+    const ids = await t.run(async (ctx) => {
+      async function alerta(mensagem: string, resolvidoEm?: number) {
+        return await ctx.db.insert("alertas", {
+          empresaId: base.empresaId,
+          tipo: "documento_vencido",
+          referenciaTabela: "documentos",
+          referenciaId: mensagem,
+          destinatario: "gestor",
+          severidade: "critico",
+          mensagem,
+          geradoEm: agora - 200 * DIA,
+          resolvidoEm,
+        });
+      }
+      return {
+        // Resolvido há muito tempo: sai.
+        velho: await alerta("resolvido velho", agora - 120 * DIA),
+        // Resolvido esta semana: fica, ainda se pergunta por ele.
+        recente: await alerta("resolvido recente", agora - 3 * DIA),
+        // Aberto há 200 dias. Num índice do Convex, campo ausente ordena antes
+        // de qualquer número — sem o piso no intervalo, a varredura pegaria
+        // justamente este e apagaria a fila viva do gestor.
+        aberto: await alerta("aberto e antigo"),
+      };
+    });
+
+    const { removidos } = await t.mutation(
+      internal.crons.limparAlertasResolvidos,
+      {},
+    );
+    expect(removidos).toBe(1);
+
+    const restantes = await t.run(async (ctx) =>
+      ctx.db.query("alertas").collect(),
+    );
+    const sobreviventes = restantes.map((a) => a._id);
+    expect(sobreviventes).not.toContain(ids.velho);
+    expect(sobreviventes).toContain(ids.recente);
+    expect(sobreviventes).toContain(ids.aberto);
+  });
+
+  test("rodar a rotina duas vezes no mesmo estado não mexe no alerta", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+
+    await t.run(async (ctx) => {
+      await ctx.db.insert("documentos", {
+        empresaId: base.empresaId,
+        escopo: "veiculo",
+        veiculoId: base.veiculoId,
+        tipo: "ipva",
+        vencimentoEm: Date.now() - 5 * DIA,
+        responsavelFinanceiro: "empresa",
+        status: "vigente",
+      });
+    });
+
+    await t.mutation(internal.crons.revisarVencimentos, {});
+    const primeiro = await t.run(async (ctx) =>
+      ctx.db.query("alertas").collect(),
+    );
+    const segundaRodada = await t.mutation(internal.crons.revisarVencimentos, {});
+
+    const depois = await t.run(async (ctx) => ctx.db.query("alertas").collect());
+    expect(depois).toHaveLength(1);
+    expect(segundaRodada.alertasCriados).toBe(0);
+    expect(depois[0].geradoEm).toBe(primeiro[0].geradoEm);
   });
 });
 

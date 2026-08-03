@@ -74,6 +74,13 @@ export function mascararChassi(valor: string): string {
     .slice(0, 17);
 }
 
+/** 00000-000 */
+export function mascararCep(valor: string): string {
+  const d = valor.replace(/\D/g, "").slice(0, 8);
+  if (d.length <= 5) return d;
+  return `${d.slice(0, 5)}-${d.slice(5)}`;
+}
+
 /** Registro da CNH: 11 dígitos. */
 export function mascararCnh(valor: string): string {
   return valor.replace(/\D/g, "").slice(0, 11);

@@ -6,6 +6,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, Cartao, Selecao } from "../../ui/primitives";
 import { mascararChassi, mascararPlaca, mascararRenavam } from "../../ui/mascaras";
 import { mensagemErro, rotuloCombustivel, rotuloTipoVeiculo } from "../../ui/labels";
+import { EnvioArquivo } from "../EnvioArquivo";
 
 type Tipo = "van" | "caminhonete" | "leve" | "caminhao" | "outro";
 type Combustivel =
@@ -53,11 +54,15 @@ export function VeiculoForm() {
     cidadeBase: "",
     observacoes: "",
   });
+  // A foto vive fora do `form`: ela já subiu para o storage no momento em que
+  // foi escolhida, e o resto do cadastro só é salvo no submit.
+  const [fotoId, setFotoId] = useState<Id<"_storage"> | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   useEffect(() => {
     if (existente) {
+      setFotoId(existente.fotoId ?? null);
       setForm({
         placa: existente.placa,
         marca: existente.marca,
@@ -97,6 +102,7 @@ export function VeiculoForm() {
           cor: form.cor || undefined,
           cidadeBase: form.cidadeBase || undefined,
           observacoes: form.observacoes || undefined,
+          fotoId,
         });
         navigate(`/veiculos/${veiculoId}`);
       } else {
@@ -113,6 +119,7 @@ export function VeiculoForm() {
           cor: form.cor || undefined,
           cidadeBase: form.cidadeBase || undefined,
           observacoes: form.observacoes || undefined,
+          fotoId: fotoId ?? undefined,
         });
         navigate(`/veiculos/${novoId}`);
       }
@@ -216,6 +223,17 @@ export function VeiculoForm() {
             label="Observações (opcional)"
             value={form.observacoes}
             onChange={(e) => set("observacoes", e.target.value)}
+          />
+
+          {/* A foto do veículo. Serve para reconhecer o carro na lista mais
+              rápido do que lendo sete placas parecidas — e para ter o estado
+              da lataria no dia do cadastro, que é a referência de qualquer
+              conversa sobre avaria depois. */}
+          <EnvioArquivo
+            rotulo="Foto do veículo (opcional)"
+            aceita="image/*"
+            storageId={fotoId}
+            aoEnviar={setFotoId}
           />
 
           {erro && <p className="text-sm text-crit">{erro}</p>}

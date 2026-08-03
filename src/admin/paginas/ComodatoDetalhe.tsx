@@ -34,8 +34,10 @@ const rotuloItem = new Map<string, string>(
 
 export function ComodatoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
   const { id } = useParams<{ id: string }>();
+  const [agora] = useState(() => Date.now());
   const contrato = useQuery(api.comodatos.obter, {
     contratoId: id as Id<"contratosComodato">,
+    agora,
   });
 
   if (contrato === undefined) {

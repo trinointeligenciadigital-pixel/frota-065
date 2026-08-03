@@ -53,8 +53,27 @@ export default defineSchema({
   // ═══ Tenancy ═════════════════════════════════════════════════════════════
   // Single-tenant hoje. empresaId existe em TODA tabela como costura pra SaaS.
   empresas: defineTable({
-    nome: v.string(),
+    nome: v.string(),                   // como a empresa é chamada no dia a dia
+    razaoSocial: v.optional(v.string()), // como ela assina contrato
     cnpj: v.optional(v.string()),
+    inscricaoEstadual: v.optional(v.string()),
+    telefone: v.optional(v.string()),
+    email: v.optional(v.string()),
+    site: v.optional(v.string()),
+    // Endereço em campos separados, não num texto corrido: o termo de comodato
+    // imprime a empresa por extenso, e "rua, número, bairro" digitado à mão sai
+    // diferente em cada contrato.
+    logradouro: v.optional(v.string()),
+    numero: v.optional(v.string()),
+    complemento: v.optional(v.string()),
+    bairro: v.optional(v.string()),
+    cidade: v.optional(v.string()),
+    uf: v.optional(v.string()),
+    cep: v.optional(v.string()),
+    // Duas imagens com trabalhos diferentes: a marca deitada, que vai no termo
+    // e na etiqueta do QR, e o ícone quadrado, que vira atalho no celular.
+    logoId: v.optional(v.id("_storage")),
+    iconeId: v.optional(v.id("_storage")),
     ativo: v.boolean(),
   }).index("by_ativo", ["ativo"]),
 
@@ -533,6 +552,10 @@ export default defineSchema({
     registradoPor: v.string(),
   })
     .index("by_empresa_prazo", ["empresaId", "prazoIndicacaoEm"])
+    // O custo de multa entra no gráfico pela data da INFRAÇÃO, não pela do
+    // prazo: é quando o dinheiro foi gerado. Sem este índice o relatório leria
+    // a tabela inteira para filtrar por período.
+    .index("by_empresa_cometida", ["empresaId", "cometidaEm"])
     .index("by_veiculo_cometida", ["veiculoId", "cometidaEm"])
     .index("by_motorista_indicado", ["motoristaIndicadoId"])
     .index("by_empresa_indicacao", ["empresaId", "statusIndicacao"]),
@@ -567,7 +590,10 @@ export default defineSchema({
   })
     .index("by_empresa_gerado", ["empresaId", "geradoEm"])
     .index("by_motorista", ["motoristaId"])
-    .index("by_referencia", ["referenciaTabela", "referenciaId"]),
+    .index("by_referencia", ["referenciaTabela", "referenciaId"])
+    // Alimenta a limpeza dos resolvidos. Global, sem empresaId na frente, como
+    // o by_expira das sessões: quem varre é rotina, não tela.
+    .index("by_resolvido", ["resolvidoEm"]),
 
   // ═══ Auditoria ═══════════════════════════════════════════════════════════
   // Substitui o ledger com hash da v1.0. Append-only: sem patch, sem delete.

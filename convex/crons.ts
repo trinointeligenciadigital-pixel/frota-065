@@ -6,6 +6,7 @@ import type { Doc } from "./_generated/dataModel";
 import { prazoCheckIn, ultimoCheckIn } from "./lib/comodato";
 import { situacaoPorVencimento } from "./documentos";
 import { severidadeDoPrazo } from "./lib/multas";
+import { descreverSituacao, situacaoDoPlano } from "./lib/manutencao";
 
 // Rotinas agendadas (regra 11: nada de rede em query ou mutation; rotina fica
 // aqui).
@@ -47,6 +48,61 @@ export const limparSessoesVencidas = internalMutation({
     }
 
     return { removidas: vencidas.length };
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// Limpeza de alertas resolvidos
+//
+// Alerta é dado DERIVADO: some hoje, e a rotina da manhã o recria amanhã se o
+// fato ainda valer. Quem guarda história aqui é `logsAuditoria`, que ninguém
+// apaga — por isso a exclusão não passa por lá.
+//
+// O motivo de existir: a tabela só crescia, e as duas leituras que importam são
+// janelas finitas — 300 linhas no conjunto de deduplicação desta rotina, 100 na
+// tela do gestor. Com resolvidos acumulando por anos, um alerta ABERTO e antigo
+// acabaria empurrado para fora dessas janelas: sumiria da tela e voltaria a ser
+// duplicado pela rotina, que deixaria de enxergá-lo.
+//
+// 90 dias de guarda: é o intervalo em que ainda se pergunta "isso não tinha
+// avisado?" ao conferir um documento vencido ou uma multa paga em dobro.
+// ─────────────────────────────────────────────────────────────────────────
+const RETENCAO_ALERTAS_DIAS = 90;
+
+export const limparAlertasResolvidos = internalMutation({
+  args: { limite: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const corte = Date.now() - RETENCAO_ALERTAS_DIAS * DIA;
+    const limite = args.limite ?? 200;
+
+    // ARMADILHA: num índice do Convex, documento sem o campo ordena ANTES de
+    // qualquer valor. Um `lt("resolvidoEm", corte)` sozinho varreria justamente
+    // os alertas em aberto — `resolvidoEm` undefined — e apagaria a fila viva do
+    // gestor. O piso em zero exclui esses do intervalo; o `continue` abaixo é o
+    // cinto de segurança, porque aqui se apaga.
+    const antigos = await ctx.db
+      .query("alertas")
+      .withIndex("by_resolvido", (q) =>
+        q.gt("resolvidoEm", 0).lt("resolvidoEm", corte),
+      )
+      .take(limite);
+
+    let removidos = 0;
+    for (const alerta of antigos) {
+      if (alerta.resolvidoEm === undefined) continue;
+      await ctx.db.delete(alerta._id);
+      removidos++;
+    }
+
+    // Mutation é transação com limite de documentos. Lote cheio significa que
+    // ainda há mais: continua numa transação nova em vez de estourar esta.
+    if (antigos.length === limite) {
+      await ctx.scheduler.runAfter(0, internal.crons.limparAlertasResolvidos, {
+        limite,
+      });
+    }
+
+    return { removidos };
   },
 });
 
@@ -136,6 +192,7 @@ export const revisarVencimentos = internalMutation({
       .collect();
 
     let alertasCriados = 0;
+    let alertasAtualizados = 0;
     let documentosAtualizados = 0;
 
     for (const empresa of empresas) {
@@ -145,11 +202,31 @@ export const revisarVencimentos = internalMutation({
         .withIndex("by_empresa_gerado", (q) => q.eq("empresaId", empresa._id))
         .order("desc")
         .take(300);
-      const chavesAbertas = new Set(
-        abertos
-          .filter((a) => a.resolvidoEm === undefined)
-          .map((a) => `${a.tipo}:${a.referenciaTabela}:${a.referenciaId}`),
-      );
+      // A chave é o FATO — (tabela, registro) — e não o tipo do alerta.
+      //
+      // Com o tipo dentro da chave, o documento que passava de "vencendo" para
+      // "vencido" ganhava um segundo alerta enquanto o primeiro continuava
+      // aberto: a baixa automática só resolve quando o fato acaba, e vencer não
+      // é acabar. O gestor ficava com duas linhas do mesmo CRLV, e o mesmo valia
+      // para o prazo da multa e para a revisão preventiva.
+      //
+      // Isso se retroalimentava: a janela de leitura aqui é finita, então a
+      // lista inflada de duplicatas empurrava alertas legítimos para fora do
+      // conjunto de deduplicação — que passavam a ser recriados também.
+      const abertosPorFato = new Map<string, Doc<"alertas">>();
+      for (const alerta of abertos) {
+        if (alerta.resolvidoEm !== undefined) continue;
+        abertosPorFato.set(
+          `${alerta.referenciaTabela}:${alerta.referenciaId}`,
+          alerta,
+        );
+      }
+
+      const severidadePeso: Record<string, number> = {
+        info: 0,
+        atencao: 1,
+        critico: 2,
+      };
 
       async function criarAlerta(dados: {
         tipo: Doc<"alertas">["tipo"];
@@ -160,15 +237,49 @@ export const revisarVencimentos = internalMutation({
         severidade: "info" | "atencao" | "critico";
         mensagem: string;
       }) {
-        const chave = `${dados.tipo}:${dados.referenciaTabela}:${dados.referenciaId}`;
-        if (chavesAbertas.has(chave)) return;
-        chavesAbertas.add(chave);
-        await ctx.db.insert("alertas", {
-          empresaId: empresa._id,
-          ...dados,
-          geradoEm: agora,
+        const chave = `${dados.referenciaTabela}:${dados.referenciaId}`;
+        const existente = abertosPorFato.get(chave);
+
+        if (!existente) {
+          const id = await ctx.db.insert("alertas", {
+            empresaId: empresa._id,
+            ...dados,
+            geradoEm: agora,
+          });
+          const criado = await ctx.db.get(id);
+          if (criado) abertosPorFato.set(chave, criado);
+          alertasCriados++;
+          return;
+        }
+
+        // O mesmo fato, em outro estágio: o alerta é atualizado no lugar. A
+        // mensagem é reescrita todo dia de propósito — "vence em 12 dias"
+        // congelado por doze dias é um alerta que mente.
+        const escalou =
+          (severidadePeso[dados.severidade] ?? 0) >
+          (severidadePeso[existente.severidade] ?? 0);
+        if (
+          existente.tipo === dados.tipo &&
+          existente.severidade === dados.severidade &&
+          existente.mensagem === dados.mensagem
+        ) {
+          return;
+        }
+        await ctx.db.patch(existente._id, {
+          tipo: dados.tipo,
+          severidade: dados.severidade,
+          mensagem: dados.mensagem,
+          // Só sobe para o topo da lista quando piorou. Reescrever a contagem
+          // regressiva não é novidade; virar crítico é.
+          geradoEm: escalou ? agora : existente.geradoEm,
         });
-        alertasCriados++;
+        abertosPorFato.set(chave, {
+          ...existente,
+          tipo: dados.tipo,
+          severidade: dados.severidade,
+          mensagem: dados.mensagem,
+        });
+        if (escalou) alertasAtualizados++;
       }
 
       // ── Documentos ──────────────────────────────────────────────────
@@ -278,7 +389,11 @@ export const revisarVencimentos = internalMutation({
 
       for (const contrato of contratos) {
         const ultimo = await ultimoCheckIn(ctx, contrato._id);
-        const { diasAtraso } = prazoCheckIn(contrato, ultimo?.registradoEm);
+        const { diasAtraso } = prazoCheckIn(
+          contrato,
+          ultimo?.registradoEm,
+          agora,
+        );
         if (diasAtraso <= 0) continue;
 
         await criarAlerta({
@@ -289,6 +404,64 @@ export const revisarVencimentos = internalMutation({
           motoristaId: contrato.motoristaId,
           severidade: diasAtraso > 7 ? "critico" : "atencao",
           mensagem: `Check-in do comodato ${contrato.numero} atrasado há ${diasAtraso} dia(s).`,
+        });
+      }
+
+      // ── Revisão preventiva ──────────────────────────────────────────
+      // O alerta que o gestor não consegue gerar de cabeça: o plano vence por
+      // km OU por tempo, e o km só é conhecido depois que o motorista lançou o
+      // hodômetro. Sem esta rotina, "quando vence a próxima troca de óleo" é
+      // uma conta que ninguém faz até o motor reclamar.
+      const planos = await ctx.db
+        .query("planosPreventivos")
+        .withIndex("by_empresa_ativo", (q) =>
+          q.eq("empresaId", empresa._id).eq("ativo", true),
+        )
+        .take(200);
+
+      for (const plano of planos) {
+        const veiculo = await ctx.db.get(plano.veiculoId);
+        if (!veiculo || !veiculo.ativo) continue;
+
+        const situacao = situacaoDoPlano(plano, veiculo.hodometroAtual, agora);
+        if (situacao.status === "em_dia") continue;
+
+        await criarAlerta({
+          tipo:
+            situacao.status === "vencida"
+              ? "preventiva_vencida"
+              : "preventiva_vencendo",
+          referenciaTabela: "planosPreventivos",
+          referenciaId: plano._id,
+          destinatario: "gestor",
+          severidade: situacao.status === "vencida" ? "critico" : "atencao",
+          mensagem: `${veiculo.placa}: ${plano.tipoServico} — ${descreverSituacao(situacao)}.`,
+        });
+      }
+
+      // ── Comprovação de manutenção parada ────────────────────────────
+      // Sob comodato o revendedor paga e a empresa precisa da nota, porque o
+      // ativo é dela. Uma semana é o tempo de a nota chegar; depois disso o
+      // silêncio começa a valer dinheiro.
+      const semComprovacao = await ctx.db
+        .query("manutencoes")
+        .withIndex("by_empresa_comprovacao", (q) =>
+          q.eq("empresaId", empresa._id).eq("statusComprovacao", "pendente"),
+        )
+        .take(200);
+
+      for (const manutencao of semComprovacao) {
+        const dias = Math.floor((agora - manutencao.dataEm) / DIA);
+        if (dias < 7) continue;
+        const veiculo = await ctx.db.get(manutencao.veiculoId);
+
+        await criarAlerta({
+          tipo: "comprovacao_pendente",
+          referenciaTabela: "manutencoes",
+          referenciaId: manutencao._id,
+          destinatario: "gestor",
+          severidade: dias > 30 ? "critico" : "atencao",
+          mensagem: `${veiculo?.placa ?? "Veículo"}: ${manutencao.descricao} — ${dias} dia(s) sem comprovação.`,
         });
       }
 
@@ -348,8 +521,31 @@ export const revisarVencimentos = internalMutation({
             resolver = true;
           } else {
             const ultimo = await ultimoCheckIn(ctx, contrato._id);
-            resolver = prazoCheckIn(contrato, ultimo?.registradoEm).diasAtraso <= 0;
+            resolver =
+              prazoCheckIn(contrato, ultimo?.registradoEm, agora).diasAtraso <=
+              0;
           }
+        } else if (alerta.referenciaTabela === "planosPreventivos") {
+          const plano = await ctx.db.get(
+            alerta.referenciaId as Doc<"planosPreventivos">["_id"],
+          );
+          if (!plano || !plano.ativo) {
+            resolver = true;
+          } else {
+            // A revisão feita reancora o plano, e o alerta perde o motivo de
+            // existir sozinho — sem ninguém clicar em "resolvido".
+            const veiculo = await ctx.db.get(plano.veiculoId);
+            resolver =
+              !veiculo ||
+              situacaoDoPlano(plano, veiculo.hodometroAtual, agora).status ===
+                "em_dia";
+          }
+        } else if (alerta.referenciaTabela === "manutencoes") {
+          const manutencao = await ctx.db.get(
+            alerta.referenciaId as Doc<"manutencoes">["_id"],
+          );
+          resolver =
+            !manutencao || manutencao.statusComprovacao !== "pendente";
         } else if (alerta.referenciaTabela === "motoristas") {
           const motorista = await ctx.db.get(
             alerta.referenciaId as Doc<"motoristas">["_id"],
@@ -367,7 +563,7 @@ export const revisarVencimentos = internalMutation({
       }
     }
 
-    return { alertasCriados, documentosAtualizados };
+    return { alertasCriados, alertasAtualizados, documentosAtualizados };
   },
 });
 
@@ -397,6 +593,15 @@ crons.cron(
   "limpar sessoes vencidas",
   "0 3 * * *",
   internal.crons.limparSessoesVencidas,
+  {},
+);
+
+// 04:00 UTC, antes da rotina que lê os alertas às 07:00: ela encontra a tabela
+// já enxuta e monta o conjunto de deduplicação sobre o que de fato está aberto.
+crons.cron(
+  "limpar alertas resolvidos",
+  "0 4 * * *",
+  internal.crons.limparAlertasResolvidos,
   {},
 );
 

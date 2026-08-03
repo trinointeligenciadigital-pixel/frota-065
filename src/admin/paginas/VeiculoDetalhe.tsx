@@ -5,13 +5,18 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, Cartao, Selo } from "../../ui/primitives";
 import { QRCodeImg } from "../../ui/QRCode";
-import { formatarDataHora } from "../../ui/datas";
+import { formatarData, formatarDataHora } from "../../ui/datas";
+import { formatarMoeda } from "../../ui/moeda";
 import {
+  corSituacaoPlano,
   corStatusVeiculo,
   mensagemErro,
   rotuloCombustivel,
+  rotuloResponsavel,
+  rotuloSituacaoPlano,
   rotuloStatusMovimentacao,
   rotuloStatusVeiculo,
+  rotuloTipoManutencao,
   rotuloTipoUso,
   rotuloTipoVeiculo,
 } from "../../ui/labels";
@@ -74,6 +79,13 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Cartao className="p-5 lg:col-span-2">
+          {veiculo.fotoUrl && (
+            <img
+              src={veiculo.fotoUrl}
+              alt={`Veículo de placa ${veiculo.placa}`}
+              className="mb-4 max-h-56 w-full rounded-lg object-cover"
+            />
+          )}
           <h2 className="text-sm font-medium text-ink">Dados</h2>
           <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
             <Dado rotulo="Tipo" valor={rotuloTipoVeiculo[veiculo.tipo]} />
@@ -107,6 +119,12 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
           <p className="break-all text-center font-mono text-[11px] text-muted">
             {linkAcesso}
           </p>
+          {/* A etiqueta impressa é o que vai para o para-brisa. Sai daqui com
+              a marca da empresa e a placa, para ninguém colar o adesivo no
+              carro errado. */}
+          <Link to={`/veiculos/${veiculo._id}/qr`} className="w-full">
+            <Botao className="w-full">Imprimir etiqueta</Botao>
+          </Link>
           <Botao
             variante="secundario"
             className="w-full"
@@ -124,6 +142,17 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
       </div>
 
       <HistoricoMovimentacoes veiculoId={veiculo._id} />
+
+      <Combustivel veiculoId={veiculo._id} />
+
+      <Manutencao veiculoId={veiculo._id} />
+
+      {veiculo.ativo && (
+        <ParadaDeManutencao
+          veiculoId={veiculo._id}
+          status={veiculo.status}
+        />
+      )}
 
       {papel === "admin" && (
         <AjusteHodometro
@@ -207,6 +236,244 @@ function HistoricoMovimentacoes({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
             </li>
           ))}
         </ul>
+      )}
+    </Cartao>
+  );
+}
+
+// Consumo deste veículo. Aqui a pergunta é de manutenção, não de custo: km/l
+// que despenca é sintoma mecânico antes de ser conta alta — e o número só
+// existe entre dois tanques cheios.
+function Combustivel({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
+  const dados = useQuery(api.abastecimentos.porVeiculo, {
+    veiculoId,
+    limite: 10,
+  });
+
+  return (
+    <Cartao className="p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h2 className="text-sm font-medium text-ink">Combustível</h2>
+        {dados && dados.consumoMedio !== undefined && (
+          <span className="font-mono text-sm text-ink">
+            média {dados.consumoMedio.toLocaleString("pt-BR")} km/l
+            {dados.custoPorKmMedio !== undefined && (
+              <span className="text-muted">
+                {" "}
+                · {formatarMoeda(Math.round(dados.custoPorKmMedio))} por km
+              </span>
+            )}
+          </span>
+        )}
+      </div>
+
+      {dados === undefined ? (
+        <p className="mt-2 text-sm text-muted">Carregando…</p>
+      ) : dados.itens.length === 0 ? (
+        <p className="mt-2 text-sm text-muted">
+          Nenhum abastecimento registrado neste veículo.
+        </p>
+      ) : (
+        <ul className="mt-3 divide-y divide-line">
+          {dados.itens.map((a) => (
+            <li key={a._id} className="flex flex-wrap gap-2 py-2.5 text-sm">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="text-ink">
+                    {a.litros.toLocaleString("pt-BR")} L ·{" "}
+                    {formatarMoeda(a.valorTotal)}
+                  </span>
+                  {!a.tanqueCheio && <Selo>Parcial</Selo>}
+                </div>
+                <div className="text-xs text-muted">
+                  {formatarData(a.dataEm)} · {a.motoristaNome} ·{" "}
+                  {a.hodometro.toLocaleString("pt-BR")} km · por conta{" "}
+                  {rotuloResponsavel[a.responsavelFinanceiro]?.toLowerCase()}
+                </div>
+              </div>
+              <div className="text-right font-mono text-xs text-muted">
+                {a.consumoKmL !== undefined
+                  ? `${a.consumoKmL.toLocaleString("pt-BR")} km/l`
+                  : "sem medida"}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Cartao>
+  );
+}
+
+// Revisões e serviços deste veículo. A pergunta aqui é a do pátio: este carro
+// está em dia para rodar? — e ela se responde pelo plano, não pela última nota.
+function Manutencao({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
+  const [agora] = useState(() => Date.now());
+  const planos = useQuery(api.manutencoes.planosDoVeiculo, {
+    veiculoId,
+    agora,
+  });
+  const servicos = useQuery(api.manutencoes.porVeiculo, {
+    veiculoId,
+    limite: 8,
+  });
+
+  const ativos = (planos ?? []).filter((p) => p.ativo);
+
+  return (
+    <Cartao className="p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h2 className="text-sm font-medium text-ink">Manutenção</h2>
+        <Link
+          to="/manutencao"
+          className="text-xs font-medium text-primary hover:text-primary-hover"
+        >
+          Ver manutenção →
+        </Link>
+      </div>
+
+      {planos === undefined ? (
+        <p className="mt-2 text-sm text-muted">Carregando…</p>
+      ) : ativos.length === 0 ? (
+        <p className="mt-2 text-sm text-muted">
+          Nenhum plano preventivo para este veículo.
+        </p>
+      ) : (
+        <ul className="mt-3 space-y-2">
+          {ativos.map((p) => (
+            <li
+              key={p._id}
+              className="flex flex-wrap items-center justify-between gap-2 text-sm"
+            >
+              <span className="flex items-center gap-2">
+                <span className="text-ink">{p.tipoServico}</span>
+                <Selo cor={corSituacaoPlano(p.status)}>
+                  {rotuloSituacaoPlano[p.status] ?? p.status}
+                </Selo>
+              </span>
+              <span className="text-xs text-muted">
+                {p.texto}
+                {p.proximaEmKm !== undefined && (
+                  <> · alvo {p.proximaEmKm.toLocaleString("pt-BR")} km</>
+                )}
+                {p.proximaEmData !== undefined && (
+                  <> · até {formatarData(p.proximaEmData)}</>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {servicos && servicos.itens.length > 0 && (
+        <ul className="mt-4 divide-y divide-line border-t border-line">
+          {servicos.itens.map((m) => (
+            <li key={m._id} className="flex flex-wrap gap-2 py-2.5 text-sm">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-ink">{m.descricao}</span>
+                  <Selo cor={m.tipo === "preventiva" ? "azul" : "amarelo"}>
+                    {rotuloTipoManutencao[m.tipo]}
+                  </Selo>
+                  {m.statusComprovacao === "pendente" && (
+                    <Selo cor="amarelo">Aguardando comprovante</Selo>
+                  )}
+                </div>
+                <div className="text-xs text-muted">
+                  {formatarData(m.dataEm)} ·{" "}
+                  {m.hodometro.toLocaleString("pt-BR")} km
+                  {m.oficina ? ` · ${m.oficina}` : ""} · por conta{" "}
+                  {rotuloResponsavel[m.responsavelFinanceiro]?.toLowerCase()}
+                </div>
+              </div>
+              <div className="text-right font-mono text-xs text-muted">
+                {m.valor !== undefined ? formatarMoeda(m.valor) : "—"}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Cartao>
+  );
+}
+
+// O veículo parado na oficina. Sem esta porta, o status "manutencao" era
+// inalcançável: `movimentacoes.abrir` e `comodatos.abrir` já o recusavam, mas
+// nada no sistema o gravava — e o carro sem freio continuava liberado para sair.
+function ParadaDeManutencao({
+  veiculoId,
+  status,
+}: {
+  veiculoId: Id<"veiculos">;
+  status: string;
+}) {
+  const parar = useMutation(api.manutencoes.pararVeiculo);
+  const liberar = useMutation(api.manutencoes.liberarVeiculo);
+  const [motivo, setMotivo] = useState("");
+  const [abrindo, setAbrindo] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+
+  const parado = status === "manutencao";
+
+  async function executar(fn: () => Promise<unknown>) {
+    setErro(null);
+    setOcupado(true);
+    try {
+      await fn();
+      setAbrindo(false);
+      setMotivo("");
+    } catch (err) {
+      setErro(mensagemErro(err));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <Cartao className={`p-5 ${parado ? "border-warn/40 bg-warn-soft/30" : ""}`}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-medium text-ink">
+            {parado ? "Veículo parado para manutenção" : "Parar para manutenção"}
+          </h2>
+          <p className="text-xs text-muted">
+            {parado
+              ? "Enquanto estiver parado, ninguém abre saída nem recebe este veículo em comodato."
+              : "Bloqueia saída e entrega em comodato até você liberar. Use quando o carro ficar na oficina."}
+          </p>
+        </div>
+        {parado ? (
+          <Botao
+            disabled={ocupado}
+            onClick={() => executar(() => liberar({ veiculoId }))}
+          >
+            Liberar da oficina
+          </Botao>
+        ) : (
+          <Botao variante="secundario" onClick={() => setAbrindo((v) => !v)}>
+            {abrindo ? "Cancelar" : "Parar veículo"}
+          </Botao>
+        )}
+      </div>
+
+      {erro && <p className="mt-3 text-sm text-crit">{erro}</p>}
+
+      {abrindo && !parado && (
+        <div className="mt-4 space-y-3 border-t border-line pt-4">
+          <Campo
+            label="O que o veículo tem"
+            value={motivo}
+            onChange={(e) => setMotivo(e.target.value)}
+            placeholder="Embreagem patinando, foi para a oficina"
+          />
+          <Botao
+            variante="perigo"
+            disabled={ocupado || motivo.trim().length < 5}
+            onClick={() => executar(() => parar({ veiculoId, motivo }))}
+          >
+            Marcar como parado
+          </Botao>
+        </div>
       )}
     </Cartao>
   );

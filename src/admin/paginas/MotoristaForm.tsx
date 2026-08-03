@@ -137,7 +137,11 @@ export function MotoristaForm() {
         <h1 className="text-2xl font-semibold tracking-tight">
           Motorista cadastrado
         </h1>
-        <PinProvisorio pin={criado.pin} nome={form.nome} />
+        <PinProvisorio
+          pin={criado.pin}
+          nome={form.nome}
+          telefone={form.telefone}
+        />
         <div className="flex gap-3">
           <Botao onClick={() => navigate(`/motoristas/${criado.motoristaId}`)}>
             Liberar veículos agora

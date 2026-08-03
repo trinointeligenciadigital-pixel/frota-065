@@ -17,6 +17,19 @@ export function digitosParaCentavos(texto: string): number {
   return digitos ? Number(digitos) : 0;
 }
 
+// Eixo de gráfico não comporta "R$ 12.480,00" a cada marca. Aqui o valor perde
+// os centavos e ganha sufixo: 1.248.000 → "R$ 12,5 mil".
+export function formatarMoedaCompacta(centavos: number): string {
+  const reais = centavos / 100;
+  if (reais >= 1_000_000) {
+    return `R$ ${(reais / 1_000_000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi`;
+  }
+  if (reais >= 1000) {
+    return `R$ ${(reais / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil`;
+  }
+  return `R$ ${reais.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}`;
+}
+
 // O que aparece dentro do campo enquanto se digita: 1234 → "12,34".
 export function centavosParaTexto(centavos: number): string {
   return (centavos / 100).toLocaleString("pt-BR", {

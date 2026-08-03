@@ -3,6 +3,7 @@ import { ConvexReactClient } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { BrowserRouter } from "react-router-dom";
 import { AdminApp } from "./AdminApp";
+import { MarcaDaEmpresa } from "../ui/MarcaDaEmpresa";
 import { CLERK_PUBLISHABLE_KEY, CONVEX_URL } from "../env";
 
 // A raiz do painel: Clerk, Convex autenticado por Clerk, e as vinte telas de
@@ -14,6 +15,7 @@ export default function RaizAdmin() {
   return (
     <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY!}>
       <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
+        <MarcaDaEmpresa />
         <BrowserRouter>
           <AdminApp />
         </BrowserRouter>

@@ -8,6 +8,7 @@ import {
   requireSessaoMotorista,
 } from "./lib/auth";
 import { registrarLog } from "./lib/auditoria";
+import { movimentacaoAbertaDoMotorista } from "./lib/movimentacao";
 
 // Despesa de viagem — pedágio, almoço, hotel, estacionamento, lavagem.
 //
@@ -66,16 +67,10 @@ function validarDescricao(
 // despesa solta, sem viagem, deixaria o custo sem placa e sem km — e é
 // justamente o cruzamento com a movimentação que responde "gastou nessa
 // viagem?" quando o acerto chega.
-async function minhaMovimentacaoAberta(
-  ctx: QueryCtx,
-  motoristaId: Doc<"motoristas">["_id"],
-) {
-  const minhas = await ctx.db
-    .query("movimentacoes")
-    .withIndex("by_motorista", (q) => q.eq("motoristaId", motoristaId))
-    .collect();
-  return minhas.find((m) => m.status === "aberta") ?? null;
-}
+//
+// Quem responde "qual é a minha aberta" é `lib/movimentacao`, pelo conjunto das
+// abertas da empresa: pelo índice do motorista, esta leitura crescia com o
+// histórico dele e a tela do painel a executa a cada abertura.
 
 export const registrar = mutation({
   args: {
@@ -96,7 +91,11 @@ export const registrar = mutation({
     validarValor(args.valor);
     const descricao = validarDescricao(args.categoria, args.descricao);
 
-    const aberta = await minhaMovimentacaoAberta(ctx, motorista._id);
+    const aberta = await movimentacaoAbertaDoMotorista(
+      ctx,
+      motorista.empresaId,
+      motorista._id,
+    );
     if (!aberta) {
       throw new ConvexError(
         "Você não tem saída aberta. Registre a saída antes de lançar despesa.",
@@ -163,7 +162,11 @@ export const daMinhaViagem = query({
     }
     const { motorista, veiculoId } = contexto;
 
-    const aberta = await minhaMovimentacaoAberta(ctx, motorista._id);
+    const aberta = await movimentacaoAbertaDoMotorista(
+      ctx,
+      motorista.empresaId,
+      motorista._id,
+    );
     if (!aberta || aberta.veiculoId !== veiculoId) return null;
 
     const despesas = await ctx.db

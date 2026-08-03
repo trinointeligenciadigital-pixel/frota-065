@@ -17,6 +17,31 @@ export const rotuloCombustivel: Record<string, string> = {
   gnv: "GNV",
 };
 
+// O veículo pode ser flex; o abastecimento nunca é. Na bomba entra gasolina ou
+// etanol, e é o que entrou que o consumo compara.
+export const combustiveisDeBomba = [
+  "gasolina",
+  "etanol",
+  "diesel",
+  "diesel_s10",
+  "gnv",
+] as const;
+
+export type CombustivelDeBomba = (typeof combustiveisDeBomba)[number];
+
+export const opcoesCombustivelDeBomba = combustiveisDeBomba.map((c) => ({
+  valor: c,
+  rotulo: rotuloCombustivel[c],
+}));
+
+// O que já vem escolhido na tela do motorista. Veículo flex não tem resposta
+// certa — abre em gasolina e ele troca com um toque se abasteceu etanol.
+export function combustivelSugerido(doVeiculo: string): CombustivelDeBomba {
+  return (combustiveisDeBomba as readonly string[]).includes(doVeiculo)
+    ? (doVeiculo as CombustivelDeBomba)
+    : "gasolina";
+}
+
 export const rotuloStatusVeiculo: Record<string, string> = {
   disponivel: "Disponível",
   em_uso: "Em uso",
@@ -188,6 +213,60 @@ export const rotuloTipoDocumento: Record<string, string> = {
   cnh: "CNH",
   outro: "Outro",
 };
+
+// ─── Manutenção ──────────────────────────────────────────────────────────
+
+export const tiposManutencao = [
+  { valor: "preventiva", rotulo: "Preventiva" },
+  { valor: "corretiva", rotulo: "Corretiva" },
+] as const;
+
+export const rotuloTipoManutencao: Record<string, string> = {
+  preventiva: "Preventiva",
+  corretiva: "Corretiva",
+};
+
+// O rótulo diz o que falta fazer, não o nome do estado no banco. "Pendente"
+// sozinho não informa quem está devendo o quê.
+export const rotuloStatusComprovacao: Record<string, string> = {
+  pendente: "Aguardando comprovante",
+  comprovada: "Comprovada",
+  rejeitada: "Comprovante rejeitado",
+  dispensada: "Pago pela empresa",
+};
+
+export const rotuloSituacaoPlano: Record<string, string> = {
+  em_dia: "Em dia",
+  proxima: "Próxima",
+  vencida: "Vencida",
+};
+
+export function corSituacaoPlano(
+  status: string,
+): "cinza" | "verde" | "amarelo" | "vermelho" | "azul" {
+  switch (status) {
+    case "vencida":
+      return "vermelho";
+    case "proxima":
+      return "amarelo";
+    default:
+      return "verde";
+  }
+}
+
+// Sugestões para o campo livre `tipoServico`. Texto livre porque cada oficina
+// nomeia diferente; a lista existe para que três veículos não acabem com três
+// grafias da mesma troca de óleo.
+export const servicosPreventivosSugeridos = [
+  "Troca de óleo e filtro",
+  "Revisão programada",
+  "Rodízio e alinhamento de pneus",
+  "Correia dentada",
+  "Pastilhas e discos de freio",
+  "Filtro de ar e de combustível",
+  "Fluido de freio",
+  "Bateria",
+] as const;
 
 export const rotuloTipoAlerta: Record<string, string> = {
   documento_vencendo: "Documento vencendo",
