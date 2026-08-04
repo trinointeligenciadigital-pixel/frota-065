@@ -10,7 +10,7 @@ export function Login() {
             <span className="size-1.5 rounded-full bg-primary" />
             Painel de gestão
           </div>
-          <h1 className="text-3xl font-semibold tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-tight">
             Frota <span className="text-primary">065</span>
           </h1>
           <p className="text-sm text-muted-ink">

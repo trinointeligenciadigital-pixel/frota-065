@@ -132,7 +132,7 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
       {/* ── Planos preventivos ───────────────────────────────────────── */}
       <section className="space-y-2">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-sm font-medium text-ink">Revisões preventivas</h2>
+          <h2 className="text-sm font-semibold text-ink">Revisões preventivas</h2>
           {planos && planos.length > 0 && (
             <span className="text-xs text-muted-ink">
               {planos.length} plano{planos.length === 1 ? "" : "s"} ativo
@@ -169,7 +169,7 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
 
       {/* ── Serviços registrados ─────────────────────────────────────── */}
       <section className="space-y-2">
-        <h2 className="text-sm font-medium text-ink">Serviços registrados</h2>
+        <h2 className="text-sm font-semibold text-ink">Serviços registrados</h2>
 
         {dados === undefined ? (
           <div className="space-y-2">
@@ -441,7 +441,7 @@ function NovoPlano({ aoTerminar }: { aoTerminar: () => void }) {
   return (
     <Cartao className="space-y-4 p-5">
       <div>
-        <h2 className="text-sm font-medium text-ink">Novo plano preventivo</h2>
+        <h2 className="text-sm font-semibold text-ink">Novo plano preventivo</h2>
         <p className="text-xs text-muted-ink">
           Vale por veículo, não por contrato: o óleo vence pelo uso do motor, e
           trocar de comodatário não zera a conta.
@@ -612,7 +612,7 @@ function NovoServico({
   return (
     <Cartao className="space-y-4 p-5">
       <div>
-        <h2 className="text-sm font-medium text-ink">Registrar serviço</h2>
+        <h2 className="text-sm font-semibold text-ink">Registrar serviço</h2>
         <p className="text-xs text-muted-ink">
           Preventiva amarrada a um plano reancora o ciclo: o próximo alvo passa
           a contar deste hodômetro e desta data.

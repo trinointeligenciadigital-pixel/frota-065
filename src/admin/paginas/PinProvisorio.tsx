@@ -57,7 +57,7 @@ export function PinProvisorio({
       </p>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <div className="rounded-xl border border-line bg-surface px-6 py-3 font-mono text-3xl font-semibold tracking-[0.3em] text-ink">
+        <div className="rounded-xl border border-line bg-surface px-6 py-3 font-mono text-2xl font-semibold tracking-[0.3em] text-ink">
           {pin}
         </div>
         <Botao variante="secundario" onClick={() => copiar(pin, "pin")}>

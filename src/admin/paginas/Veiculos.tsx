@@ -46,7 +46,9 @@ export function Veiculos() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {veiculos.map((v) => (
             <Link key={v._id} to={`/veiculos/${v._id}`}>
-              <Cartao className="h-full p-4 transition hover:border-primary/50 hover:shadow-sm">
+              {/* Cartão parado não tem sombra (DESIGN.md §4, Regra do Rente
+                  por Padrão) — o feedback de hover é a borda, não elevação. */}
+              <Cartao className="h-full p-4 transition hover:border-primary/50">
                 <div className="flex items-start justify-between gap-2">
                   <div className="font-mono text-lg font-semibold tracking-wider">
                     {v.placa}

@@ -192,7 +192,7 @@ export function Dashboard() {
 
       <Cartao className="p-5">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-medium text-ink">Frota por status</h2>
+          <h2 className="text-sm font-semibold text-ink">Frota por status</h2>
           <Link
             to="/veiculos"
             className="text-xs font-medium text-primary hover:text-primary-hover"
@@ -225,7 +225,7 @@ export function Dashboard() {
 
       <Cartao className="p-5">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-medium text-ink">
+          <h2 className="text-sm font-semibold text-ink">
             Despesas de viagem — últimos lançamentos
           </h2>
           <Link
@@ -286,7 +286,7 @@ export function Dashboard() {
 
       <Cartao className="p-5">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-medium text-ink">
+          <h2 className="text-sm font-semibold text-ink">
             Combustível — últimos abastecimentos
           </h2>
           <Link
@@ -352,7 +352,7 @@ export function Dashboard() {
 
       <Cartao className="p-5">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-medium text-ink">
+          <h2 className="text-sm font-semibold text-ink">
             Manutenção — últimos serviços
           </h2>
           <Link
@@ -499,7 +499,7 @@ function Analise() {
     <section className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-sm font-medium text-ink">Análise de custo</h2>
+          <h2 className="text-sm font-semibold text-ink">Análise de custo</h2>
           <p className="text-xs text-muted-ink">
             Os filtros abaixo valem para tudo nesta seção.
           </p>
@@ -677,7 +677,7 @@ function Alertas() {
   return (
     <Cartao className="p-5">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-sm font-medium text-ink">Precisa de atenção</h2>
+        <h2 className="text-sm font-semibold text-ink">Precisa de atenção</h2>
         <span className="text-xs text-muted-ink">
           {alertas.length} {alertas.length === 1 ? "item" : "itens"}
         </span>

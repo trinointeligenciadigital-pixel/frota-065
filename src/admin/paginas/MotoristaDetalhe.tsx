@@ -99,7 +99,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Cartao className="p-5 lg:col-span-2">
-          <h2 className="text-sm font-medium text-ink">Dados</h2>
+          <h2 className="text-sm font-semibold text-ink">Dados</h2>
           <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
             <Dado rotulo="Telefone" valor={exibirTelefone(m.telefone)} />
             <Dado rotulo="E-mail" valor={m.email || "—"} />
@@ -142,7 +142,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
 
         <Cartao className="space-y-4 p-5">
           <div>
-            <h2 className="text-sm font-medium text-ink">Acesso</h2>
+            <h2 className="text-sm font-semibold text-ink">Acesso</h2>
             <p className="mt-1 text-xs text-muted-ink">
               PIN redefinido em {formatarDataHora(m.pinRedefinidoEm)}.
             </p>
@@ -233,7 +233,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
       <Cartao className="p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-sm font-medium text-ink">Veículos liberados</h2>
+            <h2 className="text-sm font-semibold text-ink">Veículos liberados</h2>
             <p className="mt-1 text-xs text-muted-ink">
               Sem registro aqui, o QR do veículo não abre para ele. Ausência é
               ausência de acesso.
@@ -319,7 +319,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
       {papel === "admin" && (
         <Cartao className="flex flex-wrap items-center justify-between gap-3 p-5">
           <div>
-            <h2 className="text-sm font-medium text-ink">
+            <h2 className="text-sm font-semibold text-ink">
               {m.ativo ? "Inativar motorista" : "Reativar motorista"}
             </h2>
             <p className="text-xs text-muted-ink">

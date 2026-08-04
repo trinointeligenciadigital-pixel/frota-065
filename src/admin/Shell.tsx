@@ -57,7 +57,10 @@ export function Shell({
           lá embaixo. Com o limite aqui em cima, o trilho escuro flutuava no
           meio da página em telas largas, com faixa de fundo dos dois lados. */}
       <div className="flex min-h-screen flex-col md:flex-row">
-        <aside className="bg-rail text-rail-ink md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:overflow-y-auto">
+        {/* shadow-apoiado: é o "cabeçalho/topo do painel" da Elevação
+            (DESIGN.md §4) — a única chrome fixa que fica sobre o conteúdo
+            rolando, no celular (topo) e no desktop (trilho sticky). */}
+        <aside className="bg-rail text-rail-ink shadow-apoiado md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:overflow-y-auto">
           <div className="flex items-center justify-between p-4 md:block md:space-y-4">
             <div>
               <div className="text-lg font-semibold tracking-tight">

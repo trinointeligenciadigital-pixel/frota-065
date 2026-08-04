@@ -124,7 +124,7 @@ function Balao({
   const paraEsquerda = x > largura / 2;
   return (
     <div
-      className="pointer-events-none absolute top-2 z-10 min-w-40 rounded-lg border border-line bg-surface px-3 py-2 shadow-lg"
+      className="pointer-events-none absolute top-2 z-10 min-w-40 rounded-lg border border-line bg-surface px-3 py-2 shadow-sobreposto"
       style={
         paraEsquerda
           ? { right: Math.max(4, largura - x + 8) }
@@ -246,7 +246,7 @@ export function ColunasEmpilhadas({
                   onBlur={() => setAtivo(null)}
                   onPointerEnter={() => setAtivo(i)}
                   onPointerLeave={() => setAtivo(null)}
-                  className="focus:outline-none"
+                  className="outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   {/* Alvo da faixa inteira: ninguém precisa acertar uma coluna
                       de 24px com o dedo. A faixa também é o realce — a coluna
@@ -464,7 +464,7 @@ export function LinhaTemporal({
                 onBlur={() => setAtivo(null)}
                 onPointerEnter={() => setAtivo(i)}
                 onPointerLeave={() => setAtivo(null)}
-                className="focus:outline-none"
+                className="outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               />
             ))}
 

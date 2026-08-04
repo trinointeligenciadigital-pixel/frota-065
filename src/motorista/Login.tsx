@@ -74,7 +74,7 @@ export function MotoristaLogin({
 
         <form
           onSubmit={enviar}
-          className="space-y-5 rounded-2xl bg-surface p-5 text-ink shadow-lg"
+          className="space-y-5 rounded-2xl bg-surface p-5 text-ink shadow-flutuante"
         >
           <label className="block space-y-1.5">
             <span className="text-xs font-medium text-muted-ink">CPF</span>

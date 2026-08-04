@@ -61,7 +61,8 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
             ← Veículos
           </Link>
           <div className="mt-1 flex items-center gap-3">
-            <h1 className="font-mono text-3xl font-semibold tracking-wider">
+            {/* Token Plate exato (DESIGN.md §3): mono, 600, 1,5rem, tracking 0,05em. */}
+            <h1 className="font-mono text-2xl font-semibold tracking-[0.05em]">
               {veiculo.placa}
             </h1>
             <Selo cor={veiculo.ativo ? corStatusVeiculo(veiculo.status) : "cinza"}>
@@ -88,7 +89,7 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
               className="mb-4 max-h-56 w-full rounded-lg object-cover"
             />
           )}
-          <h2 className="text-sm font-medium text-ink">Dados</h2>
+          <h2 className="text-sm font-semibold text-ink">Dados</h2>
           <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
             <Dado rotulo="Tipo" valor={rotuloTipoVeiculo[veiculo.tipo]} />
             <Dado
@@ -112,7 +113,7 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
         </Cartao>
 
         <Cartao className="flex flex-col items-center gap-3 p-5">
-          <h2 className="self-start text-sm font-medium text-ink">
+          <h2 className="self-start text-sm font-semibold text-ink">
             QR de acesso
           </h2>
           <div className="rounded-lg bg-white p-3">
@@ -172,7 +173,7 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
       {papel === "admin" && (
         <Cartao className="flex flex-wrap items-center justify-between gap-3 p-5">
           <div>
-            <h2 className="text-sm font-medium text-ink">
+            <h2 className="text-sm font-semibold text-ink">
               {veiculo.ativo ? "Inativar veículo" : "Reativar veículo"}
             </h2>
             <p className="text-xs text-muted-ink">
@@ -203,7 +204,7 @@ function HistoricoMovimentacoes({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
 
   return (
     <Cartao className="p-5">
-      <h2 className="text-sm font-medium text-ink">Últimas movimentações</h2>
+      <h2 className="text-sm font-semibold text-ink">Últimas movimentações</h2>
       {historico === undefined ? (
         <p className="mt-2 text-sm text-muted-ink">Carregando…</p>
       ) : historico.length === 0 ? (
@@ -259,7 +260,7 @@ function Combustivel({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
   return (
     <Cartao className="p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 className="text-sm font-medium text-ink">Combustível</h2>
+        <h2 className="text-sm font-semibold text-ink">Combustível</h2>
         {dados && dados.consumoMedio !== undefined && (
           <span className="font-mono text-sm text-ink">
             média {dados.consumoMedio.toLocaleString("pt-BR")} km/l
@@ -328,7 +329,7 @@ function Manutencao({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
   return (
     <Cartao className="p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 className="text-sm font-medium text-ink">Manutenção</h2>
+        <h2 className="text-sm font-semibold text-ink">Manutenção</h2>
         <Link
           to="/manutencao"
           className="text-xs font-medium text-primary hover:text-primary-hover"
@@ -414,7 +415,7 @@ function AvariasDoVeiculo({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
   return (
     <Cartao className="p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 className="text-sm font-medium text-ink">Avarias comunicadas</h2>
+        <h2 className="text-sm font-semibold text-ink">Avarias comunicadas</h2>
         <Link
           to="/avarias"
           className="text-xs font-medium text-primary hover:text-primary-hover"
@@ -483,7 +484,7 @@ function ChecklistsDoVeiculo({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
 
   return (
     <Cartao className="p-5">
-      <h2 className="text-sm font-medium text-ink">Últimos checklists</h2>
+      <h2 className="text-sm font-semibold text-ink">Últimos checklists</h2>
 
       {checklists === undefined ? (
         <p className="mt-2 text-sm text-muted-ink">Carregando…</p>
@@ -567,7 +568,7 @@ function ParadaDeManutencao({
     <Cartao className={`p-5 ${parado ? "border-warn/40 bg-warn-soft/30" : ""}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-medium text-ink">
+          <h2 className="text-sm font-semibold text-ink">
             {parado ? "Veículo parado para manutenção" : "Parar para manutenção"}
           </h2>
           <p className="text-xs text-muted-ink">
@@ -634,7 +635,7 @@ function AjusteHodometro({
     <Cartao className="p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-medium text-ink">Ajustar hodômetro</h2>
+          <h2 className="text-sm font-semibold text-ink">Ajustar hodômetro</h2>
           <p className="text-xs text-muted-ink">
             Atual: {hodometroAtual.toLocaleString("pt-BR")} km. Use em erro de
             digitação, painel trocado ou hodômetro substituído.
@@ -706,7 +707,7 @@ function QuemAcessa({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
 
   return (
     <Cartao className="p-5">
-      <h2 className="text-sm font-medium text-ink">Quem tem acesso</h2>
+      <h2 className="text-sm font-semibold text-ink">Quem tem acesso</h2>
       {acessos === undefined ? (
         <p className="mt-2 text-sm text-muted-ink">Carregando…</p>
       ) : liberados.length === 0 ? (

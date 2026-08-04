@@ -241,7 +241,7 @@ function Indicacao({
             : "bg-chip text-chip-ink"
         }`}
       >
-        <div className="text-xs font-medium uppercase tracking-wide opacity-70">
+        <div className="text-xs font-medium opacity-70">
           {rotuloOrigemSugestao[m.origemSugestao ?? "nenhuma"]}
         </div>
         <p className="mt-1">{m.explicacaoSugestao}</p>

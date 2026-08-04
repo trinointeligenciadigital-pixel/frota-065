@@ -198,7 +198,7 @@ function PerfilEditor({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-medium text-ink">{perfil.nome}</h2>
+            <h2 className="font-semibold text-ink">{perfil.nome}</h2>
             {perfil.ehPadraoDoTipo && <Selo cor="azul">Padrão do sistema</Selo>}
             {!perfil.ativo && <Selo>Inativo</Selo>}
           </div>

@@ -90,7 +90,8 @@ export function VeiculoQR() {
               </div>
             </div>
 
-            <div className="mt-3 font-mono text-3xl font-semibold tracking-wider text-ink">
+            {/* Token Plate exato (DESIGN.md §3): mono, 600, 1,5rem, tracking 0,05em. */}
+            <div className="mt-3 font-mono text-2xl font-semibold tracking-[0.05em] text-ink">
               {veiculo.placa}
             </div>
             <div className="text-xs text-muted-ink">

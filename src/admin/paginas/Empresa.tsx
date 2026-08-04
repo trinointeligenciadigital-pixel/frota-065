@@ -151,7 +151,7 @@ export function Empresa({ papel }: { papel: "admin" | "gestor" }) {
             {editando ? (
               <form onSubmit={enviar} className="space-y-5">
                 <div className="space-y-4">
-                  <h2 className="text-sm font-medium text-ink">Identificação</h2>
+                  <h2 className="text-sm font-semibold text-ink">Identificação</h2>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Campo
                       label="Nome"
@@ -182,7 +182,7 @@ export function Empresa({ papel }: { papel: "admin" | "gestor" }) {
                 </div>
 
                 <div className="space-y-4 border-t border-line pt-5">
-                  <h2 className="text-sm font-medium text-ink">Contato</h2>
+                  <h2 className="text-sm font-semibold text-ink">Contato</h2>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Campo
                       label="Telefone"
@@ -209,7 +209,7 @@ export function Empresa({ papel }: { papel: "admin" | "gestor" }) {
                 </div>
 
                 <div className="space-y-4 border-t border-line pt-5">
-                  <h2 className="text-sm font-medium text-ink">Endereço</h2>
+                  <h2 className="text-sm font-semibold text-ink">Endereço</h2>
                   <div className="grid gap-4 sm:grid-cols-6">
                     <div className="sm:col-span-4">
                       <Campo
@@ -291,7 +291,7 @@ export function Empresa({ papel }: { papel: "admin" | "gestor" }) {
             ) : (
               <div className="space-y-5">
                 <div className="flex items-start justify-between gap-3">
-                  <h2 className="text-sm font-medium text-ink">Dados cadastrais</h2>
+                  <h2 className="text-sm font-semibold text-ink">Dados cadastrais</h2>
                   {podeEditar && (
                     <Botao type="button" variante="secundario" onClick={editar}>
                       Editar
@@ -302,7 +302,7 @@ export function Empresa({ papel }: { papel: "admin" | "gestor" }) {
                 {salvo && <p className="text-sm text-ok">Dados atualizados.</p>}
 
                 <div className="space-y-4">
-                  <h3 className="text-xs font-medium uppercase tracking-wide text-muted-ink">
+                  <h3 className="text-xs font-medium text-muted-ink">
                     Identificação
                   </h3>
                   <dl className="grid gap-4 text-sm sm:grid-cols-2">
@@ -320,7 +320,7 @@ export function Empresa({ papel }: { papel: "admin" | "gestor" }) {
                 </div>
 
                 <div className="space-y-4 border-t border-line pt-5">
-                  <h3 className="text-xs font-medium uppercase tracking-wide text-muted-ink">
+                  <h3 className="text-xs font-medium text-muted-ink">
                     Contato
                   </h3>
                   <dl className="grid gap-4 text-sm sm:grid-cols-2">
@@ -338,7 +338,7 @@ export function Empresa({ papel }: { papel: "admin" | "gestor" }) {
                 </div>
 
                 <div className="space-y-4 border-t border-line pt-5">
-                  <h3 className="text-xs font-medium uppercase tracking-wide text-muted-ink">
+                  <h3 className="text-xs font-medium text-muted-ink">
                     Endereço
                   </h3>
                   <dl className="grid gap-4 text-sm sm:grid-cols-2">
@@ -378,7 +378,7 @@ export function Empresa({ papel }: { papel: "admin" | "gestor" }) {
 
           <Cartao className="space-y-4 p-6">
             <div>
-              <h2 className="text-sm font-medium text-ink">Identidade visual</h2>
+              <h2 className="text-sm font-semibold text-ink">Identidade visual</h2>
               <p className="text-xs text-muted-ink">
                 Duas imagens com trabalhos diferentes. Salvam sozinhas, ao
                 enviar.
