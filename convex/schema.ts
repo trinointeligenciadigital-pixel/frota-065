@@ -627,6 +627,22 @@ export default defineSchema({
     // o by_expira das sessões: quem varre é rotina, não tela.
     .index("by_resolvido", ["resolvidoEm"]),
 
+  // ═══ Inscrições de push do motorista ════════════════════════════ v1.4 ═══
+  // Um endpoint de push por aparelho — o mesmo motorista pode ter o celular
+  // e um segundo aparelho, ou trocar de celular sem cancelar o antigo (o
+  // navegador antigo simplesmente para de responder e a rotina de envio
+  // apaga a inscrição no primeiro 404/410 do serviço de push).
+  pushSubscriptions: defineTable({
+    empresaId: v.id("empresas"),
+    motoristaId: v.id("motoristas"),
+    endpoint: v.string(),
+    p256dh: v.string(),
+    auth: v.string(),
+    criadaEm: v.number(),
+  })
+    .index("by_motorista", ["motoristaId"])
+    .index("by_endpoint", ["endpoint"]),
+
   // ═══ Auditoria ═══════════════════════════════════════════════════════════
   // Substitui o ledger com hash da v1.0. Append-only: sem patch, sem delete.
   // É a única prova de que um horário de retorno não foi alterado depois da multa.

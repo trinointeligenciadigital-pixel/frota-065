@@ -1,8 +1,8 @@
 import { cronJobs } from "convex/server";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import { internalMutation } from "./_generated/server";
-import type { Doc } from "./_generated/dataModel";
+import { internalAction, internalMutation } from "./_generated/server";
+import type { Doc, Id } from "./_generated/dataModel";
 import { prazoCheckIn, ultimoCheckIn } from "./lib/comodato";
 import { situacaoPorVencimento } from "./documentos";
 import { severidadeDoPrazo } from "./lib/multas";
@@ -194,6 +194,15 @@ export const revisarVencimentos = internalMutation({
     let alertasCriados = 0;
     let alertasAtualizados = 0;
     let documentosAtualizados = 0;
+    // Só o que nasceu ou piorou agora — reescrever "vence em 12 dias" pra
+    // "vence em 11 dias" no dia seguinte não é novidade, é a mesma notícia
+    // de ontem. Ver revisarVencimentosEEnviar, mais abaixo, que manda isto
+    // pro Web Push depois que a mutation termina.
+    const avisosMotorista: {
+      motoristaId: Id<"motoristas">;
+      tipo: string;
+      mensagem: string;
+    }[] = [];
 
     for (const empresa of empresas) {
       // Já abertos, para não duplicar.
@@ -249,6 +258,13 @@ export const revisarVencimentos = internalMutation({
           const criado = await ctx.db.get(id);
           if (criado) abertosPorFato.set(chave, criado);
           alertasCriados++;
+          if (dados.destinatario === "motorista" && dados.motoristaId) {
+            avisosMotorista.push({
+              motoristaId: dados.motoristaId,
+              tipo: dados.tipo,
+              mensagem: dados.mensagem,
+            });
+          }
           return;
         }
 
@@ -279,7 +295,16 @@ export const revisarVencimentos = internalMutation({
           severidade: dados.severidade,
           mensagem: dados.mensagem,
         });
-        if (escalou) alertasAtualizados++;
+        if (escalou) {
+          alertasAtualizados++;
+          if (dados.destinatario === "motorista" && dados.motoristaId) {
+            avisosMotorista.push({
+              motoristaId: dados.motoristaId,
+              tipo: dados.tipo,
+              mensagem: dados.mensagem,
+            });
+          }
+        }
       }
 
       // ── Documentos ──────────────────────────────────────────────────
@@ -563,7 +588,36 @@ export const revisarVencimentos = internalMutation({
       }
     }
 
-    return { alertasCriados, alertasAtualizados, documentosAtualizados };
+    return {
+      alertasCriados,
+      alertasAtualizados,
+      documentosAtualizados,
+      avisosMotorista,
+    };
+  },
+});
+
+// Mutation não faz rede (regra 11, topo do arquivo) — enviar push de verdade
+// exige `web-push` em runtime Node, que mora em pushEnvio.ts. Esta action
+// só faz a ponte: roda a mutation acima, e se ela devolveu algum aviso pro
+// motorista, manda pro Web Push. É isto, não `revisarVencimentos`
+// diretamente, que o cron chama.
+export const revisarVencimentosEEnviar = internalAction({
+  args: {},
+  handler: async (ctx): Promise<void> => {
+    const resultado: {
+      avisosMotorista: {
+        motoristaId: Id<"motoristas">;
+        tipo: string;
+        mensagem: string;
+      }[];
+    } = await ctx.runMutation(internal.crons.revisarVencimentos, {});
+
+    if (resultado.avisosMotorista.length > 0) {
+      await ctx.runAction(internal.pushEnvio.enviarNotificacoes, {
+        avisos: resultado.avisosMotorista,
+      });
+    }
   },
 });
 
@@ -574,7 +628,7 @@ const crons = cronJobs();
 crons.cron(
   "revisar vencimentos e gerar alertas",
   "0 7 * * *",
-  internal.crons.revisarVencimentos,
+  internal.crons.revisarVencimentosEEnviar,
   {},
 );
 

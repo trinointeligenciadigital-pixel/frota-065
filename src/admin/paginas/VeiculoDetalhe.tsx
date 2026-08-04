@@ -206,7 +206,11 @@ function HistoricoMovimentacoes({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
     <Cartao className="p-5">
       <h2 className="text-sm font-semibold text-ink">Últimas movimentações</h2>
       {historico === undefined ? (
-        <p className="mt-2 text-sm text-muted-ink">Carregando…</p>
+        <div className="mt-2 space-y-2">
+          {[0, 1].map((i) => (
+            <div key={i} className="h-14 animate-pulse rounded-xl bg-chip" />
+          ))}
+        </div>
       ) : historico.length === 0 ? (
         <p className="mt-2 text-sm text-muted-ink">
           Nenhuma saída registrada neste veículo.
@@ -275,7 +279,11 @@ function Combustivel({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
       </div>
 
       {dados === undefined ? (
-        <p className="mt-2 text-sm text-muted-ink">Carregando…</p>
+        <div className="mt-2 space-y-2">
+          {[0, 1].map((i) => (
+            <div key={i} className="h-14 animate-pulse rounded-xl bg-chip" />
+          ))}
+        </div>
       ) : dados.itens.length === 0 ? (
         <p className="mt-2 text-sm text-muted-ink">
           Nenhum abastecimento registrado neste veículo.
@@ -339,7 +347,11 @@ function Manutencao({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
       </div>
 
       {planos === undefined ? (
-        <p className="mt-2 text-sm text-muted-ink">Carregando…</p>
+        <div className="mt-2 space-y-2">
+          {[0, 1].map((i) => (
+            <div key={i} className="h-14 animate-pulse rounded-xl bg-chip" />
+          ))}
+        </div>
       ) : ativos.length === 0 ? (
         <p className="mt-2 text-sm text-muted-ink">
           Nenhum plano preventivo para este veículo.
@@ -425,7 +437,11 @@ function AvariasDoVeiculo({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
       </div>
 
       {avarias === undefined ? (
-        <p className="mt-2 text-sm text-muted-ink">Carregando…</p>
+        <div className="mt-2 space-y-2">
+          {[0, 1].map((i) => (
+            <div key={i} className="h-14 animate-pulse rounded-xl bg-chip" />
+          ))}
+        </div>
       ) : (
         <ul className="mt-3 divide-y divide-line">
           {avarias.map((a) => (
@@ -487,7 +503,11 @@ function ChecklistsDoVeiculo({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
       <h2 className="text-sm font-semibold text-ink">Últimos checklists</h2>
 
       {checklists === undefined ? (
-        <p className="mt-2 text-sm text-muted-ink">Carregando…</p>
+        <div className="mt-2 space-y-2">
+          {[0, 1].map((i) => (
+            <div key={i} className="h-14 animate-pulse rounded-xl bg-chip" />
+          ))}
+        </div>
       ) : (
         <ul className="mt-3 divide-y divide-line">
           {checklists.map((c) => {
@@ -709,7 +729,11 @@ function QuemAcessa({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
     <Cartao className="p-5">
       <h2 className="text-sm font-semibold text-ink">Quem tem acesso</h2>
       {acessos === undefined ? (
-        <p className="mt-2 text-sm text-muted-ink">Carregando…</p>
+        <div className="mt-2 space-y-2">
+          {[0, 1].map((i) => (
+            <div key={i} className="h-14 animate-pulse rounded-xl bg-chip" />
+          ))}
+        </div>
       ) : liberados.length === 0 ? (
         <p className="mt-2 text-sm text-muted-ink">
           Ninguém liberado. Libere pelo cadastro do motorista.

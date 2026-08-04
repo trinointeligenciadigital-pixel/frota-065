@@ -56,6 +56,45 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
 
   const vencidas = (planos ?? []).filter((p) => p.status === "vencida").length;
 
+  // Seleção em lote — só faz sentido pra aprovar (rejeitar exige motivo por
+  // item, não dá pra fazer em massa sem virar recusa vazia).
+  const [selecionados, setSelecionados] = useState<Set<Id<"manutencoes">>>(
+    () => new Set(),
+  );
+  const aprovarLote = useMutation(api.manutencoes.aprovarComprovacao);
+  const [aprovandoLote, setAprovandoLote] = useState(false);
+  const [erroLote, setErroLote] = useState<string | null>(null);
+
+  function alternarSelecao(id: Id<"manutencoes">) {
+    setSelecionados((atual) => {
+      const novo = new Set(atual);
+      if (novo.has(id)) novo.delete(id);
+      else novo.add(id);
+      return novo;
+    });
+  }
+
+  async function aprovarSelecionados() {
+    setErroLote(null);
+    setAprovandoLote(true);
+    try {
+      const resultados = await Promise.allSettled(
+        [...selecionados].map((manutencaoId) =>
+          aprovarLote({ manutencaoId }),
+        ),
+      );
+      const falhas = resultados.filter((r) => r.status === "rejected");
+      if (falhas.length > 0) {
+        setErroLote(
+          `${falhas.length} de ${resultados.length} não foram aprovadas. Confira a lista e tente de novo.`,
+        );
+      }
+      setSelecionados(new Set());
+    } finally {
+      setAprovandoLote(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -169,7 +208,33 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
 
       {/* ── Serviços registrados ─────────────────────────────────────── */}
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-ink">Serviços registrados</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 className="text-sm font-semibold text-ink">Serviços registrados</h2>
+          {selecionados.size > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-muted-ink">
+                {selecionados.size} selecionada
+                {selecionados.size === 1 ? "" : "s"}
+              </span>
+              <Botao
+                variante="secundario"
+                className="px-2.5 py-1 text-xs"
+                disabled={aprovandoLote}
+                onClick={() => void aprovarSelecionados()}
+              >
+                {aprovandoLote ? "Aprovando…" : "Aprovar selecionadas"}
+              </Botao>
+              <Botao
+                variante="fantasma"
+                className="px-2.5 py-1 text-xs"
+                onClick={() => setSelecionados(new Set())}
+              >
+                Limpar
+              </Botao>
+            </div>
+          )}
+        </div>
+        {erroLote && <p className="text-sm text-crit">{erroLote}</p>}
 
         {dados === undefined ? (
           <div className="space-y-2">
@@ -184,7 +249,13 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
         ) : (
           <div className="space-y-2">
             {dados.itens.map((m) => (
-              <LinhaManutencao key={m._id} item={m} papel={papel} />
+              <LinhaManutencao
+                key={m._id}
+                item={m}
+                papel={papel}
+                selecionada={selecionados.has(m._id)}
+                aoAlternarSelecao={() => alternarSelecao(m._id)}
+              />
             ))}
           </div>
         )}
@@ -824,9 +895,13 @@ type Item = {
 function LinhaManutencao({
   item: m,
   papel,
+  selecionada,
+  aoAlternarSelecao,
 }: {
   item: Item;
   papel: "admin" | "gestor";
+  selecionada: boolean;
+  aoAlternarSelecao: () => void;
 }) {
   const aprovar = useMutation(api.manutencoes.aprovarComprovacao);
   const [editando, setEditando] = useState(false);
@@ -855,55 +930,66 @@ function LinhaManutencao({
   return (
     <Cartao className="p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              to={`/veiculos/${m.veiculoId}`}
-              className="font-mono text-lg font-semibold tracking-wider hover:text-primary"
-            >
-              {m.placa}
-            </Link>
-            <Selo cor={m.tipo === "preventiva" ? "azul" : "amarelo"}>
-              {rotuloTipoManutencao[m.tipo] ?? m.tipo}
-            </Selo>
-            <Selo
-              cor={
-                m.responsavelFinanceiro === "empresa"
-                  ? "azul"
-                  : m.responsavelFinanceiro === "comodatario"
-                    ? "amarelo"
-                    : "cinza"
-              }
-            >
-              {rotuloResponsavel[m.responsavelFinanceiro]}
-            </Selo>
-            <Selo
-              cor={
-                m.statusComprovacao === "comprovada"
-                  ? "verde"
-                  : m.statusComprovacao === "rejeitada"
-                    ? "vermelho"
-                    : m.statusComprovacao === "pendente"
+        <div className="flex min-w-0 items-start gap-3">
+          {pendente && (
+            <input
+              type="checkbox"
+              checked={selecionada}
+              onChange={aoAlternarSelecao}
+              aria-label={`Selecionar manutenção de ${m.placa} pra aprovação em lote`}
+              className="mt-1 size-4 shrink-0 rounded border-line bg-surface"
+            />
+          )}
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                to={`/veiculos/${m.veiculoId}`}
+                className="font-mono text-lg font-semibold tracking-wider hover:text-primary"
+              >
+                {m.placa}
+              </Link>
+              <Selo cor={m.tipo === "preventiva" ? "azul" : "amarelo"}>
+                {rotuloTipoManutencao[m.tipo] ?? m.tipo}
+              </Selo>
+              <Selo
+                cor={
+                  m.responsavelFinanceiro === "empresa"
+                    ? "azul"
+                    : m.responsavelFinanceiro === "comodatario"
                       ? "amarelo"
                       : "cinza"
-              }
-            >
-              {rotuloStatusComprovacao[m.statusComprovacao] ??
-                m.statusComprovacao}
-            </Selo>
-          </div>
-          <p className="mt-1 text-sm text-ink">{m.descricao}</p>
-          <p className="mt-0.5 text-xs text-muted-ink">
-            {formatarData(m.dataEm)} · {m.motoristaNome} ·{" "}
-            {m.hodometro.toLocaleString("pt-BR")} km
-            {m.oficina ? ` · ${m.oficina}` : ""}
-            {m.planoServico ? ` · plano: ${m.planoServico}` : ""}
-          </p>
-          {m.motivoRejeicao && (
-            <p className="mt-1 text-xs text-crit">
-              Rejeitada: {m.motivoRejeicao}
+                }
+              >
+                {rotuloResponsavel[m.responsavelFinanceiro]}
+              </Selo>
+              <Selo
+                cor={
+                  m.statusComprovacao === "comprovada"
+                    ? "verde"
+                    : m.statusComprovacao === "rejeitada"
+                      ? "vermelho"
+                      : m.statusComprovacao === "pendente"
+                        ? "amarelo"
+                        : "cinza"
+                }
+              >
+                {rotuloStatusComprovacao[m.statusComprovacao] ??
+                  m.statusComprovacao}
+              </Selo>
+            </div>
+            <p className="mt-1 text-sm text-ink">{m.descricao}</p>
+            <p className="mt-0.5 text-xs text-muted-ink">
+              {formatarData(m.dataEm)} · {m.motoristaNome} ·{" "}
+              {m.hodometro.toLocaleString("pt-BR")} km
+              {m.oficina ? ` · ${m.oficina}` : ""}
+              {m.planoServico ? ` · plano: ${m.planoServico}` : ""}
             </p>
-          )}
+            {m.motivoRejeicao && (
+              <p className="mt-1 text-xs text-crit">
+                Rejeitada: {m.motivoRejeicao}
+              </p>
+            )}
+          </div>
         </div>
 
         <div className="flex items-start gap-3 text-right">

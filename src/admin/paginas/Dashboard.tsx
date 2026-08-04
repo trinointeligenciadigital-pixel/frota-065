@@ -3,7 +3,7 @@ import { useMutation, useQuery } from "convex/react";
 import { Link } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { Cartao } from "../../ui/primitives";
+import { Botao, Cartao } from "../../ui/primitives";
 import {
   responsaveisFinanceiros,
   rotuloCategoriaDespesa,
@@ -195,7 +195,7 @@ export function Dashboard() {
           <h2 className="text-sm font-semibold text-ink">Frota por status</h2>
           <Link
             to="/veiculos"
-            className="text-xs font-medium text-primary hover:text-primary-hover"
+            className="text-xs font-medium text-ink hover:text-muted-ink"
           >
             Ver veículos →
           </Link>
@@ -230,7 +230,7 @@ export function Dashboard() {
           </h2>
           <Link
             to="/movimentacoes"
-            className="text-xs font-medium text-primary hover:text-primary-hover"
+            className="text-xs font-medium text-ink hover:text-muted-ink"
           >
             Ver movimentações →
           </Link>
@@ -250,7 +250,7 @@ export function Dashboard() {
             <div className="mt-4 flex flex-wrap items-baseline gap-x-5 gap-y-1">
               <div>
                 <div className="text-xs text-muted-ink">Por conta da empresa</div>
-                <div className="font-mono text-2xl font-semibold text-primary">
+                <div className="font-mono text-2xl font-semibold text-ink">
                   {formatarMoeda(despesas.totais.empresa)}
                 </div>
               </div>
@@ -291,7 +291,7 @@ export function Dashboard() {
           </h2>
           <Link
             to="/abastecimentos"
-            className="text-xs font-medium text-primary hover:text-primary-hover"
+            className="text-xs font-medium text-ink hover:text-muted-ink"
           >
             Ver abastecimentos →
           </Link>
@@ -310,7 +310,7 @@ export function Dashboard() {
             <div className="mt-4 flex flex-wrap items-baseline gap-x-5 gap-y-1">
               <div>
                 <div className="text-xs text-muted-ink">Por conta da empresa</div>
-                <div className="font-mono text-2xl font-semibold text-primary">
+                <div className="font-mono text-2xl font-semibold text-ink">
                   {formatarMoeda(combustivel.totais.empresa)}
                 </div>
               </div>
@@ -357,7 +357,7 @@ export function Dashboard() {
           </h2>
           <Link
             to="/manutencao"
-            className="text-xs font-medium text-primary hover:text-primary-hover"
+            className="text-xs font-medium text-ink hover:text-muted-ink"
           >
             Ver manutenção →
           </Link>
@@ -377,7 +377,7 @@ export function Dashboard() {
             <div className="mt-4 flex flex-wrap items-baseline gap-x-5 gap-y-1">
               <div>
                 <div className="text-xs text-muted-ink">Por conta da empresa</div>
-                <div className="font-mono text-2xl font-semibold text-primary">
+                <div className="font-mono text-2xl font-semibold text-ink">
                   {formatarMoeda(manutencao.totais.empresa)}
                 </div>
               </div>
@@ -504,6 +504,20 @@ function Analise() {
             Os filtros abaixo valem para tudo nesta seção.
           </p>
         </div>
+        {/* Mesmo filtro desta tela vira o relatório — quem pediu o PDF não
+            recebe um recorte diferente do que estava olhando. */}
+        <Link
+          to={`/relatorios/mensal?${new URLSearchParams({
+            desdeEm: String(janela.desdeEm),
+            ateEm: String(janela.ateEm),
+            ...(veiculoId ? { veiculoId } : {}),
+            ...(responsavel ? { responsavel } : {}),
+          }).toString()}`}
+        >
+          <Botao variante="secundario" className="px-2.5 py-1 text-xs">
+            Exportar PDF
+          </Botao>
+        </Link>
       </div>
 
       {/* Uma linha só, acima do que ela recorta. Período primeiro: é o filtro
@@ -566,7 +580,7 @@ function Analise() {
             Custo no período
             {responsavel && ` · ${rotuloResponsavel[responsavel].toLowerCase()}`}
           </div>
-          <div className="mt-1 text-2xl font-semibold text-primary">
+          <div className="mt-1 text-2xl font-semibold text-ink">
             {formatarMoeda(dados?.totais.geral ?? 0)}
           </div>
         </Cartao>
@@ -665,9 +679,32 @@ function Analise() {
 //
 // Alerta resolvido some da lista. Fila que nunca esvazia é fila que se aprende
 // a ignorar, e aí o alerta que importa passa junto.
+//
+// Três tipos deste cron já têm faixa própria mais embaixo nesta tela —
+// revisão vencida, prazo de multa crítico e saída esquecida — calculada ao
+// vivo direto da tabela de origem, não de um registro que pode ficar
+// resolvido enquanto o problema de verdade continua. Mostrar os dois ao
+// mesmo tempo criava duas listas de "precisa de atenção" que podiam
+// dessincronizar: resolver aqui não limpava a faixa, e vice-versa. Aqui só
+// os tipos sem faixa própria — documento, CNH, check-in de comodato,
+// comprovação pendente.
+const TIPOS_COM_FAIXA_PROPRIA = new Set([
+  "preventiva_vencida",
+  "multa_prazo_nic",
+  "multa_prazo_expirado",
+  "movimentacao_aberta_demais",
+]);
+
 function Alertas() {
-  const alertas = useQuery(api.alertas.listar, {});
+  const todos = useQuery(api.alertas.listar, {});
+  const alertas = useMemo(
+    () => todos?.filter((a) => !TIPOS_COM_FAIXA_PROPRIA.has(a.tipo)),
+    [todos],
+  );
   const resolver = useMutation(api.alertas.resolver);
+  // Não existe "desfazer resolvido" na UI — por isso a confirmação em duas
+  // etapas, em vez do botão disparar na hora. Só um item confirma por vez.
+  const [confirmando, setConfirmando] = useState<Id<"alertas"> | null>(null);
 
   if (alertas === undefined) {
     return <div className="h-24 animate-pulse rounded-xl bg-chip" />;
@@ -705,12 +742,37 @@ function Alertas() {
                 <span className="ml-1 opacity-80">({a.motoristaNome})</span>
               )}
             </span>
-            <button
-              onClick={() => void resolver({ alertaId: a._id })}
-              className="shrink-0 rounded-lg px-2 py-1 text-xs font-medium underline underline-offset-2 hover:opacity-80"
-            >
-              resolvido
-            </button>
+
+            {confirmando === a._id ? (
+              <span className="flex shrink-0 items-center gap-2">
+                <span className="text-xs font-medium">Marcar resolvido?</span>
+                <Botao
+                  variante="secundario"
+                  className="px-2.5 py-1 text-xs"
+                  onClick={() => {
+                    setConfirmando(null);
+                    void resolver({ alertaId: a._id });
+                  }}
+                >
+                  Sim
+                </Botao>
+                <Botao
+                  variante="fantasma"
+                  className="px-2.5 py-1 text-xs"
+                  onClick={() => setConfirmando(null)}
+                >
+                  Cancelar
+                </Botao>
+              </span>
+            ) : (
+              <Botao
+                variante="secundario"
+                className="shrink-0 px-2.5 py-1 text-xs"
+                onClick={() => setConfirmando(a._id)}
+              >
+                Resolver
+              </Botao>
+            )}
           </li>
         ))}
       </ul>

@@ -3,13 +3,25 @@ import { useQuery } from "convex/react";
 import { Link } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import { formatarCpf } from "../../../convex/lib/cpf";
-import { Botao, Cartao, Selo } from "../../ui/primitives";
+import { Botao, Campo, Cartao, Selo } from "../../ui/primitives";
 import { rotuloTipoMotorista } from "../../ui/labels";
 
 export function Motoristas() {
   const [incluirInativos, setIncluirInativos] = useState(false);
+  const [busca, setBusca] = useState("");
   const motoristas = useQuery(api.motoristas.listar, { incluirInativos });
   const agora = Date.now();
+
+  // Busca client-side, mesmo raciocínio de Veiculos.tsx: nome por trecho,
+  // CPF só por dígito (a pessoa digita com ou sem pontuação).
+  const termo = busca.trim().toLowerCase();
+  const termoCpf = busca.replace(/\D/g, "");
+  const filtrados = motoristas?.filter((m) =>
+    termo === ""
+      ? true
+      : m.nome.toLowerCase().includes(termo) ||
+        (termoCpf !== "" && m.cpf.includes(termoCpf)),
+  );
 
   return (
     <div className="space-y-6">
@@ -25,15 +37,24 @@ export function Motoristas() {
         </Link>
       </div>
 
-      <label className="inline-flex items-center gap-2 text-sm text-muted-ink">
-        <input
-          type="checkbox"
-          checked={incluirInativos}
-          onChange={(e) => setIncluirInativos(e.target.checked)}
-          className="size-4 rounded border-line bg-surface"
+      <div className="flex flex-wrap items-end gap-4">
+        <Campo
+          label="Buscar"
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          placeholder="Nome ou CPF"
+          className="max-w-xs"
         />
-        Mostrar inativos
-      </label>
+        <label className="inline-flex items-center gap-2 pb-2.5 text-sm text-muted-ink">
+          <input
+            type="checkbox"
+            checked={incluirInativos}
+            onChange={(e) => setIncluirInativos(e.target.checked)}
+            className="size-4 rounded border-line bg-surface"
+          />
+          Mostrar inativos
+        </label>
+      </div>
 
       {motoristas === undefined ? (
         <p className="text-sm text-muted-ink">Carregando…</p>
@@ -41,9 +62,13 @@ export function Motoristas() {
         <Cartao className="p-8 text-center text-sm text-muted-ink">
           Nenhum motorista cadastrado. Comece por “Novo motorista”.
         </Cartao>
+      ) : filtrados && filtrados.length === 0 ? (
+        <Cartao className="p-8 text-center text-sm text-muted-ink">
+          Nenhum motorista bate com “{busca}”.
+        </Cartao>
       ) : (
         <Cartao className="divide-y divide-line">
-          {motoristas.map((m) => {
+          {(filtrados ?? []).map((m) => {
             const bloqueado =
               m.bloqueadoAte !== undefined && m.bloqueadoAte > agora;
             return (

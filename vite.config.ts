@@ -25,6 +25,17 @@ export default defineConfig({
     // e só os dados viajam pela rede.
     VitePWA({
       registerType: "autoUpdate",
+      // injectManifest, não generateSW: o casco (precache) continua igual
+      // (globPatterns abaixo, sob injectManifest agora), mas o service
+      // worker próprio (src/sw.ts) é o que dá lugar ao push — generateSW não
+      // permite "push"/"notificationclick" nenhum, só o que a lib workbox
+      // já sabe fazer.
+      strategies: "injectManifest",
+      srcDir: "src",
+      filename: "sw.ts",
+      injectManifest: {
+        globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
+      },
       includeAssets: [
         "favicon-64.png",
         "apple-touch-icon.png",
@@ -58,14 +69,6 @@ export default defineConfig({
             purpose: "maskable",
           },
         ],
-      },
-      workbox: {
-        // Só os artefatos do build. Nada de rota de API aqui.
-        globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
-        // O endpoint do Convex nunca passa pelo service worker: sem dado
-        // operacional servido de cache.
-        navigateFallbackDenylist: [/^\/api/],
-        cleanupOutdatedCaches: true,
       },
       devOptions: {
         // Em dev o SW fica fora do caminho: HMR e service worker brigam.

@@ -1,7 +1,9 @@
 import { NavLink, Route, Routes } from "react-router-dom";
 import { UserButton } from "@clerk/clerk-react";
 import type { Doc } from "../../convex/_generated/dataModel";
+import { useState } from "react";
 import { Selo } from "../ui/primitives";
+import { PaletaComando } from "./PaletaComando";
 import { Dashboard } from "./paginas/Dashboard";
 import { Veiculos } from "./paginas/Veiculos";
 import { VeiculoForm } from "./paginas/VeiculoForm";
@@ -26,8 +28,9 @@ import { Documentos } from "./paginas/Documentos";
 import { Abastecimentos } from "./paginas/Abastecimentos";
 import { Manutencao } from "./paginas/Manutencao";
 import { Avarias } from "./paginas/Avarias";
+import { RelatorioMensal } from "./paginas/RelatorioMensal";
 
-const navItens = [
+export const navItens = [
   { para: "/", rotulo: "Painel", fim: true },
   { para: "/movimentacoes", rotulo: "Movimentações", fim: false },
   { para: "/comodatos", rotulo: "Comodatos", fim: false },
@@ -51,6 +54,8 @@ export function Shell({
   usuario: Doc<"usuarios">;
   empresa: Doc<"empresas"> | null;
 }) {
+  const [paletaAberta, setPaletaAberta] = useState(false);
+
   return (
     <div className="min-h-full bg-ground text-ink">
       {/* O shell ocupa a tela inteira; quem tem largura máxima é o CONTEÚDO,
@@ -73,6 +78,18 @@ export function Shell({
             <div className="md:hidden">
               <UserButton />
             </div>
+          </div>
+          <div className="px-2 md:px-3">
+            <button
+              type="button"
+              onClick={() => setPaletaAberta(true)}
+              className="flex w-full items-center justify-between gap-2 rounded-lg border border-rail-line bg-white/5 px-3 py-2 text-left text-sm text-rail-muted transition hover:bg-white/10 hover:text-rail-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+            >
+              Buscar…
+              <kbd className="rounded border border-rail-line px-1.5 py-0.5 font-mono text-[11px] text-rail-muted">
+                Ctrl K
+              </kbd>
+            </button>
           </div>
           <nav className="flex gap-1 overflow-x-auto p-2 md:flex-col md:p-3">
             {navItens.map((item) => (
@@ -104,6 +121,8 @@ export function Shell({
             </div>
           </div>
         </aside>
+
+        <PaletaComando aberto={paletaAberta} aoMudar={setPaletaAberta} />
 
         {/* min-w-0 é o que impede uma tabela larga de empurrar o layout inteiro
             e criar rolagem horizontal na página: item de flex não encolhe
@@ -137,6 +156,7 @@ export function Shell({
               element={<Manutencao papel={usuario.papel} />}
             />
             <Route path="/avarias" element={<Avarias />} />
+            <Route path="/relatorios/mensal" element={<RelatorioMensal />} />
             <Route path="/multas" element={<Multas />} />
             <Route path="/multas/nova" element={<MultaForm />} />
             <Route path="/multas/:id" element={<MultaDetalhe />} />

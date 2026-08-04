@@ -22,6 +22,7 @@ import { MotoristaManutencao } from "./Manutencao";
 import { MotoristaAvaria } from "./Avaria";
 import { MotoristaDocumentos } from "./Documentos";
 import { MotoristaMultas } from "./Multas";
+import { AvisoPush } from "./AvisoPush";
 import { formatarMoeda } from "../ui/moeda";
 
 type Sessao = {
@@ -848,6 +849,8 @@ export function MotoristaPainel({
             {permissoes.podeVerMultas && minhasMultas && (
               <MotoristaMultas token={tokenSessao} multas={minhasMultas} />
             )}
+
+            <AvisoPush token={tokenSessao} />
 
             {pendentes.length > 0 && (
               <section className="rounded-2xl border border-line bg-surface p-4">

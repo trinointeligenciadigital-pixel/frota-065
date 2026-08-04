@@ -39,6 +39,8 @@ import type * as motoristas from "../motoristas.js";
 import type * as movimentacoes from "../movimentacoes.js";
 import type * as multas from "../multas.js";
 import type * as perfis from "../perfis.js";
+import type * as push from "../push.js";
+import type * as pushEnvio from "../pushEnvio.js";
 import type * as relatorios from "../relatorios.js";
 import type * as seed from "../seed.js";
 import type * as usuarios from "../usuarios.js";
@@ -82,6 +84,8 @@ declare const fullApi: ApiFromModules<{
   movimentacoes: typeof movimentacoes;
   multas: typeof multas;
   perfis: typeof perfis;
+  push: typeof push;
+  pushEnvio: typeof pushEnvio;
   relatorios: typeof relatorios;
   seed: typeof seed;
   usuarios: typeof usuarios;

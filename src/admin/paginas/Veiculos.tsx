@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "convex/react";
 import { Link } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
-import { Botao, Cartao, Selo } from "../../ui/primitives";
+import { Botao, Campo, Cartao, Selo } from "../../ui/primitives";
 import {
   corStatusVeiculo,
   rotuloCombustivel,
@@ -12,7 +12,20 @@ import {
 
 export function Veiculos() {
   const [incluirInativos, setIncluirInativos] = useState(false);
+  const [busca, setBusca] = useState("");
   const veiculos = useQuery(api.veiculos.listar, { incluirInativos });
+
+  // Busca client-side: a frota tem poucos veículos hoje, não vale infra de
+  // busca no servidor por isto. Placa, marca e modelo — o que alguém digita
+  // de cabeça, sem abrir cada cartão pra conferir.
+  const termo = busca.trim().toLowerCase();
+  const filtrados = veiculos?.filter((v) =>
+    termo === ""
+      ? true
+      : v.placa.toLowerCase().includes(termo) ||
+        v.marca.toLowerCase().includes(termo) ||
+        v.modelo.toLowerCase().includes(termo),
+  );
 
   return (
     <div className="space-y-6">
@@ -26,15 +39,24 @@ export function Veiculos() {
         </Link>
       </div>
 
-      <label className="inline-flex items-center gap-2 text-sm text-muted-ink">
-        <input
-          type="checkbox"
-          checked={incluirInativos}
-          onChange={(e) => setIncluirInativos(e.target.checked)}
-          className="size-4 rounded border-line bg-surface"
+      <div className="flex flex-wrap items-end gap-4">
+        <Campo
+          label="Buscar"
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          placeholder="Placa, marca ou modelo"
+          className="max-w-xs"
         />
-        Mostrar inativos
-      </label>
+        <label className="inline-flex items-center gap-2 pb-2.5 text-sm text-muted-ink">
+          <input
+            type="checkbox"
+            checked={incluirInativos}
+            onChange={(e) => setIncluirInativos(e.target.checked)}
+            className="size-4 rounded border-line bg-surface"
+          />
+          Mostrar inativos
+        </label>
+      </div>
 
       {veiculos === undefined ? (
         <p className="text-sm text-muted-ink">Carregando…</p>
@@ -42,9 +64,13 @@ export function Veiculos() {
         <Cartao className="p-8 text-center text-sm text-muted-ink">
           Nenhum veículo cadastrado. Comece por “Novo veículo”.
         </Cartao>
+      ) : filtrados && filtrados.length === 0 ? (
+        <Cartao className="p-8 text-center text-sm text-muted-ink">
+          Nenhum veículo bate com “{busca}”.
+        </Cartao>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {veiculos.map((v) => (
+          {(filtrados ?? []).map((v) => (
             <Link key={v._id} to={`/veiculos/${v._id}`}>
               {/* Cartão parado não tem sombra (DESIGN.md §4, Regra do Rente
                   por Padrão) — o feedback de hover é a borda, não elevação. */}
