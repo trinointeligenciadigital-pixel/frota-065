@@ -68,10 +68,13 @@ export function BarraFormulario({
       >
         Cancelar
       </button>
+      {/* Desabilitado vira cinza neutro, não amarelo apagado — sob sol forte
+          um amarelo com opacidade reduzida ainda lê como "o botão de sempre",
+          e o ouro fica reservado pra quando a ação está mesmo liberada. */}
       <button
         type="submit"
         disabled={enviando || !podeEnviar}
-        className="min-h-12 flex-1 rounded-xl bg-primary px-4 text-base font-semibold text-on-primary transition hover:bg-primary-hover disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+        className="min-h-12 flex-1 rounded-xl bg-primary px-4 text-base font-semibold text-on-primary transition hover:bg-primary-hover disabled:bg-chip disabled:text-chip-ink disabled:hover:bg-chip focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
       >
         {enviando ? rotuloEnviando : rotuloEnviar}
       </button>

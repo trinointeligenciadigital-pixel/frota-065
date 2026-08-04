@@ -28,9 +28,12 @@ type Rascunho = {
   litros: string;
   centavos: number;
   combustivel: CombustivelDeBomba;
-  tanqueCheio: boolean;
+  // null = ainda não escolhido. Tanque cheio nascendo marcado por padrão
+  // arriscava contaminar o km/l se o motorista não notasse e deixasse
+  // marcado num abastecimento parcial — a escolha agora é sempre deliberada.
+  tanqueCheio: boolean | null;
   posto: string;
-  porMinhaConta: boolean;
+  porMinhaConta: boolean | null;
   notaFiscalId: Id<"_storage"> | null;
 };
 
@@ -77,10 +80,12 @@ export function MotoristaAbastecimento({
   const [combustivel, setCombustivel] = useState<CombustivelDeBomba>(
     rascunho.combustivel ?? combustivelSugerido(combustivelDoVeiculo),
   );
-  const [tanqueCheio, setTanqueCheio] = useState(rascunho.tanqueCheio ?? true);
+  const [tanqueCheio, setTanqueCheio] = useState<boolean | null>(
+    rascunho.tanqueCheio ?? null,
+  );
   const [posto, setPosto] = useState(rascunho.posto ?? "");
-  const [porMinhaConta, setPorMinhaConta] = useState(
-    rascunho.porMinhaConta ?? false,
+  const [porMinhaConta, setPorMinhaConta] = useState<boolean | null>(
+    rascunho.porMinhaConta ?? null,
   );
   const [notaFiscalId, setNotaFiscalId] = useState<Id<"_storage"> | null>(
     rascunho.notaFiscalId ?? null,
@@ -100,7 +105,13 @@ export function MotoristaAbastecimento({
   });
 
   const litrosNumero = litrosParaNumero(litros);
-  const podeEnviar = Boolean(hodometro) && litrosNumero > 0 && centavos > 0;
+  const podeEnviar =
+    Boolean(hodometro) &&
+    litrosNumero > 0 &&
+    centavos > 0 &&
+    tanqueCheio !== null &&
+    (emComodato || porMinhaConta !== null) &&
+    notaFiscalId !== null;
 
   // Preço por litro conferido na hora: é o número que o motorista lê na bomba,
   // e bate ou não bate. Erro de digitação em litros ou em valor aparece aqui
@@ -120,9 +131,9 @@ export function MotoristaAbastecimento({
         litros: litrosNumero,
         valorTotal: centavos,
         tipoCombustivel: combustivel,
-        tanqueCheio,
+        tanqueCheio: Boolean(tanqueCheio),
         posto: posto.trim() || undefined,
-        porMinhaConta: emComodato ? undefined : porMinhaConta,
+        porMinhaConta: emComodato ? undefined : Boolean(porMinhaConta),
         notaFiscalId: notaFiscalId ?? undefined,
       });
       limparRascunho(chaveRascunho);
@@ -205,36 +216,72 @@ export function MotoristaAbastecimento({
         </p>
       )}
 
-      {/* Tanque cheio decide se este abastecimento vira km/l ou não. A conta só
-          fecha entre dois enchimentos completos — daí a explicação junto. */}
-      <button
-        type="button"
-        onClick={() => setTanqueCheio((v) => !v)}
-        aria-pressed={tanqueCheio}
-        className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
-          tanqueCheio
-            ? "border-primary/40 bg-primary/5"
-            : "border-line bg-surface"
-        }`}
-      >
-        <span>
-          <span className="block text-sm font-medium text-ink">
-            {tanqueCheio ? "Enchi o tanque" : "Abasteci só um pouco"}
-          </span>
-          <span className="mt-0.5 block text-xs text-muted-ink">
-            {tanqueCheio
-              ? "O consumo em km/l sai deste registro."
-              : "Sem tanque cheio o km/l não é calculado — o gasto continua registrado."}
-          </span>
+      {/* Tanque cheio decide se este abastecimento vira km/l ou não. Nenhuma
+          opção nasce marcada — um toggle que já vem em "cheio" é fácil de
+          deixar passar num abastecimento parcial, e a conta só fecha entre
+          dois enchimentos completos de verdade. */}
+      <div className="space-y-1.5">
+        <span className="block text-xs font-medium text-muted-ink">
+          Tanque <span className="text-crit">*</span>
         </span>
-        <span
-          className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
-            tanqueCheio ? "bg-ok-soft text-ok" : "bg-chip text-chip-ink"
+        <button
+          type="button"
+          onClick={() => setTanqueCheio(true)}
+          aria-pressed={tanqueCheio === true}
+          className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+            tanqueCheio === true
+              ? "border-primary/40 bg-primary/5"
+              : "border-line bg-surface"
           }`}
         >
-          {tanqueCheio ? "cheio" : "parcial"}
-        </span>
-      </button>
+          <span>
+            <span className="block text-sm font-medium text-ink">
+              Enchi o tanque
+            </span>
+            <span className="mt-0.5 block text-xs text-muted-ink">
+              O consumo em km/l sai deste registro.
+            </span>
+          </span>
+          <span
+            className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
+              tanqueCheio === true
+                ? "bg-ok-soft text-ok"
+                : "bg-chip text-chip-ink"
+            }`}
+          >
+            cheio
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setTanqueCheio(false)}
+          aria-pressed={tanqueCheio === false}
+          className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+            tanqueCheio === false
+              ? "border-primary/40 bg-primary/5"
+              : "border-line bg-surface"
+          }`}
+        >
+          <span>
+            <span className="block text-sm font-medium text-ink">
+              Abasteci só um pouco
+            </span>
+            <span className="mt-0.5 block text-xs text-muted-ink">
+              Sem tanque cheio o km/l não é calculado — o gasto continua
+              registrado.
+            </span>
+          </span>
+          <span
+            className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
+              tanqueCheio === false
+                ? "bg-warn-soft text-warn"
+                : "bg-chip text-chip-ink"
+            }`}
+          >
+            parcial
+          </span>
+        </button>
+      </div>
 
       <Segmentado
         rotulo="Combustível"
@@ -259,9 +306,13 @@ export function MotoristaAbastecimento({
       <FotoCampo
         token={token}
         rotulo="Foto da nota"
+        obrigatoria
         storageId={notaFiscalId}
         aoEnviar={setNotaFiscalId}
       />
+      <p className="text-xs text-muted-ink">
+        A foto da nota é obrigatória — é o que confere o valor lançado.
+      </p>
 
       {/* Sob comodato não se pergunta quem paga: o contrato já respondeu, e
           "minha conta" e "comodatário" são a mesma pessoa com contas
@@ -272,31 +323,57 @@ export function MotoristaAbastecimento({
           está no contrato.
         </p>
       ) : (
-        <button
-          type="button"
-          onClick={() => setPorMinhaConta((v) => !v)}
-          className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
-            porMinhaConta
-              ? "border-line bg-surface text-ink"
-              : "border-primary/40 bg-primary/5 text-ink"
-          }`}
-        >
-          <span>
-            <span className="font-medium">
-              {porMinhaConta ? "Paguei do meu bolso" : "A empresa pagou"}
-            </span>
-            <span className="mt-0.5 block text-xs text-muted-ink">
-              Toque para trocar. O gestor pode reclassificar depois.
-            </span>
+        <div className="space-y-1.5">
+          <span className="block text-xs font-medium text-muted-ink">
+            Quem pagou <span className="text-crit">*</span>
           </span>
-          <span
-            className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
-              porMinhaConta ? "bg-chip text-chip-ink" : "bg-info-soft text-info"
+          <button
+            type="button"
+            onClick={() => setPorMinhaConta(false)}
+            aria-pressed={porMinhaConta === false}
+            className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+              porMinhaConta === false
+                ? "border-primary/40 bg-primary/5 text-ink"
+                : "border-line bg-surface text-ink"
             }`}
           >
-            {porMinhaConta ? "minha" : "empresa"}
-          </span>
-        </button>
+            <span>
+              <span className="font-medium">A empresa pagou</span>
+              <span className="mt-0.5 block text-xs text-muted-ink">
+                O gestor pode reclassificar depois.
+              </span>
+            </span>
+            <span
+              className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
+                porMinhaConta === false
+                  ? "bg-info-soft text-info"
+                  : "bg-chip text-chip-ink"
+              }`}
+            >
+              empresa
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setPorMinhaConta(true)}
+            aria-pressed={porMinhaConta === true}
+            className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+              porMinhaConta === true
+                ? "border-primary/40 bg-primary/5 text-ink"
+                : "border-line bg-surface text-ink"
+            }`}
+          >
+            <span>
+              <span className="font-medium">Paguei do meu bolso</span>
+              <span className="mt-0.5 block text-xs text-muted-ink">
+                O gestor pode reclassificar depois.
+              </span>
+            </span>
+            <span className="shrink-0 rounded-full bg-chip px-2.5 py-1 text-xs font-medium text-chip-ink">
+              minha
+            </span>
+          </button>
+        </div>
       )}
 
       {erro && (

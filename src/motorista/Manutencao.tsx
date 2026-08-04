@@ -30,7 +30,8 @@ type Rascunho = {
   hodometro: string;
   centavos: number;
   oficina: string;
-  porMinhaConta: boolean;
+  // null = ainda não escolhido — mesma decisão do Abastecimento.
+  porMinhaConta: boolean | null;
   comprovanteId: Id<"_storage"> | null;
 };
 
@@ -73,8 +74,8 @@ export function MotoristaManutencao({
   );
   const [centavos, setCentavos] = useState(rascunho.centavos ?? 0);
   const [oficina, setOficina] = useState(rascunho.oficina ?? "");
-  const [porMinhaConta, setPorMinhaConta] = useState(
-    rascunho.porMinhaConta ?? false,
+  const [porMinhaConta, setPorMinhaConta] = useState<boolean | null>(
+    rascunho.porMinhaConta ?? null,
   );
   const [comprovanteId, setComprovanteId] = useState<Id<"_storage"> | null>(
     rascunho.comprovanteId ?? null,
@@ -93,7 +94,11 @@ export function MotoristaManutencao({
     comprovanteId,
   });
 
-  const podeEnviar = Boolean(hodometro) && descricao.trim().length >= 3;
+  const podeEnviar =
+    Boolean(hodometro) &&
+    descricao.trim().length >= 3 &&
+    (emComodato || porMinhaConta !== null) &&
+    (centavos === 0 || comprovanteId !== null);
 
   function escolherPlano(plano: PlanoResumo) {
     // Tocar de novo no plano ativo desmarca: a revisão pode ter sido feita
@@ -121,7 +126,7 @@ export function MotoristaManutencao({
         hodometro: Number(hodometro),
         valor: centavos > 0 ? centavos : undefined,
         oficina: oficina.trim() || undefined,
-        porMinhaConta: emComodato ? undefined : porMinhaConta,
+        porMinhaConta: emComodato ? undefined : Boolean(porMinhaConta),
         comprovanteId: comprovanteId ?? undefined,
       });
       limparRascunho(chaveRascunho);
@@ -265,9 +270,16 @@ export function MotoristaManutencao({
       <FotoCampo
         token={token}
         rotulo="Foto da nota"
+        obrigatoria={centavos > 0}
         storageId={comprovanteId}
         aoEnviar={setComprovanteId}
       />
+      {centavos > 0 && (
+        <p className="text-xs text-muted-ink">
+          Com valor pago informado, a foto da nota é obrigatória — é o que
+          confere o valor lançado.
+        </p>
+      )}
 
       {/* Sob comodato não se pergunta quem paga: o contrato já respondeu. O que
           se explica é o que vem depois — a empresa confere a nota, porque o
@@ -278,31 +290,57 @@ export function MotoristaManutencao({
           está no contrato. A empresa confere a nota antes de aceitar o serviço.
         </p>
       ) : (
-        <button
-          type="button"
-          onClick={() => setPorMinhaConta((v) => !v)}
-          className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
-            porMinhaConta
-              ? "border-line bg-surface text-ink"
-              : "border-primary/40 bg-primary/5 text-ink"
-          }`}
-        >
-          <span>
-            <span className="font-medium">
-              {porMinhaConta ? "Paguei do meu bolso" : "A empresa pagou"}
-            </span>
-            <span className="mt-0.5 block text-xs text-muted-ink">
-              Toque para trocar. O gestor pode reclassificar depois.
-            </span>
+        <div className="space-y-1.5">
+          <span className="block text-xs font-medium text-muted-ink">
+            Quem pagou <span className="text-crit">*</span>
           </span>
-          <span
-            className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
-              porMinhaConta ? "bg-chip text-chip-ink" : "bg-info-soft text-info"
+          <button
+            type="button"
+            onClick={() => setPorMinhaConta(false)}
+            aria-pressed={porMinhaConta === false}
+            className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+              porMinhaConta === false
+                ? "border-primary/40 bg-primary/5 text-ink"
+                : "border-line bg-surface text-ink"
             }`}
           >
-            {porMinhaConta ? "minha" : "empresa"}
-          </span>
-        </button>
+            <span>
+              <span className="font-medium">A empresa pagou</span>
+              <span className="mt-0.5 block text-xs text-muted-ink">
+                O gestor pode reclassificar depois.
+              </span>
+            </span>
+            <span
+              className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
+                porMinhaConta === false
+                  ? "bg-info-soft text-info"
+                  : "bg-chip text-chip-ink"
+              }`}
+            >
+              empresa
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setPorMinhaConta(true)}
+            aria-pressed={porMinhaConta === true}
+            className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+              porMinhaConta === true
+                ? "border-primary/40 bg-primary/5 text-ink"
+                : "border-line bg-surface text-ink"
+            }`}
+          >
+            <span>
+              <span className="font-medium">Paguei do meu bolso</span>
+              <span className="mt-0.5 block text-xs text-muted-ink">
+                O gestor pode reclassificar depois.
+              </span>
+            </span>
+            <span className="shrink-0 rounded-full bg-chip px-2.5 py-1 text-xs font-medium text-chip-ink">
+              minha
+            </span>
+          </button>
+        </div>
       )}
 
       {erro && (

@@ -219,9 +219,14 @@ export function MotoristaSaida({
       <FotoCampo
         token={token}
         rotulo="Foto do painel"
+        obrigatoria
         storageId={fotoId}
         aoEnviar={setFotoId}
       />
+      <p className="text-xs text-muted-ink">
+        A foto do painel é obrigatória — é o registro do hodômetro e do
+        combustível no momento da saída, sem depender do que foi digitado.
+      </p>
 
       <label className="block space-y-1.5">
         <span className="text-xs font-medium text-muted-ink">Observações</span>
@@ -259,7 +264,7 @@ export function MotoristaSaida({
               type="button"
               disabled={enviando}
               onClick={enviarDeVerdade}
-              className="min-h-12 flex-1 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              className="min-h-12 flex-1 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary disabled:bg-chip disabled:text-chip-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             >
               {enviando ? "Registrando…" : "Confirmar e continuar"}
             </button>
@@ -269,7 +274,9 @@ export function MotoristaSaida({
         <BarraFormulario
           rotuloEnviar={viagem ? "Abrir viagem" : "Iniciar saída"}
           enviando={enviando}
-          podeEnviar={Boolean(destino.trim()) && Boolean(hodometro)}
+          podeEnviar={
+            Boolean(destino.trim()) && Boolean(hodometro) && fotoId !== null
+          }
           temTrabalho={Boolean(destino.trim()) || fotoId !== null}
           aoCancelar={() => {
             limparRascunho(chaveRascunho);
