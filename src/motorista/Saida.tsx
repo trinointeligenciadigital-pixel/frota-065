@@ -25,6 +25,10 @@ type Rascunho = {
   combustivel: Nivel | "";
   fotoId: Id<"_storage"> | null;
   observacoes: string;
+  // Preenchido pelo Painel quando o checklist de saída foi concluído antes de
+  // chegar aqui (avulso ou em cadeia a partir de "Iniciar saída"). Viaja no
+  // mesmo rascunho para sobreviver a um recarregamento no meio do formulário.
+  checklistIdPendente: Id<"checklists"> | null;
 };
 
 // Saída do veículo. Mobile-first: o hodômetro é o campo que importa e vem
@@ -63,8 +67,16 @@ export function MotoristaSaida({
     rascunho.fotoId ?? null,
   );
   const [observacoes, setObservacoes] = useState(rascunho.observacoes ?? "");
+  const [checklistIdPendente] = useState<Id<"checklists"> | null>(
+    rascunho.checklistIdPendente ?? null,
+  );
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  // Hodômetro batendo com o último registrado é normal em abastecimento ou
+  // manutenção, mas na saída é o sinal de que o motorista não olhou o
+  // painel — daí o aviso só existir aqui, e não nos outros formulários.
+  const [confirmandoHodometroIgual, setConfirmandoHodometroIgual] =
+    useState(false);
 
   useRascunhoAuto(chaveRascunho, {
     viagem,
@@ -75,10 +87,10 @@ export function MotoristaSaida({
     combustivel,
     fotoId,
     observacoes,
+    checklistIdPendente,
   });
 
-  async function enviar(e: React.FormEvent) {
-    e.preventDefault();
+  async function enviarDeVerdade() {
     setErro(null);
     setEnviando(true);
     try {
@@ -94,6 +106,7 @@ export function MotoristaSaida({
         combustivelSaida: combustivel || undefined,
         fotoPainelSaidaId: fotoId ?? undefined,
         observacoesSaida: observacoes || undefined,
+        checklistId: checklistIdPendente ?? undefined,
       });
       limparRascunho(chaveRascunho);
       aoConcluir();
@@ -101,6 +114,18 @@ export function MotoristaSaida({
       setErro(mensagemErro(err));
       setEnviando(false);
     }
+  }
+
+  async function enviar(e: React.FormEvent) {
+    e.preventDefault();
+    if (
+      !confirmandoHodometroIgual &&
+      Number(hodometro) === hodometroAtual
+    ) {
+      setConfirmandoHodometroIgual(true);
+      return;
+    }
+    await enviarDeVerdade();
   }
 
   return (
@@ -169,7 +194,10 @@ export function MotoristaSaida({
         </span>
         <input
           value={hodometro}
-          onChange={(e) => setHodometro(e.target.value.replace(/\D/g, ""))}
+          onChange={(e) => {
+            setHodometro(e.target.value.replace(/\D/g, ""));
+            setConfirmandoHodometroIgual(false);
+          }}
           inputMode="numeric"
           required
           className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
@@ -211,16 +239,44 @@ export function MotoristaSaida({
         </p>
       )}
 
-      <BarraFormulario
-        rotuloEnviar={viagem ? "Abrir viagem" : "Iniciar saída"}
-        enviando={enviando}
-        podeEnviar={Boolean(destino.trim()) && Boolean(hodometro)}
-        temTrabalho={Boolean(destino.trim()) || fotoId !== null}
-        aoCancelar={() => {
-          limparRascunho(chaveRascunho);
-          aoCancelar();
-        }}
-      />
+      {confirmandoHodometroIgual ? (
+        <section className="rounded-xl border border-warn/40 bg-warn-soft p-3">
+          <p className="text-sm font-semibold text-warn">
+            Hodômetro igual ao do último registro
+          </p>
+          <p className="mt-1 text-xs text-warn">
+            Confirma que o veículo não rodou nada desde então?
+          </p>
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmandoHodometroIgual(false)}
+              className="min-h-12 flex-1 rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+            >
+              Corrigir hodômetro
+            </button>
+            <button
+              type="button"
+              disabled={enviando}
+              onClick={enviarDeVerdade}
+              className="min-h-12 flex-1 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+            >
+              {enviando ? "Registrando…" : "Confirmar e continuar"}
+            </button>
+          </div>
+        </section>
+      ) : (
+        <BarraFormulario
+          rotuloEnviar={viagem ? "Abrir viagem" : "Iniciar saída"}
+          enviando={enviando}
+          podeEnviar={Boolean(destino.trim()) && Boolean(hodometro)}
+          temTrabalho={Boolean(destino.trim()) || fotoId !== null}
+          aoCancelar={() => {
+            limparRascunho(chaveRascunho);
+            aoCancelar();
+          }}
+        />
+      )}
     </form>
   );
 }

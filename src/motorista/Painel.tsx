@@ -24,6 +24,8 @@ import { MotoristaDocumentos } from "./Documentos";
 import { MotoristaMultas } from "./Multas";
 import { AvisoPush } from "./AvisoPush";
 import { formatarMoeda } from "../ui/moeda";
+import { escreverCampoRascunho, lerRascunho } from "./rascunho";
+import type { Id } from "../../convex/_generated/dataModel";
 
 type Sessao = {
   expiraEm: number;
@@ -143,8 +145,35 @@ export function MotoristaPainel({
   const [tela, setTela] = useState<Tela>("painel");
   const [aviso, setAviso] = useState<string | null>(null);
   const [confirmandoSaida, setConfirmandoSaida] = useState(false);
+  // true quando o checklist foi aberto a partir de "Iniciar saída" (deve
+  // encadear pro formulário de saída ao concluir); false no botão avulso
+  // "Preencher checklist de saída" (volta pro painel, como sempre fez).
+  const [checklistParaSaida, setChecklistParaSaida] = useState(false);
 
   const { motorista, veiculo, permissoes } = sessao;
+
+  const chaveRascunhoSaida = `${veiculo.placa}:saida`;
+
+  // "Iniciar saída" pula o checklist só se já existe um registro de saída
+  // pendente, ainda não usado, guardado nesta mesma sessão (avulso ou de uma
+  // tentativa anterior interrompida). Ver decisão no plano: o escopo é a
+  // sessão de login, não "o dia" — fechar a sessão limpa o rascunho.
+  function iniciarSaida() {
+    const draft = lerRascunho<{ checklistIdPendente?: Id<"checklists"> | null }>(
+      chaveRascunhoSaida,
+    );
+    if (draft.checklistIdPendente) {
+      setTela("saida");
+    } else {
+      setChecklistParaSaida(true);
+      setTela("checklist");
+    }
+  }
+
+  function preencherChecklistAvulso() {
+    setChecklistParaSaida(false);
+    setTela("checklist");
+  }
 
   const diasCnh =
     motorista.cnhValidade !== undefined
@@ -276,13 +305,26 @@ export function MotoristaPainel({
             hodometroAtual={veiculo.hodometroAtual}
             movimentacaoId={aberta?._id}
             chaveRascunho={`${veiculo.placa}:checklist:${aberta ? "retorno" : "saida"}`}
-            aoConcluir={(avarias) =>
-              voltar(
+            aoConcluir={({ checklistId, avarias }) => {
+              const mensagem =
                 avarias > 0
                   ? `Checklist registrado com ${avarias} item${avarias === 1 ? "" : "s"} para o gestor ver.`
-                  : "Checklist registrado.",
-              )
-            }
+                  : "Checklist registrado.";
+              // Só saída (não retorno) alimenta o rascunho que a próxima
+              // "Iniciar saída" vai conferir — e só aqui existe o encadeamento
+              // direto pro formulário, quando veio de "Iniciar saída".
+              if (!aberta) {
+                escreverCampoRascunho(chaveRascunhoSaida, {
+                  checklistIdPendente: checklistId,
+                });
+              }
+              if (checklistParaSaida) {
+                setChecklistParaSaida(false);
+                setTela("saida");
+              } else {
+                voltar(mensagem);
+              }
+            }}
             aoCancelar={() => setTela("painel")}
           />
         )}
@@ -570,7 +612,7 @@ export function MotoristaPainel({
               <section className="space-y-2">
                 {permissoes.podeIniciarSaida || permissoes.podeAbrirViagem ? (
                   <button
-                    onClick={() => setTela("saida")}
+                    onClick={iniciarSaida}
                     className="w-full rounded-xl bg-primary px-4 py-4 text-base font-semibold text-on-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                   >
                     Iniciar saída
@@ -586,7 +628,7 @@ export function MotoristaPainel({
 
             {permissoes.podePreencherChecklist && (
               <button
-                onClick={() => setTela("checklist")}
+                onClick={preencherChecklistAvulso}
                 className="w-full rounded-xl border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
                 Preencher checklist {aberta ? "de retorno" : "de saída"}

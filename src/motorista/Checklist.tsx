@@ -38,7 +38,9 @@ type Nivel = (typeof niveisCombustivel)[number];
 type Tipo = "saida" | "retorno" | "entrega" | "devolucao";
 
 type EstadoItem = {
-  situacao: Situacao;
+  // "" = ainda não conferido. Nasce assim de propósito — ver decisão abaixo,
+  // em torno da inicialização de `itens`.
+  situacao: Situacao | "";
   gravidade?: Gravidade;
   observacao?: string;
 };
@@ -64,7 +66,10 @@ export function MotoristaChecklist({
   hodometroAtual: number;
   movimentacaoId?: Id<"movimentacoes">;
   chaveRascunho: string;
-  aoConcluir: (avarias: number) => void;
+  aoConcluir: (resultado: {
+    checklistId: Id<"checklists">;
+    avarias: number;
+  }) => void;
   aoCancelar: () => void;
 }) {
   const registrar = useMutation(api.checklists.registrar);
@@ -76,14 +81,15 @@ export function MotoristaChecklist({
   const [combustivel, setCombustivel] = useState<Nivel | "">(
     rascunho.combustivel ?? "",
   );
+  // Nasce sem nenhum item marcado: pré-selecionar "OK" permitia enviar o
+  // checklist inteiro sem o motorista de fato olhar o carro, o que anula o
+  // valor do documento. Quem conferiu tudo usa o botão "Marcar tudo OK" — uma
+  // ação deliberada, não o estado padrão da tela.
   const [itens, setItens] = useState<Record<string, EstadoItem>>(
     () =>
       rascunho.itens ??
       Object.fromEntries(
-        itensChecklistPadrao.map((i) => [
-          i.chave,
-          { situacao: "ok" as Situacao },
-        ]),
+        itensChecklistPadrao.map((i) => [i.chave, { situacao: "" as const }]),
       ),
   );
   const [fotos, setFotos] = useState<Record<string, Id<"_storage"> | null>>(
@@ -108,12 +114,29 @@ export function MotoristaChecklist({
     setItens((atual) => ({ ...atual, [chave]: { ...atual[chave], ...mudanca } }));
   }
 
+  // Só preenche o que ainda está em branco — um item já marcado como Avaria
+  // ou Falta não é sobrescrito por um toque aqui. É atalho para quem conferiu
+  // tudo, não uma borracha para o que já foi apontado.
+  function marcarTudoOk() {
+    setItens((atual) =>
+      Object.fromEntries(
+        Object.entries(atual).map(([chave, item]) => [
+          chave,
+          item.situacao === "" ? { situacao: "ok" as const } : item,
+        ]),
+      ),
+    );
+  }
+
+  const todosConferidos = Object.values(itens).every((i) => i.situacao !== "");
+
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
+    if (!todosConferidos) return;
     setErro(null);
     setEnviando(true);
     try {
-      const { avarias } = await registrar({
+      const { checklistId, avarias } = await registrar({
         token,
         tipo,
         movimentacaoId,
@@ -121,7 +144,7 @@ export function MotoristaChecklist({
         nivelCombustivel: combustivel || undefined,
         itens: itensChecklistPadrao.map((i) => ({
           chave: i.chave,
-          situacao: itens[i.chave].situacao,
+          situacao: itens[i.chave].situacao as Situacao,
           gravidade:
             itens[i.chave].situacao === "ok"
               ? undefined
@@ -136,7 +159,7 @@ export function MotoristaChecklist({
           })),
       });
       limparRascunho(chaveRascunho);
-      aoConcluir(avarias);
+      aoConcluir({ checklistId, avarias });
     } catch (err) {
       setErro(mensagemErro(err));
       setEnviando(false);
@@ -168,6 +191,17 @@ export function MotoristaChecklist({
         permiteLimpar
       />
 
+      {/* Atalho deliberado, não padrão: quem realmente olhou o carro inteiro
+          toca aqui uma vez em vez de tocar "OK" oito vezes. Item já marcado
+          como Avaria ou Falta fica como está. */}
+      <button
+        type="button"
+        onClick={marcarTudoOk}
+        className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+      >
+        Marcar tudo OK
+      </button>
+
       {GRUPOS_CHECKLIST.map((grupo) => (
         <section key={grupo.titulo} className="space-y-2">
           <h2 className="text-sm font-semibold text-ink">{grupo.titulo}</h2>
@@ -192,16 +226,13 @@ export function MotoristaChecklist({
                     <Segmentado
                       opcoes={opcoesSituacaoItem}
                       valor={estado.situacao}
-                      aoMudar={(s) =>
-                        definirItem(item.chave, {
-                          situacao: (s || "ok") as Situacao,
-                        })
-                      }
+                      aoMudar={(s) => definirItem(item.chave, { situacao: s })}
                       compacto
                     />
                   </div>
 
-                  {estado.situacao !== "ok" && (
+                  {(estado.situacao === "avaria" ||
+                    estado.situacao === "ausente") && (
                     <div className="mt-2 space-y-2">
                       <Segmentado
                         rotulo="Gravidade"
@@ -269,10 +300,12 @@ export function MotoristaChecklist({
       <BarraFormulario
         rotuloEnviar="Registrar checklist"
         enviando={enviando}
-        podeEnviar={Boolean(hodometro) && faltando.length === 0}
+        podeEnviar={
+          Boolean(hodometro) && faltando.length === 0 && todosConferidos
+        }
         temTrabalho={
           Object.values(fotos).some(Boolean) ||
-          Object.values(itens).some((i) => i.situacao !== "ok")
+          Object.values(itens).some((i) => i.situacao !== "")
         }
         aoCancelar={() => {
           limparRascunho(chaveRascunho);

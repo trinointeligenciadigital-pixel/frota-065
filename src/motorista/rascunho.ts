@@ -75,6 +75,25 @@ export function useRascunhoAuto<T extends object>(chave: string, valores: T): vo
   }, [chave, serializado]);
 }
 
+// Gravação imediata, fora do ciclo de digitação — para uma tela deixar um
+// recado no rascunho de outra (ex.: o checklist concluído avisa a tela de
+// saída de qual registro usar). Sem debounce: acontece uma vez, não a cada
+// tecla.
+export function escreverCampoRascunho<T extends object>(
+  chave: string,
+  patch: Partial<T>,
+): void {
+  try {
+    const atual = lerRascunho<T>(chave);
+    sessionStorage.setItem(
+      chaveCompleta(chave),
+      JSON.stringify({ ...atual, ...patch }),
+    );
+  } catch {
+    /* idem */
+  }
+}
+
 /** Havia algo salvo quando a tela montou? Decide se o aviso de retomada aparece. */
 export function temConteudo(rascunho: Partial<Record<string, unknown>>): boolean {
   return Object.values(rascunho).some(

@@ -182,11 +182,14 @@ export function MotoristaAbastecimento({
           <div className="flex items-center rounded-xl border border-line bg-surface px-3 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25">
             <span className="text-sm text-muted-ink">R$</span>
             <input
-              value={centavosParaTexto(centavos)}
+              // Vazio de verdade em 0 — "0,00" como valor real parecia um
+              // lançamento já feito, não um campo aguardando o motorista.
+              value={centavos > 0 ? centavosParaTexto(centavos) : ""}
               onChange={(e) => setCentavos(digitosParaCentavos(e.target.value))}
               inputMode="numeric"
               required
-              className="w-full bg-transparent py-3 text-right font-mono text-2xl text-ink focus:outline-none"
+              placeholder="0,00"
+              className="w-full bg-transparent py-3 text-right font-mono text-2xl text-ink placeholder:text-muted-ink focus:outline-none"
             />
           </div>
         </label>

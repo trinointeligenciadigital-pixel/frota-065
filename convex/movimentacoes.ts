@@ -60,6 +60,10 @@ export const abrir = mutation({
     combustivelSaida: v.optional(nivelCombustivel),
     fotoPainelSaidaId: v.optional(v.id("_storage")),
     observacoesSaida: v.optional(v.string()),
+    // Checklist de saída preenchido antes de abrir esta movimentação. Nasce
+    // sem movimentacaoId (a movimentação ainda não existe quando o checklist é
+    // registrado) — o vínculo é feito aqui, depois que ela é criada.
+    checklistId: v.optional(v.id("checklists")),
   },
   handler: async (ctx, args) => {
     const { motorista, veiculoId } = await requireSessaoMotorista(
@@ -145,6 +149,20 @@ export const abrir = mutation({
     await ctx.db.patch(veiculo._id, {
       status: args.tipoUso === "viagem" ? "em_viagem" : "em_uso",
     });
+
+    // Vínculo best-effort: um checklist inválido (outro veículo, já vinculado,
+    // tipo errado) não pode travar a saída em si — só deixa de amarrar.
+    if (args.checklistId) {
+      const checklist = await ctx.db.get(args.checklistId);
+      if (
+        checklist &&
+        checklist.veiculoId === veiculoId &&
+        checklist.tipo === "saida" &&
+        checklist.movimentacaoId === undefined
+      ) {
+        await ctx.db.patch(args.checklistId, { movimentacaoId });
+      }
+    }
 
     await registrarLog(ctx, {
       empresaId: veiculo.empresaId,
