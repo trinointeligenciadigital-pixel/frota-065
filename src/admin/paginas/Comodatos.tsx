@@ -1,9 +1,36 @@
 import { useState } from "react";
 import { useQuery } from "convex/react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { Eye, FileSignature, Plus } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
-import { Botao, Cartao, Selo } from "../../ui/primitives";
+import {
+  PageHeader,
+  ActionBar,
+  FilterBar,
+  FilterPills,
+  TablePagination,
+  RowActions,
+  StatusBadge,
+  EmptyState,
+  LoadingSkeleton,
+} from "@/components/patterns";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { usePaginacaoClient } from "@/lib/paginacao";
+import { linhaClicavel } from "@/lib/linha-clicavel";
 import { formatarData } from "../../ui/datas";
+
+const FILTRO_ATIVOS = [
+  { chave: true, rotulo: "Ativos" },
+  { chave: false, rotulo: "Histórico" },
+] as const;
 
 export function Comodatos() {
   const [apenasAtivos, setApenasAtivos] = useState(true);
@@ -11,129 +38,145 @@ export function Comodatos() {
   // congela no valor do cache.
   const [agora] = useState(() => Date.now());
   const contratos = useQuery(api.comodatos.listar, { agora, apenasAtivos });
+  const navigate = useNavigate();
+
+  const pag = usePaginacaoClient(contratos, 10, apenasAtivos);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Comodatos</h1>
-          <p className="text-sm text-muted-ink">
-            Veículos entregues a revendedores. Quem está em comodato não abre
-            saída — presta check-in periódico.
-          </p>
-        </div>
-        <Link to="/comodatos/novo">
-          <Botao>Novo comodato</Botao>
-        </Link>
-      </div>
+      <PageHeader
+        title="Comodatos"
+        description="Veículos entregues a revendedores. Quem está em comodato não abre saída — presta check-in periódico."
+        actions={
+          <Link to="/comodatos/novo">
+            <Button>
+              <Plus data-icon="inline-start" />
+              Novo comodato
+            </Button>
+          </Link>
+        }
+      />
 
-      <div className="flex gap-2">
-        <Botao
-          variante={apenasAtivos ? "primario" : "secundario"}
-          onClick={() => setApenasAtivos(true)}
-        >
-          Ativos
-        </Botao>
-        <Botao
-          variante={apenasAtivos ? "secundario" : "primario"}
-          onClick={() => setApenasAtivos(false)}
-        >
-          Histórico
-        </Botao>
-      </div>
+      <ActionBar align="between">
+        <FilterBar>
+          <FilterPills
+            opcoes={FILTRO_ATIVOS}
+            valor={apenasAtivos}
+            aoMudar={setApenasAtivos}
+            ariaLabel="Filtro"
+          />
+        </FilterBar>
+      </ActionBar>
 
       {contratos === undefined ? (
-        <p className="text-sm text-muted-ink">Carregando…</p>
+        <LoadingSkeleton variant="block" count={4} />
       ) : contratos.length === 0 ? (
-        <Cartao className="p-8 text-center text-sm text-muted-ink">
-          {apenasAtivos
-            ? "Nenhum comodato ativo — toda a frota está no uso comum."
-            : "Nenhum contrato de comodato registrado ainda."}
-        </Cartao>
+        <EmptyState
+          title={
+            apenasAtivos
+              ? "Nenhum comodato ativo."
+              : "Nenhum contrato de comodato registrado ainda."
+          }
+          description={apenasAtivos ? "Toda a frota está no uso comum." : undefined}
+        />
       ) : (
         <div className="space-y-3">
-          {contratos.map((c) => (
-            <Cartao
-              key={c._id}
-              className={`p-5 ${c.diasAtrasoCheckIn > 0 ? "border-warn/40" : ""}`}
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link
-                      to={`/comodatos/${c._id}`}
-                      className="font-mono text-lg font-semibold tracking-wider hover:text-primary"
-                    >
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Contrato</TableHead>
+                <TableHead>Motorista</TableHead>
+                <TableHead>Veículo</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Check-in</TableHead>
+                <TableHead>Entrega</TableHead>
+                <TableHead>{"Fim previsto / devolução"}</TableHead>
+                <TableHead>Km rodados</TableHead>
+                <TableHead className="w-10" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {(pag.itens ?? []).map((c) => (
+                <TableRow
+                  key={c._id}
+                  className="cursor-pointer"
+                  {...linhaClicavel(() => navigate(`/comodatos/${c._id}`))}
+                >
+                  <TableCell>
+                    <div className="font-mono font-semibold tracking-wide text-ink">
                       {c.placa}
-                    </Link>
-                    <Selo cor={c.status === "ativo" ? "amarelo" : "cinza"}>
-                      {c.status === "ativo" ? "Ativo" : "Encerrado"}
-                    </Selo>
-                    <span className="text-xs text-muted-ink">{c.numero}</span>
-                  </div>
-                  <p className="mt-1 text-sm text-ink">{c.motoristaNome}</p>
-                  <p className="text-xs text-muted-ink">
+                    </div>
+                    <div className="text-xs text-muted-ink">{c.numero}</div>
+                  </TableCell>
+                  <TableCell className="max-w-40 truncate text-ink">
+                    {c.motoristaNome}
+                  </TableCell>
+                  <TableCell className="max-w-40 truncate text-muted-ink">
                     {c.veiculoDescricao}
-                    {c.cidadeOperacao ? ` · ${c.cidadeOperacao}` : ""}
-                  </p>
-                </div>
-                <Link to={`/comodatos/${c._id}`}>
-                  <Botao variante="secundario">Abrir</Botao>
-                </Link>
-              </div>
-
-              <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
-                <div>
-                  <dt className="text-xs text-muted-ink">Entrega</dt>
-                  <dd>{formatarData(c.inicioEm)}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-ink">
-                    {c.status === "ativo" ? "Fim previsto" : "Devolução"}
-                  </dt>
-                  <dd>
+                    {c.cidadeOperacao && (
+                      <div className="truncate text-xs">{c.cidadeOperacao}</div>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <StatusBadge status={c.status === "ativo" ? "warning" : "neutral"}>
+                      {c.status === "ativo" ? "Ativo" : "Encerrado"}
+                    </StatusBadge>
+                    {!c.temTermoAssinado && c.status === "ativo" && (
+                      <div className="mt-1 flex items-center gap-1 text-xs text-muted-ink">
+                        <FileSignature className="size-3" />
+                        termo pendente
+                      </div>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {c.status === "ativo" ? (
+                      c.diasAtrasoCheckIn > 0 ? (
+                        <StatusBadge status="critical">
+                          atrasado {c.diasAtrasoCheckIn}d
+                        </StatusBadge>
+                      ) : (
+                        <span className="text-xs text-muted-ink">
+                          {formatarData(c.proximoCheckInEm)}
+                        </span>
+                      )
+                    ) : (
+                      <span className="text-xs text-muted-ink">
+                        {c.ultimoCheckInEm ? formatarData(c.ultimoCheckInEm) : "—"}
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-muted-ink">{formatarData(c.inicioEm)}</TableCell>
+                  <TableCell className="text-muted-ink">
                     {c.status === "ativo"
                       ? formatarData(c.fimPrevistoEm)
                       : formatarData(c.encerradoEm)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-ink">Rodado no contrato</dt>
-                  <dd>
-                    {c.kmRodados !== undefined
-                      ? `${c.kmRodados.toLocaleString("pt-BR")} km`
-                      : "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted-ink">Último check-in</dt>
-                  <dd>
-                    {c.ultimoCheckInEm ? formatarData(c.ultimoCheckInEm) : "—"}
-                  </dd>
-                </div>
-              </dl>
+                  </TableCell>
+                  <TableCell className="font-mono text-muted-ink">
+                    {c.kmRodados !== undefined ? `${c.kmRodados.toLocaleString("pt-BR")} km` : "—"}
+                  </TableCell>
+                  <TableCell>
+                    <RowActions
+                      acoes={[
+                        {
+                          rotulo: "Abrir contrato",
+                          icone: Eye,
+                          aoClicar: () => navigate(`/comodatos/${c._id}`),
+                        },
+                      ]}
+                    />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
 
-              {c.status === "ativo" && (
-                <p
-                  className={`mt-3 rounded-lg px-3 py-2 text-xs ${
-                    c.diasAtrasoCheckIn > 0
-                      ? "bg-warn-soft text-warn"
-                      : "bg-chip text-chip-ink"
-                  }`}
-                >
-                  {c.diasAtrasoCheckIn > 0
-                    ? `Check-in atrasado há ${c.diasAtrasoCheckIn} dia${c.diasAtrasoCheckIn === 1 ? "" : "s"} — cadência de ${c.checkInCadaDias} dias.`
-                    : `Próximo check-in: ${formatarData(c.proximoCheckInEm)} — a cada ${c.checkInCadaDias} dias.`}
-                </p>
-              )}
-
-              {!c.temTermoAssinado && c.status === "ativo" && (
-                <p className="mt-2 text-xs text-muted-ink">
-                  Termo assinado ainda não anexado.
-                </p>
-              )}
-            </Cartao>
-          ))}
+          <TablePagination
+            pagina={pag.pagina}
+            totalPaginas={pag.totalPaginas}
+            totalItens={pag.totalItens}
+            porPagina={pag.porPagina}
+            aoMudar={pag.setPagina}
+          />
         </div>
       )}
     </div>

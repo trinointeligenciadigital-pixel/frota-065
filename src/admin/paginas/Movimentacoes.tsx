@@ -3,7 +3,8 @@ import { useMutation, useQuery } from "convex/react";
 import { Link } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { Botao, Campo, Cartao, Selo } from "../../ui/primitives";
+import { Botao, Campo, Cartao } from "../../ui/primitives";
+import { PageHeader, FilterBar, FilterPills, StatusBadge, EmptyState, LoadingSkeleton, type StatusTone } from "@/components/patterns";
 import { formatarDataHora } from "../../ui/datas";
 import {
   mensagemErro,
@@ -15,6 +16,15 @@ import { DespesasDaMovimentacao } from "../DespesasDaMovimentacao";
 
 const HORAS_36 = 36 * 60 * 60 * 1000;
 
+const FILTRO_ABERTAS = [
+  { chave: true, rotulo: "Em aberto" },
+  { chave: false, rotulo: "Histórico" },
+] as const;
+
+// Fica como lista de cartões, não <table>: cada linha pode abrir despesas da
+// viagem OU o formulário de encerramento administrativo (dois campos + texto
+// explicativo) inline — nenhum dos dois cabe numa célula sem quebrar a
+// interação que já existia.
 export function Movimentacoes({ papel }: { papel: "admin" | "gestor" }) {
   const [apenasAbertas, setApenasAbertas] = useState(true);
   const movimentacoes = useQuery(api.movimentacoes.listar, { apenasAbertas });
@@ -22,36 +32,31 @@ export function Movimentacoes({ papel }: { papel: "admin" | "gestor" }) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Movimentações</h1>
-        <p className="text-sm text-muted-ink">
-          Saídas, retornos e viagens longas da frota.
-        </p>
-      </div>
+      <PageHeader
+        title="Movimentações"
+        description="Saídas, retornos e viagens longas da frota."
+      />
 
-      <div className="flex gap-2">
-        <Botao
-          variante={apenasAbertas ? "primario" : "secundario"}
-          onClick={() => setApenasAbertas(true)}
-        >
-          Em aberto
-        </Botao>
-        <Botao
-          variante={apenasAbertas ? "secundario" : "primario"}
-          onClick={() => setApenasAbertas(false)}
-        >
-          Histórico
-        </Botao>
-      </div>
+      <FilterBar>
+        <FilterPills
+          opcoes={FILTRO_ABERTAS}
+          valor={apenasAbertas}
+          aoMudar={setApenasAbertas}
+          ariaLabel="Filtro"
+        />
+      </FilterBar>
 
       {movimentacoes === undefined ? (
-        <p className="text-sm text-muted-ink">Carregando…</p>
+        <LoadingSkeleton variant="block" count={3} />
       ) : movimentacoes.length === 0 ? (
-        <Cartao className="p-8 text-center text-sm text-muted-ink">
-          {apenasAbertas
-            ? "Nenhuma movimentação em aberto — toda a frota está na garagem."
-            : "Nenhuma movimentação registrada ainda."}
-        </Cartao>
+        <EmptyState
+          title={
+            apenasAbertas
+              ? "Nenhuma movimentação em aberto."
+              : "Nenhuma movimentação registrada ainda."
+          }
+          description={apenasAbertas ? "Toda a frota está na garagem." : undefined}
+        />
       ) : (
         <div className="space-y-3">
           {movimentacoes.map((m) => (
@@ -91,6 +96,15 @@ type Movimentacao = {
   kmPercorridos?: number;
 };
 
+const TOM_STATUS_MOV = (status: string, esquecida: boolean): StatusTone =>
+  status === "aberta"
+    ? esquecida
+      ? "warning"
+      : "info"
+    : status === "encerrada_pelo_admin"
+      ? "critical"
+      : "success";
+
 function LinhaMovimentacao({
   movimentacao: m,
   papel,
@@ -113,7 +127,7 @@ function LinhaMovimentacao({
   const esquecida = m.status === "aberta" && agora - m.iniciadaEm > HORAS_36;
 
   return (
-    <Cartao className={`p-5 ${esquecida ? "border-warn/40" : ""}`}>
+    <Cartao className={`p-5 transition hover:border-primary/30 ${esquecida ? "border-warn/40" : ""}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -123,20 +137,10 @@ function LinhaMovimentacao({
             >
               {m.placa}
             </Link>
-            <Selo
-              cor={
-                m.status === "aberta"
-                  ? esquecida
-                    ? "amarelo"
-                    : "azul"
-                  : m.status === "encerrada_pelo_admin"
-                    ? "vermelho"
-                    : "verde"
-              }
-            >
+            <StatusBadge status={TOM_STATUS_MOV(m.status, esquecida)}>
               {rotuloStatusMovimentacao[m.status]}
-            </Selo>
-            <Selo>{rotuloTipoUso[m.tipoUso]}</Selo>
+            </StatusBadge>
+            <StatusBadge status="neutral">{rotuloTipoUso[m.tipoUso]}</StatusBadge>
           </div>
           <p className="mt-1 text-sm text-ink">
             {m.destino}

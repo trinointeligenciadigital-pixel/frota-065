@@ -86,7 +86,7 @@ export function RelatorioMensal() {
           <>
             <section className="space-y-2">
               <h2 className="font-semibold">Resumo do período</h2>
-              <dl className="grid grid-cols-3 gap-4 text-center">
+              <dl className="grid grid-cols-1 gap-4 text-center sm:grid-cols-3 print:grid-cols-3">
                 <div>
                   <dt className="text-xs text-muted-ink">Custo total</dt>
                   <dd className="font-mono text-base font-semibold">
@@ -112,6 +112,7 @@ export function RelatorioMensal() {
 
             <section className="space-y-2">
               <h2 className="font-semibold">Por mês</h2>
+              <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-line text-muted-ink">
@@ -174,11 +175,13 @@ export function RelatorioMensal() {
                   </tr>
                 </tfoot>
               </table>
+              </div>
             </section>
 
             {dados.ranking.length > 0 && (
               <section className="space-y-2">
                 <h2 className="font-semibold">Por veículo</h2>
+                <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
                   <tbody>
                     {dados.ranking.map((r) => (
@@ -193,6 +196,7 @@ export function RelatorioMensal() {
                     ))}
                   </tbody>
                 </table>
+                </div>
               </section>
             )}
           </>

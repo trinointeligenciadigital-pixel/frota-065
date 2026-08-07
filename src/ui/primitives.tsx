@@ -5,11 +5,18 @@ import type {
   ReactNode,
   SelectHTMLAttributes,
 } from "react";
+import { CalendarIcon } from "lucide-react";
 import { Button as ButtonShadcn } from "@/components/ui/button";
 import { Input as InputShadcn } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { cn } from "@/lib/utils";
 
 // Primitivos compartilhados do painel, todos sobre os tokens da paleta
@@ -60,13 +67,33 @@ export function Botao({
   );
 }
 
+// Mensagem de erro por campo — DESIGN.md §5 "Inputs / Fields": crit sobre
+// crit-soft, sempre em texto, nunca só a borda vermelha. hint some quando
+// erro existe: o campo não fala duas coisas ao mesmo tempo.
+function MensagemCampo({ hint, erro }: { hint?: string; erro?: string }) {
+  if (erro) {
+    return (
+      <p role="alert" className="rounded-md bg-crit-soft px-2 py-1 text-xs text-crit">
+        {erro}
+      </p>
+    );
+  }
+  if (hint) return <span className="text-xs text-muted-ink">{hint}</span>;
+  return null;
+}
+
 export function Campo({
   label,
   hint,
+  erro,
   id,
   className = "",
   ...props
-}: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string }) {
+}: InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  hint?: string;
+  erro?: string;
+}) {
   const idGerado = useId();
   const inputId = id ?? idGerado;
   return (
@@ -76,23 +103,32 @@ export function Campo({
       </Label>
       <InputShadcn
         id={inputId}
+        aria-invalid={!!erro}
         className={cn(
           "h-auto w-full rounded-lg border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted-ink focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25",
+          erro && "border-crit focus-visible:border-crit focus-visible:ring-crit/20",
           className,
         )}
         {...props}
       />
-      {hint && <span className="text-xs text-muted-ink">{hint}</span>}
+      <MensagemCampo hint={hint} erro={erro} />
     </div>
   );
 }
 
 export function Selecao({
   label,
+  hint,
+  erro,
   children,
   className = "",
   ...props
-}: SelectHTMLAttributes<HTMLSelectElement> & { label: string; children: ReactNode }) {
+}: SelectHTMLAttributes<HTMLSelectElement> & {
+  label: string;
+  hint?: string;
+  erro?: string;
+  children: ReactNode;
+}) {
   // Fica em <select> nativo, não no Select do shadcn: os ~11 call sites
   // passam <option> cru como children, e o Select do shadcn é uma listbox
   // composta (SelectTrigger/SelectContent/SelectItem) — trocar exigiria
@@ -102,14 +138,98 @@ export function Selecao({
     <label className="block space-y-1.5">
       <span className="text-xs font-medium text-muted-ink">{label}</span>
       <select
+        aria-invalid={!!erro}
         className={cn(
           "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25",
+          erro && "border-crit focus:border-crit focus:ring-crit/20",
           className,
         )}
         {...props}
       >
         {children}
       </select>
+      <MensagemCampo hint={hint} erro={erro} />
+    </label>
+  );
+}
+
+// Igual ao Campo, mas de propósito só pra type="date": o ícone de calendário
+// é a única diferença visual, então não vale duplicar toda a lógica de
+// erro/hint — reaproveita MensagemCampo.
+export function CampoData({
+  label,
+  hint,
+  erro,
+  id,
+  className = "",
+  ...props
+}: InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  hint?: string;
+  erro?: string;
+}) {
+  const idGerado = useId();
+  const inputId = id ?? idGerado;
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={inputId} className="text-xs font-medium text-muted-ink">
+        {label}
+      </Label>
+      <InputGroup
+        className={cn(
+          "h-auto border-line bg-surface py-0.5",
+          erro && "border-crit has-[[data-slot=input-group-control]:focus-visible]:border-crit has-[[data-slot=input-group-control]:focus-visible]:ring-crit/20",
+        )}
+      >
+        <InputGroupAddon>
+          <CalendarIcon className="size-4 text-muted-ink" />
+        </InputGroupAddon>
+        <InputGroupInput
+          id={inputId}
+          type="date"
+          aria-invalid={!!erro}
+          className={cn("text-sm text-ink", className)}
+          {...props}
+        />
+      </InputGroup>
+      <MensagemCampo hint={hint} erro={erro} />
+    </div>
+  );
+}
+
+// Checkbox/Switch de rótulo único — "Mostrar inativos", "Só tanque cheio" e
+// afins, que hoje espalham <input type="checkbox"> cru pelas telas. Mesmo
+// par controlado (checked/onCheckedChange) que os formulários já usam pra
+// booleano, só troca o controle visual.
+export function CampoCheckbox({
+  label,
+  checked,
+  onCheckedChange,
+  id,
+  className = "",
+}: {
+  label: ReactNode;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  id?: string;
+  className?: string;
+}) {
+  const idGerado = useId();
+  const checkboxId = id ?? idGerado;
+  return (
+    <label
+      htmlFor={checkboxId}
+      className={cn(
+        "inline-flex cursor-pointer items-center gap-2 text-sm text-muted-ink",
+        className,
+      )}
+    >
+      <Checkbox
+        id={checkboxId}
+        checked={checked}
+        onCheckedChange={(v) => onCheckedChange(v === true)}
+      />
+      {label}
     </label>
   );
 }

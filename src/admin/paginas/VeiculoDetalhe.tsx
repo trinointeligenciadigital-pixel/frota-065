@@ -1,12 +1,33 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { Link, useParams } from "react-router-dom";
+import { toast } from "sonner";
+import {
+  ArrowLeftRight,
+  ClipboardList,
+  Fuel,
+  TriangleAlert,
+  Wrench,
+} from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { Botao, Campo, Cartao, Selo } from "../../ui/primitives";
+import { Botao, Campo } from "../../ui/primitives";
 import { QRCodeImg } from "../../ui/QRCode";
 import { formatarData, formatarDataHora } from "../../ui/datas";
 import { formatarMoeda } from "../../ui/moeda";
+import {
+  ActionBar,
+  ConfirmDialog,
+  EmptyState,
+  LoadingSkeleton,
+  SectionCard,
+  SectionHeader,
+  StatsCard,
+  StatusBadge,
+  Timeline,
+  TimelineItem,
+  corParaTom,
+} from "@/components/patterns";
 import {
   corSituacaoPlano,
   corStatusVeiculo,
@@ -31,9 +52,10 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
   const definirAtivo = useMutation(api.veiculos.definirAtivo);
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [confirmandoStatus, setConfirmandoStatus] = useState(false);
 
   if (veiculo === undefined) {
-    return <p className="text-sm text-muted-ink">Carregando…</p>;
+    return <LoadingSkeleton variant="block" count={3} />;
   }
 
   const linkAcesso = `${window.location.origin}/v/${veiculo.tokenAcesso}`;
@@ -65,9 +87,9 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
             <h1 className="font-mono text-2xl font-semibold tracking-[0.05em]">
               {veiculo.placa}
             </h1>
-            <Selo cor={veiculo.ativo ? corStatusVeiculo(veiculo.status) : "cinza"}>
+            <StatusBadge status={veiculo.ativo ? corParaTom(corStatusVeiculo(veiculo.status)) : "neutral"}>
               {veiculo.ativo ? rotuloStatusVeiculo[veiculo.status] : "Inativo"}
-            </Selo>
+            </StatusBadge>
           </div>
           <p className="mt-1 text-sm text-muted-ink">
             {veiculo.marca} {veiculo.modelo} · {veiculo.ano}
@@ -78,10 +100,16 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
         </Link>
       </div>
 
-      {erro && <p className="text-sm text-crit">{erro}</p>}
+      {erro && (
+        <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">{erro}</p>
+      )}
+
+      <AlertasVeiculo veiculoId={veiculo._id} status={veiculo.status} />
+
+      <ResumoRapido veiculoId={veiculo._id} hodometroAtual={veiculo.hodometroAtual} />
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Cartao className="p-5 lg:col-span-2">
+        <SectionCard title="Dados" className="lg:col-span-2">
           {veiculo.fotoUrl && (
             <img
               src={veiculo.fotoUrl}
@@ -89,8 +117,7 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
               className="mb-4 max-h-56 w-full rounded-lg object-cover"
             />
           )}
-          <h2 className="text-sm font-semibold text-ink">Dados</h2>
-          <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+          <dl className="grid grid-cols-1 gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
             <Dado rotulo="Tipo" valor={rotuloTipoVeiculo[veiculo.tipo]} />
             <Dado
               rotulo="Combustível"
@@ -110,12 +137,9 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
               {veiculo.observacoes}
             </p>
           )}
-        </Cartao>
+        </SectionCard>
 
-        <Cartao className="flex flex-col items-center gap-3 p-5">
-          <h2 className="self-start text-sm font-semibold text-ink">
-            QR de acesso
-          </h2>
+        <SectionCard title="QR de acesso" className="flex flex-col items-center gap-3 text-center">
           <div className="rounded-lg bg-white p-3">
             <QRCodeImg texto={linkAcesso} tamanho={180} />
           </div>
@@ -141,7 +165,7 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
           <p className="text-center text-[11px] text-muted-ink">
             Rotacionar invalida o adesivo antigo.
           </p>
-        </Cartao>
+        </SectionCard>
       </div>
 
       <HistoricoMovimentacoes veiculoId={veiculo._id} />
@@ -154,46 +178,175 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
 
       <ChecklistsDoVeiculo veiculoId={veiculo._id} />
 
-      {veiculo.ativo && (
-        <ParadaDeManutencao
-          veiculoId={veiculo._id}
-          status={veiculo.status}
-        />
-      )}
+      <SectionHeader title="Administração" className="pt-2" />
 
-      {papel === "admin" && (
-        <AjusteHodometro
-          veiculoId={veiculo._id}
-          hodometroAtual={veiculo.hodometroAtual}
-        />
-      )}
+      <div className="grid gap-4 lg:grid-cols-2">
+        {veiculo.ativo && (
+          <ParadaDeManutencao veiculoId={veiculo._id} status={veiculo.status} />
+        )}
+
+        {papel === "admin" && (
+          <AjusteHodometro
+            veiculoId={veiculo._id}
+            hodometroAtual={veiculo.hodometroAtual}
+          />
+        )}
+      </div>
 
       <QuemAcessa veiculoId={veiculo._id} />
 
       {papel === "admin" && (
-        <Cartao className="flex flex-wrap items-center justify-between gap-3 p-5">
-          <div>
-            <h2 className="text-sm font-semibold text-ink">
-              {veiculo.ativo ? "Inativar veículo" : "Reativar veículo"}
-            </h2>
-            <p className="text-xs text-muted-ink">
-              {veiculo.ativo
-                ? "Remove o veículo da operação sem apagar o histórico."
-                : "Devolve o veículo à operação."}
-            </p>
-          </div>
-          <Botao
-            variante={veiculo.ativo ? "perigo" : "secundario"}
-            disabled={ocupado}
-            onClick={() =>
-              acao(() =>
-                definirAtivo({ veiculoId: veiculo._id, ativo: !veiculo.ativo }),
-              )
-            }
-          >
-            {veiculo.ativo ? "Inativar" : "Reativar"}
-          </Botao>
-        </Cartao>
+        <SectionCard>
+          <ActionBar align="between">
+            <div>
+              <h2 className="text-sm font-semibold text-ink">
+                {veiculo.ativo ? "Inativar veículo" : "Reativar veículo"}
+              </h2>
+              <p className="text-xs text-muted-ink">
+                {veiculo.ativo
+                  ? "Remove o veículo da operação sem apagar o histórico."
+                  : "Devolve o veículo à operação."}
+              </p>
+            </div>
+            <Botao
+              variante={veiculo.ativo ? "perigo" : "secundario"}
+              disabled={ocupado}
+              onClick={() =>
+                veiculo.ativo
+                  ? setConfirmandoStatus(true)
+                  : acao(() =>
+                      definirAtivo({ veiculoId: veiculo._id, ativo: true }).then(() =>
+                        toast.success("Veículo reativado."),
+                      ),
+                    )
+              }
+            >
+              {veiculo.ativo ? "Inativar" : "Reativar"}
+            </Botao>
+          </ActionBar>
+
+          <ConfirmDialog
+            aberto={confirmandoStatus}
+            aoMudar={setConfirmandoStatus}
+            titulo={`Inativar ${veiculo.placa}?`}
+            descricao="O veículo some das listas de operação, mas o histórico continua acessível. Pode ser reativado depois."
+            textoConfirmar="Inativar"
+            destrutivo
+            ocupado={ocupado}
+            aoConfirmar={() => {
+              setConfirmandoStatus(false);
+              void acao(() =>
+                definirAtivo({ veiculoId: veiculo._id, ativo: false }).then(() =>
+                  toast.success("Veículo inativado."),
+                ),
+              );
+            }}
+          />
+        </SectionCard>
+      )}
+    </div>
+  );
+}
+
+// Resumo rápido — os quatro números que respondem "está tudo bem com este
+// carro?" sem abrir nenhuma seção abaixo. As mesmas queries que Manutencao,
+// AvariasDoVeiculo e Combustivel já fazem — o Convex deduplica a assinatura,
+// então repetir a chamada aqui não dobra o tráfego.
+function ResumoRapido({
+  veiculoId,
+  hodometroAtual,
+}: {
+  veiculoId: Id<"veiculos">;
+  hodometroAtual: number;
+}) {
+  const [agora] = useState(() => Date.now());
+  const avarias = useQuery(api.avarias.porVeiculo, { veiculoId, limite: 5 });
+  const planos = useQuery(api.manutencoes.planosDoVeiculo, { veiculoId, agora });
+  const combustivel = useQuery(api.abastecimentos.porVeiculo, {
+    veiculoId,
+    limite: 10,
+  });
+
+  const avariasAbertas = avarias?.filter((a) => a.status === "aberta").length;
+  const proximaRevisao = (planos ?? [])
+    .filter((p) => p.ativo)
+    .sort((a, b) => a.ordem - b.ordem)[0];
+
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <StatsCard label="Hodômetro" value={`${hodometroAtual.toLocaleString("pt-BR")} km`} mono />
+      <StatsCard
+        label="Avarias abertas"
+        value={avariasAbertas}
+        emphasized={Boolean(avariasAbertas && avariasAbertas > 0)}
+      />
+      <StatsCard
+        label="Próxima revisão"
+        value={proximaRevisao ? proximaRevisao.tipoServico : planos === undefined ? undefined : "—"}
+        hint={proximaRevisao?.texto}
+      />
+      <StatsCard
+        label="Consumo médio"
+        value={
+          combustivel?.consumoMedio !== undefined
+            ? `${combustivel.consumoMedio.toLocaleString("pt-BR")} km/l`
+            : combustivel === undefined
+              ? undefined
+              : "—"
+        }
+        mono
+      />
+    </div>
+  );
+}
+
+// Só o que pede decisão agora — avaria crítica, revisão vencida ou o carro já
+// parado. O resto já está contado no Resumo rápido; isto é só o que muda o
+// que fazer hoje.
+function AlertasVeiculo({
+  veiculoId,
+  status,
+}: {
+  veiculoId: Id<"veiculos">;
+  status: string;
+}) {
+  const [agora] = useState(() => Date.now());
+  const avarias = useQuery(api.avarias.porVeiculo, { veiculoId, limite: 5 });
+  const planos = useQuery(api.manutencoes.planosDoVeiculo, { veiculoId, agora });
+
+  const criticas = (avarias ?? []).filter(
+    (a) => a.status === "aberta" && a.gravidade === "critica",
+  );
+  const vencidas = (planos ?? []).filter((p) => p.ativo && p.status === "vencida");
+
+  if (status !== "manutencao" && criticas.length === 0 && vencidas.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="space-y-2">
+      {status === "manutencao" && (
+        <div className="rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn">
+          <strong className="font-semibold">Parado para manutenção</strong> —
+          ninguém abre saída nem recebe este veículo em comodato agora.
+        </div>
+      )}
+      {criticas.length > 0 && (
+        <div className="rounded-xl bg-crit-soft px-4 py-3 text-sm text-crit">
+          <strong className="font-semibold">
+            {criticas.length} avaria{criticas.length === 1 ? "" : "s"} crítica
+            {criticas.length === 1 ? "" : "s"} em aberto
+          </strong>
+        </div>
+      )}
+      {vencidas.length > 0 && (
+        <div className="rounded-xl bg-crit-soft px-4 py-3 text-sm text-crit">
+          <strong className="font-semibold">
+            {vencidas.length} revisão{vencidas.length === 1 ? "" : "ões"} vencida
+            {vencidas.length === 1 ? "" : "s"}
+          </strong>{" "}
+          — {vencidas.map((p) => p.tipoServico).join(", ")}.
+        </div>
       )}
     </div>
   );
@@ -203,52 +356,55 @@ function HistoricoMovimentacoes({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
   const historico = useQuery(api.movimentacoes.porVeiculo, { veiculoId });
 
   return (
-    <Cartao className="p-5">
-      <h2 className="text-sm font-semibold text-ink">Últimas movimentações</h2>
+    <SectionCard title="Últimas movimentações">
       {historico === undefined ? (
-        <div className="mt-2 space-y-2">
-          {[0, 1].map((i) => (
-            <div key={i} className="h-14 animate-pulse rounded-xl bg-chip" />
-          ))}
-        </div>
+        <LoadingSkeleton variant="row" count={2} />
       ) : historico.length === 0 ? (
-        <p className="mt-2 text-sm text-muted-ink">
-          Nenhuma saída registrada neste veículo.
-        </p>
+        <EmptyState variant="inline" title="Nenhuma saída registrada neste veículo." />
       ) : (
-        <ul className="mt-3 divide-y divide-line">
+        <Timeline>
           {historico.map((m) => (
-            <li key={m._id} className="flex flex-wrap gap-2 py-2.5 text-sm">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="truncate text-ink">{m.destino}</span>
-                  <Selo
-                    cor={
+            <TimelineItem
+              key={m._id}
+              icon={ArrowLeftRight}
+              tone={
+                m.status === "aberta"
+                  ? "info"
+                  : m.status === "encerrada_pelo_admin"
+                    ? "critical"
+                    : "success"
+              }
+              title={
+                <span className="flex items-center gap-2">
+                  <span className="truncate">{m.destino}</span>
+                  <StatusBadge
+                    status={
                       m.status === "aberta"
-                        ? "azul"
+                        ? "info"
                         : m.status === "encerrada_pelo_admin"
-                          ? "vermelho"
-                          : "verde"
+                          ? "critical"
+                          : "success"
                     }
                   >
                     {rotuloStatusMovimentacao[m.status]}
-                  </Selo>
-                </div>
-                <div className="text-xs text-muted-ink">
-                  {m.motoristaNome} · {rotuloTipoUso[m.tipoUso]} ·{" "}
-                  {formatarDataHora(m.iniciadaEm)}
-                </div>
-              </div>
-              <div className="text-right text-xs text-muted-ink">
-                {m.kmPercorridos !== undefined
+                  </StatusBadge>
+                </span>
+              }
+              meta={
+                m.kmPercorridos !== undefined
                   ? `${m.kmPercorridos.toLocaleString("pt-BR")} km`
-                  : "em curso"}
+                  : "em curso"
+              }
+            >
+              <div className="text-xs text-muted-ink">
+                {m.motoristaNome} · {rotuloTipoUso[m.tipoUso]} ·{" "}
+                {formatarDataHora(m.iniciadaEm)}
               </div>
-            </li>
+            </TimelineItem>
           ))}
-        </ul>
+        </Timeline>
       )}
-    </Cartao>
+    </SectionCard>
   );
 }
 
@@ -262,10 +418,10 @@ function Combustivel({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
   });
 
   return (
-    <Cartao className="p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 className="text-sm font-semibold text-ink">Combustível</h2>
-        {dados && dados.consumoMedio !== undefined && (
+    <SectionCard
+      title="Combustível"
+      action={
+        dados && dados.consumoMedio !== undefined ? (
           <span className="font-mono text-sm text-ink">
             média {dados.consumoMedio.toLocaleString("pt-BR")} km/l
             {dados.custoPorKmMedio !== undefined && (
@@ -275,47 +431,45 @@ function Combustivel({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
               </span>
             )}
           </span>
-        )}
-      </div>
-
+        ) : undefined
+      }
+    >
       {dados === undefined ? (
-        <div className="mt-2 space-y-2">
-          {[0, 1].map((i) => (
-            <div key={i} className="h-14 animate-pulse rounded-xl bg-chip" />
-          ))}
-        </div>
+        <LoadingSkeleton variant="row" count={2} />
       ) : dados.itens.length === 0 ? (
-        <p className="mt-2 text-sm text-muted-ink">
-          Nenhum abastecimento registrado neste veículo.
-        </p>
+        <EmptyState variant="inline" title="Nenhum abastecimento registrado neste veículo." />
       ) : (
-        <ul className="mt-3 divide-y divide-line">
+        <Timeline>
           {dados.itens.map((a) => (
-            <li key={a._id} className="flex flex-wrap gap-2 py-2.5 text-sm">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-ink">
+            <TimelineItem
+              key={a._id}
+              icon={Fuel}
+              tone="neutral"
+              title={
+                <span className="flex items-center gap-2">
+                  <span>
                     {a.litros.toLocaleString("pt-BR")} L ·{" "}
                     {formatarMoeda(a.valorTotal)}
                   </span>
-                  {!a.tanqueCheio && <Selo>Parcial</Selo>}
-                </div>
-                <div className="text-xs text-muted-ink">
-                  {formatarData(a.dataEm)} · {a.motoristaNome} ·{" "}
-                  {a.hodometro.toLocaleString("pt-BR")} km · por conta{" "}
-                  {rotuloResponsavel[a.responsavelFinanceiro]?.toLowerCase()}
-                </div>
-              </div>
-              <div className="text-right font-mono text-xs text-muted-ink">
-                {a.consumoKmL !== undefined
+                  {!a.tanqueCheio && <StatusBadge status="neutral">Parcial</StatusBadge>}
+                </span>
+              }
+              meta={
+                a.consumoKmL !== undefined
                   ? `${a.consumoKmL.toLocaleString("pt-BR")} km/l`
-                  : "sem medida"}
+                  : "sem medida"
+              }
+            >
+              <div className="text-xs text-muted-ink">
+                {formatarData(a.dataEm)} · {a.motoristaNome} ·{" "}
+                {a.hodometro.toLocaleString("pt-BR")} km · por conta{" "}
+                {rotuloResponsavel[a.responsavelFinanceiro]?.toLowerCase()}
               </div>
-            </li>
+            </TimelineItem>
           ))}
-        </ul>
+        </Timeline>
       )}
-    </Cartao>
+    </SectionCard>
   );
 }
 
@@ -335,29 +489,20 @@ function Manutencao({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
   const ativos = (planos ?? []).filter((p) => p.ativo);
 
   return (
-    <Cartao className="p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 className="text-sm font-semibold text-ink">Manutenção</h2>
-        <Link
-          to="/manutencao"
-          className="text-xs font-medium text-primary hover:text-primary-hover"
-        >
+    <SectionCard
+      title="Manutenção"
+      action={
+        <Link to="/manutencao" className="text-xs font-medium text-ink hover:text-muted-ink">
           Ver manutenção →
         </Link>
-      </div>
-
+      }
+    >
       {planos === undefined ? (
-        <div className="mt-2 space-y-2">
-          {[0, 1].map((i) => (
-            <div key={i} className="h-14 animate-pulse rounded-xl bg-chip" />
-          ))}
-        </div>
+        <LoadingSkeleton variant="row" count={2} />
       ) : ativos.length === 0 ? (
-        <p className="mt-2 text-sm text-muted-ink">
-          Nenhum plano preventivo para este veículo.
-        </p>
+        <EmptyState variant="inline" title="Nenhum plano preventivo para este veículo." />
       ) : (
-        <ul className="mt-3 space-y-2">
+        <ul className="space-y-2">
           {ativos.map((p) => (
             <li
               key={p._id}
@@ -365,9 +510,9 @@ function Manutencao({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
             >
               <span className="flex items-center gap-2">
                 <span className="text-ink">{p.tipoServico}</span>
-                <Selo cor={corSituacaoPlano(p.status)}>
+                <StatusBadge status={corParaTom(corSituacaoPlano(p.status))}>
                   {rotuloSituacaoPlano[p.status] ?? p.status}
-                </Selo>
+                </StatusBadge>
               </span>
               <span className="text-xs text-muted-ink">
                 {p.texto}
@@ -384,34 +529,35 @@ function Manutencao({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
       )}
 
       {servicos && servicos.itens.length > 0 && (
-        <ul className="mt-4 divide-y divide-line border-t border-line">
+        <Timeline className="mt-4 border-t-0 pt-4">
           {servicos.itens.map((m) => (
-            <li key={m._id} className="flex flex-wrap gap-2 py-2.5 text-sm">
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-ink">{m.descricao}</span>
-                  <Selo cor={m.tipo === "preventiva" ? "azul" : "amarelo"}>
+            <TimelineItem
+              key={m._id}
+              icon={Wrench}
+              tone={m.tipo === "preventiva" ? "info" : "warning"}
+              title={
+                <span className="flex flex-wrap items-center gap-2">
+                  <span>{m.descricao}</span>
+                  <StatusBadge status={m.tipo === "preventiva" ? "info" : "warning"}>
                     {rotuloTipoManutencao[m.tipo]}
-                  </Selo>
+                  </StatusBadge>
                   {m.statusComprovacao === "pendente" && (
-                    <Selo cor="amarelo">Aguardando comprovante</Selo>
+                    <StatusBadge status="warning">Aguardando comprovante</StatusBadge>
                   )}
-                </div>
-                <div className="text-xs text-muted-ink">
-                  {formatarData(m.dataEm)} ·{" "}
-                  {m.hodometro.toLocaleString("pt-BR")} km
-                  {m.oficina ? ` · ${m.oficina}` : ""} · por conta{" "}
-                  {rotuloResponsavel[m.responsavelFinanceiro]?.toLowerCase()}
-                </div>
+                </span>
+              }
+              meta={m.valor !== undefined ? formatarMoeda(m.valor) : "—"}
+            >
+              <div className="text-xs text-muted-ink">
+                {formatarData(m.dataEm)} · {m.hodometro.toLocaleString("pt-BR")} km
+                {m.oficina ? ` · ${m.oficina}` : ""} · por conta{" "}
+                {rotuloResponsavel[m.responsavelFinanceiro]?.toLowerCase()}
               </div>
-              <div className="text-right font-mono text-xs text-muted-ink">
-                {m.valor !== undefined ? formatarMoeda(m.valor) : "—"}
-              </div>
-            </li>
+            </TimelineItem>
           ))}
-        </ul>
+        </Timeline>
       )}
-    </Cartao>
+    </SectionCard>
   );
 }
 
@@ -425,57 +571,60 @@ function AvariasDoVeiculo({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
   if (avarias !== undefined && avarias.length === 0) return null;
 
   return (
-    <Cartao className="p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 className="text-sm font-semibold text-ink">Avarias comunicadas</h2>
-        <Link
-          to="/avarias"
-          className="text-xs font-medium text-primary hover:text-primary-hover"
-        >
+    <SectionCard
+      title="Avarias comunicadas"
+      action={
+        <Link to="/avarias" className="text-xs font-medium text-ink hover:text-muted-ink">
           Ver todas →
         </Link>
-      </div>
-
+      }
+    >
       {avarias === undefined ? (
-        <div className="mt-2 space-y-2">
-          {[0, 1].map((i) => (
-            <div key={i} className="h-14 animate-pulse rounded-xl bg-chip" />
-          ))}
-        </div>
+        <LoadingSkeleton variant="row" count={2} />
       ) : (
-        <ul className="mt-3 divide-y divide-line">
+        <Timeline>
           {avarias.map((a) => (
-            <li key={a._id} className="flex flex-wrap gap-3 py-2.5 text-sm">
+            <TimelineItem
+              key={a._id}
+              icon={TriangleAlert}
+              tone={
+                a.gravidade === "critica"
+                  ? "critical"
+                  : a.gravidade === "media"
+                    ? "warning"
+                    : "neutral"
+              }
+              title={
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="truncate">{a.descricao}</span>
+                  <StatusBadge
+                    status={
+                      a.gravidade === "critica"
+                        ? "critical"
+                        : a.gravidade === "media"
+                          ? "warning"
+                          : "neutral"
+                    }
+                  >
+                    {rotuloGravidade[a.gravidade] ?? a.gravidade}
+                  </StatusBadge>
+                  {a.status === "aberta" && <StatusBadge status="warning">Aberta</StatusBadge>}
+                </span>
+              }
+            >
               {a.fotoUrl && (
                 <img
                   src={a.fotoUrl}
                   alt="Foto da avaria"
-                  className="h-12 w-12 shrink-0 rounded-lg object-cover"
+                  className="mt-1.5 h-12 w-12 shrink-0 rounded-lg object-cover"
                 />
               )}
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="truncate text-ink">{a.descricao}</span>
-                  <Selo
-                    cor={
-                      a.gravidade === "critica"
-                        ? "vermelho"
-                        : a.gravidade === "media"
-                          ? "amarelo"
-                          : "cinza"
-                    }
-                  >
-                    {rotuloGravidade[a.gravidade] ?? a.gravidade}
-                  </Selo>
-                  {a.status === "aberta" && <Selo cor="amarelo">Aberta</Selo>}
-                </div>
-                <div className="text-xs text-muted-ink">
-                  {a.motoristaNome} · {formatarData(a.registradoEm)}
-                </div>
+              <div className="text-xs text-muted-ink">
+                {a.motoristaNome} · {formatarData(a.registradoEm)}
               </div>
-            </li>
+            </TimelineItem>
           ))}
-        </ul>
+        </Timeline>
       )}
 
       {abertas.length === 0 && avarias && avarias.length > 0 && (
@@ -483,7 +632,7 @@ function AvariasDoVeiculo({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
           Nenhuma em aberto no momento.
         </p>
       )}
-    </Cartao>
+    </SectionCard>
   );
 }
 
@@ -499,34 +648,34 @@ function ChecklistsDoVeiculo({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
   if (checklists !== undefined && checklists.length === 0) return null;
 
   return (
-    <Cartao className="p-5">
-      <h2 className="text-sm font-semibold text-ink">Últimos checklists</h2>
-
+    <SectionCard title="Últimos checklists">
       {checklists === undefined ? (
-        <div className="mt-2 space-y-2">
-          {[0, 1].map((i) => (
-            <div key={i} className="h-14 animate-pulse rounded-xl bg-chip" />
-          ))}
-        </div>
+        <LoadingSkeleton variant="row" count={2} />
       ) : (
-        <ul className="mt-3 divide-y divide-line">
+        <Timeline>
           {checklists.map((c) => {
             const itensComAvaria = c.itens.filter((i) => i.situacao !== "ok");
             return (
-              <li key={c._id} className="py-2.5 text-sm">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Selo>{rotuloTipoChecklist[c.tipo] ?? c.tipo}</Selo>
-                  <span className="text-ink">
-                    {c.hodometro.toLocaleString("pt-BR")} km
+              <TimelineItem
+                key={c._id}
+                icon={ClipboardList}
+                tone={c.avarias > 0 ? "critical" : "neutral"}
+                title={
+                  <span className="flex flex-wrap items-center gap-2">
+                    <StatusBadge status="neutral">
+                      {rotuloTipoChecklist[c.tipo] ?? c.tipo}
+                    </StatusBadge>
+                    <span>{c.hodometro.toLocaleString("pt-BR")} km</span>
+                    {c.avarias > 0 && (
+                      <StatusBadge status="critical">
+                        {c.avarias} item{c.avarias === 1 ? "" : "ns"} marcado
+                        {c.avarias === 1 ? "" : "s"}
+                      </StatusBadge>
+                    )}
                   </span>
-                  {c.avarias > 0 && (
-                    <Selo cor="vermelho">
-                      {c.avarias} item{c.avarias === 1 ? "" : "ns"} marcado
-                      {c.avarias === 1 ? "" : "s"}
-                    </Selo>
-                  )}
-                </div>
-                <div className="mt-0.5 text-xs text-muted-ink">
+                }
+              >
+                <div className="text-xs text-muted-ink">
                   {c.motoristaNome} · {formatarDataHora(c.registradoEm)}
                   {c.fotos.length > 0 &&
                     ` · ${c.fotos.length} foto${c.fotos.length === 1 ? "" : "s"}`}
@@ -542,12 +691,12 @@ function ChecklistsDoVeiculo({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
                     ))}
                   </ul>
                 )}
-              </li>
+              </TimelineItem>
             );
           })}
-        </ul>
+        </Timeline>
       )}
-    </Cartao>
+    </SectionCard>
   );
 }
 
@@ -585,8 +734,8 @@ function ParadaDeManutencao({
   }
 
   return (
-    <Cartao className={`p-5 ${parado ? "border-warn/40 bg-warn-soft/30" : ""}`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <SectionCard className={parado ? "border-warn/40 bg-warn-soft/30" : undefined}>
+      <ActionBar align="between">
         <div>
           <h2 className="text-sm font-semibold text-ink">
             {parado ? "Veículo parado para manutenção" : "Parar para manutenção"}
@@ -609,9 +758,11 @@ function ParadaDeManutencao({
             {abrindo ? "Cancelar" : "Parar veículo"}
           </Botao>
         )}
-      </div>
+      </ActionBar>
 
-      {erro && <p className="mt-3 text-sm text-crit">{erro}</p>}
+      {erro && (
+        <p className="mt-3 rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">{erro}</p>
+      )}
 
       {abrindo && !parado && (
         <div className="mt-4 space-y-3 border-t border-line pt-4">
@@ -630,7 +781,7 @@ function ParadaDeManutencao({
           </Botao>
         </div>
       )}
-    </Cartao>
+    </SectionCard>
   );
 }
 
@@ -652,8 +803,8 @@ function AjusteHodometro({
   const [ocupado, setOcupado] = useState(false);
 
   return (
-    <Cartao className="p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <SectionCard>
+      <ActionBar align="between">
         <div>
           <h2 className="text-sm font-semibold text-ink">Ajustar hodômetro</h2>
           <p className="text-xs text-muted-ink">
@@ -664,7 +815,7 @@ function AjusteHodometro({
         <Botao variante="secundario" onClick={() => setAberto((v) => !v)}>
           {aberto ? "Cancelar" : "Ajustar"}
         </Botao>
-      </div>
+      </ActionBar>
 
       {ok && !aberto && (
         <p className="mt-3 rounded-lg bg-ok-soft px-3 py-2 text-sm text-ok">
@@ -688,7 +839,9 @@ function AjusteHodometro({
               placeholder="Erro de digitação na saída de ontem"
             />
           </div>
-          {erro && <p className="text-sm text-crit">{erro}</p>}
+          {erro && (
+            <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">{erro}</p>
+          )}
           <Botao
             disabled={ocupado || !valor || motivo.trim().length < 5}
             onClick={async () => {
@@ -714,7 +867,7 @@ function AjusteHodometro({
           </Botao>
         </div>
       )}
-    </Cartao>
+    </SectionCard>
   );
 }
 
@@ -726,20 +879,13 @@ function QuemAcessa({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
   const liberados = (acessos ?? []).filter((a) => a.ativo);
 
   return (
-    <Cartao className="p-5">
-      <h2 className="text-sm font-semibold text-ink">Quem tem acesso</h2>
+    <SectionCard title="Quem tem acesso">
       {acessos === undefined ? (
-        <div className="mt-2 space-y-2">
-          {[0, 1].map((i) => (
-            <div key={i} className="h-14 animate-pulse rounded-xl bg-chip" />
-          ))}
-        </div>
+        <LoadingSkeleton variant="row" count={2} />
       ) : liberados.length === 0 ? (
-        <p className="mt-2 text-sm text-muted-ink">
-          Ninguém liberado. Libere pelo cadastro do motorista.
-        </p>
+        <EmptyState variant="inline" title="Ninguém liberado." description="Libere pelo cadastro do motorista." />
       ) : (
-        <ul className="mt-3 flex flex-wrap gap-2">
+        <ul className="flex flex-wrap gap-2">
           {liberados.map((a) => (
             <li key={a._id}>
               <Link
@@ -755,7 +901,7 @@ function QuemAcessa({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
           ))}
         </ul>
       )}
-    </Cartao>
+    </SectionCard>
   );
 }
 

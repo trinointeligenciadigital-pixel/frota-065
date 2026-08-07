@@ -3,7 +3,8 @@ import { useMutation, useQuery } from "convex/react";
 import { Link } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
-import { Botao, Campo, Cartao, Selo } from "../../ui/primitives";
+import { Botao, Campo, CampoCheckbox, Cartao, Selo } from "../../ui/primitives";
+import { PageHeader, ActionBar, FormDialog, SectionCard, LoadingSkeleton } from "@/components/patterns";
 import { mensagemErro, permissoesEmOrdem, rotuloPermissao } from "../../ui/labels";
 
 type Permissoes = Record<(typeof permissoesEmOrdem)[number], boolean>;
@@ -28,25 +29,21 @@ export function Perfis() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Perfis de permissão
-          </h1>
-          <p className="text-sm text-muted-ink">
-            Conjuntos de permissões reutilizáveis, aplicados a motoristas.
-          </p>
-        </div>
-        <Botao onClick={() => setCriando((v) => !v)}>
-          {criando ? "Cancelar" : "+ Novo perfil"}
-        </Botao>
-      </div>
+      <PageHeader
+        title="Perfis de permissão"
+        description="Conjuntos de permissões reutilizáveis, aplicados a motoristas."
+      />
 
-      <Cartao className="p-5">
-        <h2 className="text-sm font-semibold text-ink">
-          Como o acesso do motorista é montado
-        </h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+      <ActionBar>
+        <Botao onClick={() => setCriando(true)}>+ Novo perfil</Botao>
+      </ActionBar>
+
+      <FormDialog aberto={criando} aoMudar={setCriando} titulo="Novo perfil de permissão">
+        <NovoPerfil aoTerminar={() => setCriando(false)} />
+      </FormDialog>
+
+      <SectionCard title="Como o acesso do motorista é montado">
+        <div className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-lg bg-ground p-3">
             <div className="text-xs font-medium text-muted-ink">1. O perfil</div>
             <p className="mt-1 text-sm text-ink">
@@ -78,12 +75,10 @@ export function Perfis() {
           ponto: dar uma permissão nova a todos os revendedores é um clique, não
           doze.
         </p>
-      </Cartao>
-
-      {criando && <NovoPerfil aoTerminar={() => setCriando(false)} />}
+      </SectionCard>
 
       {perfis === undefined ? (
-        <p className="text-sm text-muted-ink">Carregando…</p>
+        <LoadingSkeleton variant="block" count={3} />
       ) : (
         <div className="space-y-4">
           {perfis.map((perfil) => (
@@ -105,18 +100,13 @@ function GradePermissoes({
   return (
     <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
       {permissoesEmOrdem.map((chave) => (
-        <label
+        <CampoCheckbox
           key={chave}
-          className="flex items-center gap-2 rounded-lg bg-ground px-3 py-2 text-sm"
-        >
-          <input
-            type="checkbox"
-            checked={valores[chave]}
-            onChange={(e) => aoAlternar(chave, e.target.checked)}
-            className="size-4 rounded border-line"
-          />
-          {rotuloPermissao[chave]}
-        </label>
+          label={rotuloPermissao[chave]}
+          checked={valores[chave]}
+          onCheckedChange={(v) => aoAlternar(chave, v)}
+          className="rounded-lg bg-ground px-3 py-2"
+        />
       ))}
     </div>
   );
@@ -130,7 +120,7 @@ function NovoPerfil({ aoTerminar }: { aoTerminar: () => void }) {
   const [ocupado, setOcupado] = useState(false);
 
   return (
-    <Cartao className="space-y-4 p-5">
+    <div className="space-y-4">
       <Campo
         label="Nome do perfil"
         value={nome}
@@ -143,7 +133,9 @@ function NovoPerfil({ aoTerminar }: { aoTerminar: () => void }) {
           setValores((v) => ({ ...v, [chave]: valor }))
         }
       />
-      {erro && <p className="text-sm text-crit">{erro}</p>}
+      {erro && (
+        <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">{erro}</p>
+      )}
       <div className="flex gap-3">
         <Botao
           disabled={ocupado || !nome.trim()}
@@ -166,7 +158,7 @@ function NovoPerfil({ aoTerminar }: { aoTerminar: () => void }) {
           Cancelar
         </Botao>
       </div>
-    </Cartao>
+    </div>
   );
 }
 

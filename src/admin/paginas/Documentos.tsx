@@ -3,7 +3,15 @@ import { useMutation, useQuery } from "convex/react";
 import { Link } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { Botao, Campo, Cartao, Selecao, Selo } from "../../ui/primitives";
+import { Botao, Campo, Cartao, Selecao } from "../../ui/primitives";
+import {
+  PageHeader,
+  ActionBar,
+  FormDialog,
+  StatusBadge,
+  EmptyState,
+  LoadingSkeleton,
+} from "@/components/patterns";
 import { formatarData, inputParaTimestamp, timestampParaInput } from "../../ui/datas";
 import { centavosParaTexto, digitosParaCentavos, formatarMoeda } from "../../ui/moeda";
 import {
@@ -32,18 +40,18 @@ export function Documentos() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Documentos</h1>
-          <p className="text-sm text-muted-ink">
-            CRLV, IPVA, licenciamento, seguro e CNH. Documento vencido é veículo
-            que não roda.
-          </p>
-        </div>
-        <Botao onClick={() => setCriando((v) => !v)}>
-          {criando ? "Cancelar" : "+ Novo documento"}
-        </Botao>
-      </div>
+      <PageHeader
+        title="Documentos"
+        description="CRLV, IPVA, licenciamento, seguro e CNH. Documento vencido é veículo que não roda."
+      />
+
+      <ActionBar>
+        <Botao onClick={() => setCriando(true)}>+ Novo documento</Botao>
+      </ActionBar>
+
+      <FormDialog aberto={criando} aoMudar={setCriando} titulo="Novo documento">
+        <NovoDocumento aoTerminar={() => setCriando(false)} />
+      </FormDialog>
 
       {(vencidos.length > 0 || vencendo.length > 0) && (
         <div className="flex flex-wrap gap-3">
@@ -66,19 +74,13 @@ export function Documentos() {
         </div>
       )}
 
-      {criando && <NovoDocumento aoTerminar={() => setCriando(false)} />}
-
       {documentos === undefined ? (
-        <div className="space-y-2">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-20 animate-pulse rounded-xl bg-chip" />
-          ))}
-        </div>
+        <LoadingSkeleton variant="row" count={3} />
       ) : documentos.length === 0 ? (
-        <Cartao className="p-8 text-center text-sm text-muted-ink">
-          Nenhum documento cadastrado. Comece pelo CRLV dos veículos — é o que
-          para a operação numa fiscalização.
-        </Cartao>
+        <EmptyState
+          title="Nenhum documento cadastrado."
+          description="Comece pelo CRLV dos veículos — é o que para a operação numa fiscalização."
+        />
       ) : (
         <div className="space-y-2">
           {documentos.map((d) => (
@@ -182,22 +184,22 @@ function LinhaDocumento({ documento: d }: { documento: Documento }) {
 // A situação sempre vem escrita junto da cor — sob sol, âmbar e verde viram o
 // mesmo cinza claro.
 function SeloSituacao({ situacao, dias }: { situacao: string; dias: number }) {
-  if (situacao === "renovado") return <Selo>Renovado</Selo>;
+  if (situacao === "renovado") return <StatusBadge status="neutral">Renovado</StatusBadge>;
   if (situacao === "vencido") {
     return (
-      <Selo cor="vermelho">
+      <StatusBadge status="critical">
         Vencido há {Math.abs(dias)} dia{Math.abs(dias) === 1 ? "" : "s"}
-      </Selo>
+      </StatusBadge>
     );
   }
   if (situacao === "vencendo") {
     return (
-      <Selo cor="amarelo">
+      <StatusBadge status="warning">
         {dias === 0 ? "Vence hoje" : `Vence em ${dias} dia${dias === 1 ? "" : "s"}`}
-      </Selo>
+      </StatusBadge>
     );
   }
-  return <Selo cor="verde">Vigente</Selo>;
+  return <StatusBadge status="success">Vigente</StatusBadge>;
 }
 
 // Renovar cria o documento novo e arquiva o antigo, com o vínculo entre os
@@ -311,7 +313,7 @@ function NovoDocumento({ aoTerminar }: { aoTerminar: () => void }) {
   );
 
   return (
-    <Cartao className="space-y-4 p-5">
+    <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Selecao
           label="De quem é o documento"
@@ -446,6 +448,6 @@ function NovoDocumento({ aoTerminar }: { aoTerminar: () => void }) {
           Cancelar
         </Botao>
       </div>
-    </Cartao>
+    </div>
   );
 }

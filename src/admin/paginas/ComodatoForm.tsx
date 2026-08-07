@@ -3,7 +3,8 @@ import { useMutation, useQuery } from "convex/react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { Botao, Campo, Cartao, Selecao, Selo } from "../../ui/primitives";
+import { Botao, Campo, CampoData, Selecao } from "../../ui/primitives";
+import { PageHeader, SectionCard, StatusBadge, corParaTom } from "@/components/patterns";
 import { inputParaTimestamp, timestampParaInput } from "../../ui/datas";
 import {
   corStatusVeiculo,
@@ -113,16 +114,12 @@ export function ComodatoForm() {
 
   return (
     <form onSubmit={enviar} className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Novo comodato</h1>
-        <p className="text-sm text-muted-ink">
-          A entrega e o contrato são gravados juntos. Sem as seis fotos, o
-          contrato não abre.
-        </p>
-      </div>
+      <PageHeader
+        title="Novo comodato"
+        description="A entrega e o contrato são gravados juntos. Sem as seis fotos, o contrato não abre."
+      />
 
-      <Cartao className="space-y-4 p-5">
-        <h2 className="text-sm font-semibold">Partes</h2>
+      <SectionCard title="Partes">
         <div className="grid gap-3 sm:grid-cols-2">
           <Selecao
             label="Veículo"
@@ -160,9 +157,9 @@ export function ComodatoForm() {
 
         {veiculo && (
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-ink">
-            <Selo cor={corStatusVeiculo(veiculo.status)}>
+            <StatusBadge status={corParaTom(corStatusVeiculo(veiculo.status))}>
               {rotuloStatusVeiculo[veiculo.status] ?? veiculo.status}
-            </Selo>
+            </StatusBadge>
             <span>
               Hodômetro atual:{" "}
               {veiculo.hodometroAtual.toLocaleString("pt-BR")} km
@@ -202,30 +199,24 @@ export function ComodatoForm() {
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <Campo
+          <CampoData
             label="Início do contrato"
-            type="date"
             value={inicio}
             onChange={(e) => setInicio(e.target.value)}
             required
           />
-          <Campo
+          <CampoData
             label="Fim previsto (opcional)"
-            type="date"
             value={fimPrevisto}
             onChange={(e) => setFimPrevisto(e.target.value)}
           />
         </div>
-      </Cartao>
+      </SectionCard>
 
-      <Cartao className="space-y-4 p-5">
-        <div>
-          <h2 className="text-sm font-semibold">Quem paga o quê</h2>
-          <p className="text-xs text-muted-ink">
-            Define o padrão do contrato. Cada lançamento herda como sugestão e
-            pode divergir — o histórico não muda quando o combinado muda.
-          </p>
-        </div>
+      <SectionCard
+        title="Quem paga o quê"
+        description="Define o padrão do contrato. Cada lançamento herda como sugestão e pode divergir — o histórico não muda quando o combinado muda."
+      >
         <div className="grid gap-3 sm:grid-cols-3">
           {responsabilidadesContrato.map((r) => (
             <Selecao
@@ -270,15 +261,12 @@ export function ComodatoForm() {
           value={observacoes}
           onChange={(e) => setObservacoes(e.target.value)}
         />
-      </Cartao>
+      </SectionCard>
 
-      <Cartao className="space-y-4 p-5">
-        <div>
-          <h2 className="text-sm font-semibold">Checklist de entrega</h2>
-          <p className="text-xs text-muted-ink">
-            O estado do veículo no momento em que sai da mão da empresa.
-          </p>
-        </div>
+      <SectionCard
+        title="Checklist de entrega"
+        description="O estado do veículo no momento em que sai da mão da empresa."
+      >
         {veiculo ? (
           <ChecklistComodato
             valor={entrega}
@@ -290,7 +278,7 @@ export function ComodatoForm() {
             Selecione o veículo para preencher a entrega.
           </p>
         )}
-      </Cartao>
+      </SectionCard>
 
       {erro && (
         <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">

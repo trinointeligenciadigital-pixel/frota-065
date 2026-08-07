@@ -105,20 +105,22 @@ export function ComodatoTermo() {
 
         <section className="space-y-2">
           <h2 className="font-semibold">4. Responsabilidades financeiras</h2>
-          <table className="w-full border-collapse text-left">
-            <tbody>
-              {responsabilidadesContrato.map((r) => (
-                <tr key={r.chave} className="border-b border-line">
-                  <th className="py-1.5 pr-4 font-normal text-muted-ink">
-                    {r.rotulo}
-                  </th>
-                  <td className="py-1.5 font-medium">
-                    {rotuloResponsavel[contrato[r.chave]]}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left">
+              <tbody>
+                {responsabilidadesContrato.map((r) => (
+                  <tr key={r.chave} className="border-b border-line">
+                    <th className="py-1.5 pr-4 font-normal text-muted-ink">
+                      {r.rotulo}
+                    </th>
+                    <td className="py-1.5 font-medium">
+                      {rotuloResponsavel[contrato[r.chave]]}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <p className="text-xs text-muted-ink">
             &quot;Comodatário&quot; indica que a despesa corre por conta de quem
             recebe o veículo.

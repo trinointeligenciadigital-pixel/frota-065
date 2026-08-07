@@ -1,11 +1,19 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { Link, useParams } from "react-router-dom";
+import { toast } from "sonner";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { formatarCpf } from "../../../convex/lib/cpf";
 import { exibirTelefone } from "../../ui/mascaras";
-import { Botao, Campo, Cartao, Selecao, Selo } from "../../ui/primitives";
+import { Botao, Campo, Selecao } from "../../ui/primitives";
+import {
+  ActionBar,
+  ConfirmDialog,
+  LoadingSkeleton,
+  SectionCard,
+  StatusBadge,
+} from "@/components/patterns";
 import { formatarData, formatarDataHora } from "../../ui/datas";
 import {
   mensagemErro,
@@ -13,7 +21,7 @@ import {
   rotuloPermissao,
   rotuloTipoMotorista,
 } from "../../ui/labels";
-import { PinProvisorio } from "./PinProvisorio";
+import { PinProvisorio } from "../PinProvisorio";
 
 export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
   const { id } = useParams<{ id: string }>();
@@ -36,6 +44,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
   const [pinNovo, setPinNovo] = useState<string | null>(null);
   const [pinManual, setPinManual] = useState("");
   const [veiculoParaLiberar, setVeiculoParaLiberar] = useState("");
+  const [confirmandoStatus, setConfirmandoStatus] = useState(false);
 
   async function acao(fn: () => Promise<unknown>) {
     setErro(null);
@@ -50,7 +59,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
   }
 
   if (dados === undefined) {
-    return <p className="text-sm text-muted-ink">Carregando…</p>;
+    return <LoadingSkeleton variant="block" count={3} />;
   }
 
   const m = dados.motorista;
@@ -72,11 +81,11 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
           </Link>
           <div className="mt-1 flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-semibold tracking-tight">{m.nome}</h1>
-            <Selo cor={m.tipo === "revendedor" ? "amarelo" : "azul"}>
+            <StatusBadge status={m.tipo === "revendedor" ? "warning" : "info"}>
               {rotuloTipoMotorista[m.tipo]}
-            </Selo>
-            {!m.ativo && <Selo>Inativo</Selo>}
-            {bloqueado && <Selo cor="vermelho">Bloqueado</Selo>}
+            </StatusBadge>
+            {!m.ativo && <StatusBadge status="neutral">Inativo</StatusBadge>}
+            {bloqueado && <StatusBadge status="critical">Bloqueado</StatusBadge>}
           </div>
           <p className="mt-1 font-mono text-sm text-muted-ink">
             {formatarCpf(m.cpf)}
@@ -87,7 +96,9 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
         </Link>
       </div>
 
-      {erro && <p className="text-sm text-crit">{erro}</p>}
+      {erro && (
+        <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">{erro}</p>
+      )}
       {pinNovo && (
         <div className="space-y-3">
           <PinProvisorio pin={pinNovo} nome={m.nome} telefone={m.telefone} />
@@ -98,9 +109,8 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
       )}
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Cartao className="p-5 lg:col-span-2">
-          <h2 className="text-sm font-semibold text-ink">Dados</h2>
-          <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+        <SectionCard title="Dados" className="lg:col-span-2">
+          <dl className="grid grid-cols-1 gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
             <Dado rotulo="Telefone" valor={exibirTelefone(m.telefone)} />
             <Dado rotulo="E-mail" valor={m.email || "—"} />
             <Dado rotulo="Cidade" valor={m.cidade || "—"} />
@@ -127,9 +137,9 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
                 {permissoesEmOrdem
                   .filter((chave) => dados.perfil?.[chave])
                   .map((chave) => (
-                    <Selo key={chave} cor="verde">
+                    <StatusBadge key={chave} status="success">
                       {rotuloPermissao[chave]}
-                    </Selo>
+                    </StatusBadge>
                   ))}
               </div>
               <p className="mt-2 text-xs text-muted-ink">
@@ -138,16 +148,9 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
               </p>
             </div>
           )}
-        </Cartao>
+        </SectionCard>
 
-        <Cartao className="space-y-4 p-5">
-          <div>
-            <h2 className="text-sm font-semibold text-ink">Acesso</h2>
-            <p className="mt-1 text-xs text-muted-ink">
-              PIN redefinido em {formatarDataHora(m.pinRedefinidoEm)}.
-            </p>
-          </div>
-
+        <SectionCard title="Acesso" description={`PIN redefinido em ${formatarDataHora(m.pinRedefinidoEm)}.`}>
           <div className="space-y-2">
             <Campo
               label="Novo PIN (opcional)"
@@ -178,7 +181,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
           </div>
 
           {bloqueado && (
-            <div className="rounded-lg bg-crit-soft p-3">
+            <div className="mt-4 rounded-lg bg-crit-soft p-3">
               <p className="text-xs text-crit">
                 Bloqueado por tentativas até {formatarDataHora(m.bloqueadoAte)}.
                 Se ele estiver na estrada, desbloqueie agora.
@@ -194,10 +197,10 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
             </div>
           )}
 
-          <div className="border-t border-line pt-3">
+          <div className="mt-4 border-t border-line pt-3">
             <h3 className="text-xs font-medium text-muted-ink">Sessões abertas</h3>
             {sessoes === undefined ? (
-              <p className="mt-1 text-xs text-muted-ink">Carregando…</p>
+              <LoadingSkeleton variant="text" count={2} className="mt-2" />
             ) : sessoes.length === 0 ? (
               <p className="mt-1 text-xs text-muted-ink">Nenhuma.</p>
             ) : (
@@ -227,22 +230,15 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
               curso — o motorista pode estar no meio de uma viagem.
             </p>
           </div>
-        </Cartao>
+        </SectionCard>
       </div>
 
-      <Cartao className="p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-semibold text-ink">Veículos liberados</h2>
-            <p className="mt-1 text-xs text-muted-ink">
-              Sem registro aqui, o QR do veículo não abre para ele. Ausência é
-              ausência de acesso.
-            </p>
-          </div>
-        </div>
-
+      <SectionCard
+        title="Veículos liberados"
+        description="Sem registro aqui, o QR do veículo não abre para ele. Ausência é ausência de acesso."
+      >
         {concessoes === undefined ? (
-          <p className="mt-4 text-sm text-muted-ink">Carregando…</p>
+          <LoadingSkeleton variant="row" count={2} className="mt-4" />
         ) : liberados.length === 0 ? (
           <p className="mt-4 rounded-lg bg-warn-soft p-3 text-sm text-warn">
             Nenhum veículo liberado — este motorista ainda não consegue entrar em
@@ -263,7 +259,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
                     {c.placa}
                   </Link>
                   <span className="ml-2 text-sm text-muted-ink">{c.descricao}</span>
-                  {!c.veiculoAtivo && <Selo>Veículo inativo</Selo>}
+                  {!c.veiculoAtivo && <StatusBadge status="neutral">Veículo inativo</StatusBadge>}
                   {(c.vigenciaInicio !== undefined ||
                     c.vigenciaFim !== undefined) && (
                     <div className="text-xs text-muted-ink">
@@ -314,30 +310,56 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
             Liberar
           </Botao>
         </div>
-      </Cartao>
+      </SectionCard>
 
       {papel === "admin" && (
-        <Cartao className="flex flex-wrap items-center justify-between gap-3 p-5">
-          <div>
-            <h2 className="text-sm font-semibold text-ink">
-              {m.ativo ? "Inativar motorista" : "Reativar motorista"}
-            </h2>
-            <p className="text-xs text-muted-ink">
-              {m.ativo
-                ? "Corta o acesso agora e encerra as sessões abertas. O histórico fica."
-                : "Devolve o acesso conforme os veículos liberados."}
-            </p>
-          </div>
-          <Botao
-            variante={m.ativo ? "perigo" : "secundario"}
-            disabled={ocupado}
-            onClick={() =>
-              acao(() => definirAtivo({ motoristaId, ativo: !m.ativo }))
-            }
-          >
-            {m.ativo ? "Inativar" : "Reativar"}
-          </Botao>
-        </Cartao>
+        <SectionCard>
+          <ActionBar align="between">
+            <div>
+              <h2 className="text-sm font-semibold text-ink">
+                {m.ativo ? "Inativar motorista" : "Reativar motorista"}
+              </h2>
+              <p className="text-xs text-muted-ink">
+                {m.ativo
+                  ? "Corta o acesso agora e encerra as sessões abertas. O histórico fica."
+                  : "Devolve o acesso conforme os veículos liberados."}
+              </p>
+            </div>
+            <Botao
+              variante={m.ativo ? "perigo" : "secundario"}
+              disabled={ocupado}
+              onClick={() =>
+                m.ativo
+                  ? setConfirmandoStatus(true)
+                  : acao(() =>
+                      definirAtivo({ motoristaId, ativo: true }).then(() =>
+                        toast.success("Motorista reativado."),
+                      ),
+                    )
+              }
+            >
+              {m.ativo ? "Inativar" : "Reativar"}
+            </Botao>
+          </ActionBar>
+
+          <ConfirmDialog
+            aberto={confirmandoStatus}
+            aoMudar={setConfirmandoStatus}
+            titulo={`Inativar ${m.nome}?`}
+            descricao="Corta o acesso agora e encerra as sessões abertas. O histórico continua disponível, e ele pode ser reativado depois."
+            textoConfirmar="Inativar"
+            destrutivo
+            ocupado={ocupado}
+            aoConfirmar={() => {
+              setConfirmandoStatus(false);
+              void acao(() =>
+                definirAtivo({ motoristaId, ativo: false }).then(() =>
+                  toast.success("Motorista inativado."),
+                ),
+              );
+            }}
+          />
+        </SectionCard>
       )}
     </div>
   );

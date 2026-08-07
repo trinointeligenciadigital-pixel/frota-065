@@ -1,0 +1,53 @@
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+import { SectionHeader } from "./section-header";
+
+// Superfície de cartão definida direto pelos tokens (rounded-xl border-line
+// bg-surface), não importada de Cartao (src/ui/primitives.tsx): a camada
+// nova em inglês compõe sobre components/ui, nunca sobre a casca em
+// português que os ~50 call sites existentes já usam — duas direções de
+// dependência coexistindo sem se cruzar.
+//
+// padding segue DESIGN.md §5 "Internal Padding": 20px no painel (default),
+// 16px de toque (compact), 12px em cartão aninhado numa lista (nested).
+const PADDING = {
+  default: "p-5",
+  compact: "p-4",
+  nested: "p-3",
+} as const;
+
+export function SectionCard({
+  title,
+  description,
+  action,
+  children,
+  padding = "default",
+  className,
+}: {
+  title?: ReactNode;
+  description?: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+  padding?: keyof typeof PADDING;
+  className?: string;
+}) {
+  return (
+    <section
+      className={cn(
+        "animate-in fade-in-0 duration-200 rounded-xl border border-line bg-surface",
+        PADDING[padding],
+        className,
+      )}
+    >
+      {title && (
+        <SectionHeader
+          title={title}
+          description={description}
+          action={action}
+          className="mb-4"
+        />
+      )}
+      {children}
+    </section>
+  );
+}

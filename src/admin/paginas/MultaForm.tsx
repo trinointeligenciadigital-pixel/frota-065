@@ -3,8 +3,9 @@ import { useMutation, useQuery } from "convex/react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { Botao, Campo, Cartao, Selecao } from "../../ui/primitives";
-import { inputParaTimestamp, timestampParaInput } from "../../ui/datas";
+import { Botao, Campo, CampoData, Cartao, Selecao } from "../../ui/primitives";
+import { PageHeader } from "@/components/patterns";
+import { formatarData, inputParaTimestamp, timestampParaInput } from "../../ui/datas";
 import { centavosParaTexto, digitosParaCentavos } from "../../ui/moeda";
 import {
   gravidadesMulta,
@@ -92,7 +93,7 @@ export function MultaForm() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Lançar multa</h1>
+      <PageHeader title="Lançar multa" />
 
       <Cartao className="p-6">
         <form onSubmit={enviar} className="space-y-4">
@@ -127,17 +128,15 @@ export function MultaForm() {
               required
             />
 
-            <Campo
+            <CampoData
               label="Data da infração"
-              type="date"
               value={form.cometidaEm}
               onChange={(e) => set("cometidaEm", e.target.value)}
               hint="É esta data que identifica quem estava com o veículo."
               required
             />
-            <Campo
+            <CampoData
               label="Data da notificação"
-              type="date"
               value={form.notificadaEm}
               onChange={(e) => set("notificadaEm", e.target.value)}
               hint="O prazo de 30 dias conta daqui — não da infração."
@@ -217,17 +216,16 @@ export function MultaForm() {
             <p className="rounded-lg bg-info-soft px-3 py-2 text-sm text-info">
               Prazo para indicar o condutor:{" "}
               <strong className="font-semibold">
-                {new Date(prazoPrevisto + 30 * 24 * 60 * 60 * 1000).toLocaleDateString(
-                  "pt-BR",
-                  { timeZone: "America/Cuiaba" },
-                )}
+                {formatarData(prazoPrevisto + 30 * 24 * 60 * 60 * 1000)}
               </strong>
               . Ao salvar, o sistema sugere quem estava com o veículo na data da
               infração — mas a indicação só é gravada quando você confirmar.
             </p>
           )}
 
-          {erro && <p className="text-sm text-crit">{erro}</p>}
+          {erro && (
+            <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">{erro}</p>
+          )}
 
           <div className="flex gap-3 pt-2">
             <Botao type="submit" disabled={enviando || centavos <= 0}>

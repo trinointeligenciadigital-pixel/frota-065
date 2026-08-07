@@ -3,7 +3,9 @@ import { useMutation, useQuery } from "convex/react";
 import { Link } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { Botao, Campo, Cartao, Selo } from "../../ui/primitives";
+import { Botao, Campo, Cartao } from "../../ui/primitives";
+import { PageHeader, FilterBar, StatusBadge, EmptyState, LoadingSkeleton, type StatusTone } from "@/components/patterns";
+import { Button } from "@/components/ui/button";
 import { formatarDataHora } from "../../ui/datas";
 import { mensagemErro, rotuloGravidade } from "../../ui/labels";
 
@@ -13,39 +15,33 @@ import { mensagemErro, rotuloGravidade } from "../../ui/labels";
 // nunca teve tela do lado do gestor: o motorista batia o carro, o registro
 // ficava só no banco. Esta tela é o outro lado do formulário do motorista —
 // a mesma foto obrigatória, a mesma gravidade, agora com o botão de baixa.
+//
+// Fica como lista de cartões, não <table>: cada linha carrega foto e — ao
+// resolver — um formulário inline. As duas coisas não cabem numa célula sem
+// quebrar a interação de baixa que já existia.
 export function Avarias() {
   const [apenasAbertas, setApenasAbertas] = useState(true);
   const avarias = useQuery(api.avarias.listar, { apenasAbertas });
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Avarias</h1>
-          <p className="text-sm text-muted-ink">
-            O que o motorista comunicou na hora — não o checklist de rotina.
-          </p>
-        </div>
-        <Botao
-          variante="secundario"
-          onClick={() => setApenasAbertas((v) => !v)}
-        >
+      <PageHeader
+        title="Avarias"
+        description="O que o motorista comunicou na hora — não o checklist de rotina."
+      />
+
+      <FilterBar>
+        <Button variant="outline" size="sm" onClick={() => setApenasAbertas((v) => !v)}>
           {apenasAbertas ? "Ver todas" : "Ver só abertas"}
-        </Botao>
-      </div>
+        </Button>
+      </FilterBar>
 
       {avarias === undefined ? (
-        <div className="space-y-2">
-          {[0, 1].map((i) => (
-            <div key={i} className="h-24 animate-pulse rounded-xl bg-chip" />
-          ))}
-        </div>
+        <LoadingSkeleton variant="block" count={2} />
       ) : avarias.length === 0 ? (
-        <Cartao className="p-8 text-center text-sm text-muted-ink">
-          {apenasAbertas
-            ? "Nenhuma avaria em aberto."
-            : "Nenhuma avaria comunicada ainda."}
-        </Cartao>
+        <EmptyState
+          title={apenasAbertas ? "Nenhuma avaria em aberto." : "Nenhuma avaria comunicada ainda."}
+        />
       ) : (
         <div className="space-y-3">
           {avarias.map((a) => (
@@ -71,6 +67,12 @@ type Avaria = {
   notaResolucao?: string;
 };
 
+const TOM_GRAVIDADE: Record<string, StatusTone> = {
+  critica: "critical",
+  media: "warning",
+  leve: "neutral",
+};
+
 function LinhaAvaria({ avaria: a }: { avaria: Avaria }) {
   const resolver = useMutation(api.avarias.resolver);
   const [resolvendo, setResolvendo] = useState(false);
@@ -82,7 +84,7 @@ function LinhaAvaria({ avaria: a }: { avaria: Avaria }) {
 
   return (
     <Cartao
-      className={`p-4 ${
+      className={`p-4 transition hover:border-primary/30 ${
         aberta && a.gravidade === "critica" ? "border-crit/40" : ""
       }`}
     >
@@ -102,20 +104,12 @@ function LinhaAvaria({ avaria: a }: { avaria: Avaria }) {
             >
               {a.placa}
             </Link>
-            <Selo
-              cor={
-                a.gravidade === "critica"
-                  ? "vermelho"
-                  : a.gravidade === "media"
-                    ? "amarelo"
-                    : "cinza"
-              }
-            >
+            <StatusBadge status={TOM_GRAVIDADE[a.gravidade] ?? "neutral"}>
               {rotuloGravidade[a.gravidade] ?? a.gravidade}
-            </Selo>
-            <Selo cor={aberta ? "amarelo" : "verde"}>
+            </StatusBadge>
+            <StatusBadge status={aberta ? "warning" : "success"}>
               {aberta ? "Aberta" : "Resolvida"}
-            </Selo>
+            </StatusBadge>
           </div>
           <p className="mt-1.5 text-sm text-ink">{a.descricao}</p>
           <p className="mt-1 text-xs text-muted-ink">

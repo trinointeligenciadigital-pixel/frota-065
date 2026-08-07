@@ -1,8 +1,32 @@
 import { useState } from "react";
 import { useQuery } from "convex/react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { Eye, Pencil, Plus, QrCode } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
-import { Botao, Campo, Cartao, Selo } from "../../ui/primitives";
+import {
+  PageHeader,
+  ActionBar,
+  FilterBar,
+  TableSearch,
+  TablePagination,
+  RowActions,
+  StatusBadge,
+  EmptyState,
+  LoadingSkeleton,
+  corParaTom,
+} from "@/components/patterns";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { usePaginacaoClient } from "@/lib/paginacao";
+import { linhaClicavel } from "@/lib/linha-clicavel";
+import { CampoCheckbox } from "../../ui/primitives";
 import {
   corStatusVeiculo,
   rotuloCombustivel,
@@ -13,6 +37,7 @@ import {
 export function Veiculos() {
   const [incluirInativos, setIncluirInativos] = useState(false);
   const [busca, setBusca] = useState("");
+  const navigate = useNavigate();
   const veiculos = useQuery(api.veiculos.listar, { incluirInativos });
 
   // Busca client-side: a frota tem poucos veículos hoje, não vale infra de
@@ -27,74 +52,127 @@ export function Veiculos() {
         v.modelo.toLowerCase().includes(termo),
   );
 
+  const pag = usePaginacaoClient(filtrados, 10, `${termo}|${incluirInativos}`);
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Veículos</h1>
-          <p className="text-sm text-muted-ink">Frota cadastrada.</p>
-        </div>
-        <Link to="/veiculos/novo">
-          <Botao>+ Novo veículo</Botao>
-        </Link>
-      </div>
+      <PageHeader
+        title="Veículos"
+        description="Frota cadastrada."
+        actions={
+          <Link to="/veiculos/novo">
+            <Button>
+              <Plus data-icon="inline-start" />
+              Novo veículo
+            </Button>
+          </Link>
+        }
+      />
 
-      <div className="flex flex-wrap items-end gap-4">
-        <Campo
-          label="Buscar"
-          value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-          placeholder="Placa, marca ou modelo"
-          className="max-w-xs"
-        />
-        <label className="inline-flex items-center gap-2 pb-2.5 text-sm text-muted-ink">
-          <input
-            type="checkbox"
-            checked={incluirInativos}
-            onChange={(e) => setIncluirInativos(e.target.checked)}
-            className="size-4 rounded border-line bg-surface"
+      <ActionBar align="between">
+        <FilterBar>
+          <TableSearch
+            value={busca}
+            onChange={setBusca}
+            placeholder="Placa, marca ou modelo"
           />
-          Mostrar inativos
-        </label>
-      </div>
+          <CampoCheckbox
+            label="Mostrar inativos"
+            checked={incluirInativos}
+            onCheckedChange={setIncluirInativos}
+          />
+        </FilterBar>
+      </ActionBar>
 
       {veiculos === undefined ? (
-        <p className="text-sm text-muted-ink">Carregando…</p>
+        <LoadingSkeleton variant="block" count={4} />
       ) : veiculos.length === 0 ? (
-        <Cartao className="p-8 text-center text-sm text-muted-ink">
-          Nenhum veículo cadastrado. Comece por “Novo veículo”.
-        </Cartao>
-      ) : filtrados && filtrados.length === 0 ? (
-        <Cartao className="p-8 text-center text-sm text-muted-ink">
-          Nenhum veículo bate com “{busca}”.
-        </Cartao>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {(filtrados ?? []).map((v) => (
-            <Link key={v._id} to={`/veiculos/${v._id}`}>
-              {/* Cartão parado não tem sombra (DESIGN.md §4, Regra do Rente
-                  por Padrão) — o feedback de hover é a borda, não elevação. */}
-              <Cartao className="h-full p-4 transition hover:border-primary/50">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="font-mono text-lg font-semibold tracking-wider">
-                    {v.placa}
-                  </div>
-                  <Selo cor={v.ativo ? corStatusVeiculo(v.status) : "cinza"}>
-                    {v.ativo ? rotuloStatusVeiculo[v.status] : "Inativo"}
-                  </Selo>
-                </div>
-                <div className="mt-1 text-sm text-ink">
-                  {v.marca} {v.modelo}{" "}
-                  <span className="text-muted-ink">· {v.ano}</span>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-1.5 text-xs text-muted-ink">
-                  <Selo>{rotuloTipoVeiculo[v.tipo]}</Selo>
-                  <Selo>{rotuloCombustivel[v.combustivel]}</Selo>
-                  <Selo>{v.hodometroAtual.toLocaleString("pt-BR")} km</Selo>
-                </div>
-              </Cartao>
+        <EmptyState
+          title="Nenhum veículo cadastrado."
+          description="Comece cadastrando o primeiro veículo da frota."
+          action={
+            <Link to="/veiculos/novo">
+              <Button size="sm">Novo veículo</Button>
             </Link>
-          ))}
+          }
+        />
+      ) : pag.itens && pag.itens.length === 0 ? (
+        <EmptyState title={`Nenhum veículo bate com "${busca}".`} />
+      ) : (
+        <div className="space-y-3">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Placa</TableHead>
+                <TableHead>Veículo</TableHead>
+                <TableHead>Tipo</TableHead>
+                <TableHead>Combustível</TableHead>
+                <TableHead>Hodômetro</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="w-10" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {(pag.itens ?? []).map((v) => (
+                <TableRow
+                  key={v._id}
+                  className="cursor-pointer"
+                  {...linhaClicavel(() => navigate(`/veiculos/${v._id}`))}
+                >
+                  <TableCell className="font-mono font-semibold tracking-wide text-ink">
+                    {v.placa}
+                  </TableCell>
+                  <TableCell className="max-w-48 truncate text-ink">
+                    {v.marca} {v.modelo}{" "}
+                    <span className="text-muted-ink">· {v.ano}</span>
+                  </TableCell>
+                  <TableCell className="text-muted-ink">
+                    {rotuloTipoVeiculo[v.tipo]}
+                  </TableCell>
+                  <TableCell className="text-muted-ink">
+                    {rotuloCombustivel[v.combustivel]}
+                  </TableCell>
+                  <TableCell className="font-mono text-muted-ink">
+                    {v.hodometroAtual.toLocaleString("pt-BR")} km
+                  </TableCell>
+                  <TableCell>
+                    <StatusBadge status={v.ativo ? corParaTom(corStatusVeiculo(v.status)) : "neutral"}>
+                      {v.ativo ? rotuloStatusVeiculo[v.status] : "Inativo"}
+                    </StatusBadge>
+                  </TableCell>
+                  <TableCell>
+                    <RowActions
+                      acoes={[
+                        {
+                          rotulo: "Ver detalhes",
+                          icone: Eye,
+                          aoClicar: () => navigate(`/veiculos/${v._id}`),
+                        },
+                        {
+                          rotulo: "Editar",
+                          icone: Pencil,
+                          aoClicar: () => navigate(`/veiculos/${v._id}/editar`),
+                        },
+                        {
+                          rotulo: "QR code",
+                          icone: QrCode,
+                          aoClicar: () => navigate(`/veiculos/${v._id}/qr`),
+                        },
+                      ]}
+                    />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+
+          <TablePagination
+            pagina={pag.pagina}
+            totalPaginas={pag.totalPaginas}
+            totalItens={pag.totalItens}
+            porPagina={pag.porPagina}
+            aoMudar={pag.setPagina}
+          />
         </div>
       )}
     </div>

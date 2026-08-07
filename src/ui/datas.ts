@@ -31,3 +31,12 @@ export function inputParaTimestamp(valor: string): number | undefined {
   const ms = new Date(`${valor}T12:00:00`).getTime();
   return Number.isNaN(ms) ? undefined : ms;
 }
+
+// Janela "últimos N meses", do dia 1 do mês inicial até agora. A Análise
+// (período escolhido) e o resumo de custos do Painel (fixo em 6 meses)
+// calculavam isto cada um a seu modo — mesma conta, um lugar só.
+export function janelaMeses(meses: number): { desdeEm: number; ateEm: number } {
+  const ate = new Date();
+  const desde = new Date(ate.getFullYear(), ate.getMonth() - (meses - 1), 1);
+  return { desdeEm: desde.getTime(), ateEm: ate.getTime() };
+}

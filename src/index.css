@@ -152,8 +152,15 @@ body {
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
+  /* xl e 2xl saem da cadeia de multiplicador do shadcn (14px/18px) e viram
+     literais: são os raios de CARTÃO — rounded-xl no Card/Cartao compacto,
+     rounded-2xl em todo cartão de toque do motorista (34 usos só em
+     Painel.tsx). DESIGN.md §4/§5 fixa 12px compacto / 16px de toque, com
+     teto absoluto de 16px em qualquer cartão — 18px (o valor antigo de
+     rounded-2xl) estourava esse teto silenciosamente em toda tela do
+     motorista. */
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 }
@@ -201,5 +208,20 @@ body {
   }
   html {
     @apply font-sans;
+  }
+}
+
+/* DESIGN.md §Do: toda transição de estado precisa de alternativa em
+   prefers-reduced-motion. Encolhe pra 1 frame em vez de remover — o
+   esqueleto ainda pisca uma vez pra sinalizar "carregando", só sem o
+   pulsar contínuo. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

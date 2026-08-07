@@ -1,8 +1,24 @@
 import { useState } from "react";
 import { useAction, useMutation, useQuery } from "convex/react";
+import { toast } from "sonner";
 import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
-import { Botao, Campo, Cartao, Selo } from "../../ui/primitives";
+import { Botao, Campo } from "../../ui/primitives";
+import {
+  PageHeader,
+  SectionCard,
+  StatusBadge,
+  LoadingSkeleton,
+  ConfirmDialog,
+} from "@/components/patterns";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { mensagemErro } from "../../ui/labels";
 
 export function Usuarios({
@@ -18,32 +34,40 @@ export function Usuarios({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Usuários</h1>
-        <p className="text-sm text-muted-ink">
-          Administradores e gestores do painel. O motorista não entra por aqui —
-          ele usa o QR do veículo com CPF e PIN.
-        </p>
-      </div>
+      <PageHeader
+        title="Usuários"
+        description="Administradores e gestores do painel. O motorista não entra por aqui — ele usa o QR do veículo com CPF e PIN."
+      />
 
       {papel === "admin" && <ComoEntrar podeConvidar={convite?.disponivel} />}
 
       {erro && <p className="text-sm text-crit">{erro}</p>}
 
       {usuarios === undefined ? (
-        <p className="text-sm text-muted-ink">Carregando…</p>
+        <LoadingSkeleton variant="block" count={3} />
       ) : (
-        <div className="space-y-3">
-          {usuarios.map((u) => (
-            <LinhaUsuario
-              key={u._id}
-              usuario={u}
-              podeGerenciar={papel === "admin"}
-              ehVoce={u._id === meuId}
-              onErro={setErro}
-            />
-          ))}
-        </div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Nome</TableHead>
+              <TableHead>E-mail</TableHead>
+              <TableHead>Papel</TableHead>
+              <TableHead>Situação</TableHead>
+              <TableHead className="text-right">Ações</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {usuarios.map((u) => (
+              <LinhaUsuario
+                key={u._id}
+                usuario={u}
+                podeGerenciar={papel === "admin"}
+                ehVoce={u._id === meuId}
+                onErro={setErro}
+              />
+            ))}
+          </TableBody>
+        </Table>
       )}
     </div>
   );
@@ -67,18 +91,15 @@ function ComoEntrar({ podeConvidar }: { podeConvidar: boolean | undefined }) {
   const urlDoPainel = window.location.origin;
 
   return (
-    <Cartao className="p-5">
-      <h2 className="text-sm font-semibold text-ink">
-        Como alguém vira usuário do painel
-      </h2>
-      <ol className="mt-3 space-y-1.5 text-sm text-muted-ink">
+    <SectionCard title="Como alguém vira usuário do painel">
+      <ol className="space-y-1.5 text-sm text-muted-ink">
         <li>
           <span className="font-medium text-ink">1.</span> A pessoa abre o
           endereço do painel e entra com o e-mail dela.
         </li>
         <li>
           <span className="font-medium text-ink">2.</span> Ela pede acesso e
-          aparece nesta lista como <Selo cor="amarelo">Pendente</Selo>.
+          aparece nesta lista como <StatusBadge status="warning">Pendente</StatusBadge>.
         </li>
         <li>
           <span className="font-medium text-ink">3.</span> Você ativa e escolhe
@@ -161,7 +182,7 @@ function ComoEntrar({ podeConvidar }: { podeConvidar: boolean | undefined }) {
           </div>
         </div>
       )}
-    </Cartao>
+    </SectionCard>
   );
 }
 
@@ -180,6 +201,7 @@ function LinhaUsuario({
   const definirPapel = useMutation(api.usuarios.definirPapel);
   const inativar = useMutation(api.usuarios.inativar);
   const [ocupado, setOcupado] = useState(false);
+  const [confirmandoInativar, setConfirmandoInativar] = useState(false);
 
   async function acao(fn: () => Promise<unknown>) {
     setOcupado(true);
@@ -193,36 +215,38 @@ function LinhaUsuario({
   }
 
   return (
-    <Cartao className="flex flex-wrap items-center justify-between gap-3 p-4">
-      <div className="min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="truncate font-medium text-ink">
-            {usuario.nome}
-          </span>
-          {ehVoce && <Selo>você</Selo>}
+    <TableRow>
+      <TableCell className="max-w-48 font-medium text-ink">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="truncate">{usuario.nome}</span>
+          {ehVoce && <StatusBadge status="neutral">você</StatusBadge>}
         </div>
-        <div className="truncate text-xs text-muted-ink">
-          {usuario.email || "sem e-mail"}
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2">
-        <Selo cor={usuario.papel === "admin" ? "verde" : "azul"}>
+      </TableCell>
+      <TableCell className="max-w-56 truncate text-muted-ink">
+        {usuario.email || "sem e-mail"}
+      </TableCell>
+      <TableCell>
+        <StatusBadge status={usuario.papel === "admin" ? "success" : "info"}>
           {usuario.papel === "admin" ? "Administrador" : "Gestor"}
-        </Selo>
-        <Selo cor={usuario.ativo ? "verde" : "amarelo"}>
+        </StatusBadge>
+      </TableCell>
+      <TableCell>
+        <StatusBadge status={usuario.ativo ? "success" : "warning"}>
           {usuario.ativo ? "Ativo" : "Pendente"}
-        </Selo>
-
+        </StatusBadge>
+      </TableCell>
+      <TableCell>
         {podeGerenciar && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-end gap-2">
             {!usuario.ativo ? (
               <Botao
                 variante="secundario"
                 disabled={ocupado}
                 onClick={() =>
                   acao(() =>
-                    ativar({ usuarioId: usuario._id, papel: usuario.papel }),
+                    ativar({ usuarioId: usuario._id, papel: usuario.papel }).then(() =>
+                      toast.success("Usuário ativado."),
+                    ),
                   )
                 }
               >
@@ -250,9 +274,7 @@ function LinhaUsuario({
                   <Botao
                     variante="perigo"
                     disabled={ocupado}
-                    onClick={() =>
-                      acao(() => inativar({ usuarioId: usuario._id }))
-                    }
+                    onClick={() => setConfirmandoInativar(true)}
                   >
                     Inativar
                   </Botao>
@@ -261,7 +283,25 @@ function LinhaUsuario({
             )}
           </div>
         )}
-      </div>
-    </Cartao>
+      </TableCell>
+
+      <ConfirmDialog
+        aberto={confirmandoInativar}
+        aoMudar={setConfirmandoInativar}
+        titulo={`Inativar ${usuario.nome}?`}
+        descricao="Ela perde o acesso ao painel imediatamente. Pode ser reativada depois, sem perder o histórico."
+        textoConfirmar="Inativar"
+        destrutivo
+        ocupado={ocupado}
+        aoConfirmar={() => {
+          setConfirmandoInativar(false);
+          void acao(() =>
+            inativar({ usuarioId: usuario._id }).then(() =>
+              toast.success("Usuário inativado."),
+            ),
+          );
+        }}
+      />
+    </TableRow>
   );
 }

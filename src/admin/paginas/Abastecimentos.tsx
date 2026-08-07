@@ -3,7 +3,19 @@ import { useMutation, useQuery } from "convex/react";
 import { Link } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { Botao, Campo, Cartao, Selecao, Selo } from "../../ui/primitives";
+import { Botao, Campo, Cartao, Selecao } from "../../ui/primitives";
+import {
+  PageHeader,
+  ActionBar,
+  FilterBar,
+  FilterPills,
+  FormDialog,
+  StatsCard,
+  StatusBadge,
+  EmptyState,
+  LoadingSkeleton,
+  type StatusTone,
+} from "@/components/patterns";
 import { formatarData, inputParaTimestamp, timestampParaInput } from "../../ui/datas";
 import {
   centavosParaTexto,
@@ -20,6 +32,12 @@ import {
 } from "../../ui/labels";
 import { EnvioArquivo } from "../EnvioArquivo";
 
+const TOM_RESPONSAVEL: Record<string, StatusTone> = {
+  empresa: "info",
+  comodatario: "warning",
+  motorista: "neutral",
+};
+
 type Responsavel = (typeof responsaveisFinanceiros)[number];
 
 // Abastecimento é o maior custo variável da frota — e o único que devolve um
@@ -32,10 +50,10 @@ type Responsavel = (typeof responsaveisFinanceiros)[number];
 // Recortes de período. Presets em linha, não calendário: ninguém briga com uma
 // grade de datas para pedir "últimos 30 dias".
 const PERIODOS = [
-  { chave: "30", rotulo: "30 dias", dias: 30 },
-  { chave: "90", rotulo: "90 dias", dias: 90 },
-  { chave: "365", rotulo: "12 meses", dias: 365 },
-  { chave: "tudo", rotulo: "Tudo", dias: null },
+  { chave: 30, rotulo: "30 dias" },
+  { chave: 90, rotulo: "90 dias" },
+  { chave: 365, rotulo: "12 meses" },
+  { chave: null, rotulo: "Tudo" },
 ] as const;
 
 export function Abastecimentos({ papel }: { papel: "admin" | "gestor" }) {
@@ -75,48 +93,24 @@ export function Abastecimentos({ papel }: { papel: "admin" | "gestor" }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Abastecimentos
-          </h1>
-          <p className="text-sm text-muted-ink">
-            O motorista lança na pista. Aqui entra a nota que chegou no papel — e
-            se corrige quem paga.
-          </p>
-        </div>
-        <Botao onClick={() => setCriando((v) => !v)}>
-          {criando ? "Cancelar" : "+ Lançar abastecimento"}
-        </Botao>
-      </div>
+      <PageHeader
+        title="Abastecimentos"
+        description="O motorista lança na pista. Aqui entra a nota que chegou no papel — e se corrige quem paga."
+      />
 
-      {criando && <NovoAbastecimento aoTerminar={() => setCriando(false)} />}
+      <ActionBar>
+        <Botao onClick={() => setCriando(true)}>+ Lançar abastecimento</Botao>
+      </ActionBar>
+
+      <FormDialog aberto={criando} aoMudar={setCriando} titulo="Lançar abastecimento">
+        <NovoAbastecimento aoTerminar={() => setCriando(false)} />
+      </FormDialog>
 
       {/* Uma linha só, acima do que ela recorta. Os indicadores abaixo somam
           exatamente o que a lista mostra — filtro que move a lista e não move o
           total é a forma mais rápida de perder a confiança no número. */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div
-          role="radiogroup"
-          aria-label="Período"
-          className="inline-flex rounded-lg border border-line bg-surface p-0.5"
-        >
-          {PERIODOS.map((p) => (
-            <button
-              key={p.chave}
-              role="radio"
-              aria-checked={dias === p.dias}
-              onClick={() => setDias(p.dias)}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
-                dias === p.dias
-                  ? "bg-primary text-on-primary"
-                  : "text-muted-ink hover:text-ink"
-              }`}
-            >
-              {p.rotulo}
-            </button>
-          ))}
-        </div>
+      <FilterBar>
+        <FilterPills opcoes={PERIODOS} valor={dias} aoMudar={setDias} ariaLabel="Período" />
 
         <select
           aria-label="Veículo"
@@ -180,73 +174,76 @@ export function Abastecimentos({ papel }: { papel: "admin" | "gestor" }) {
             limpar
           </button>
         )}
-      </div>
+      </FilterBar>
 
       {dados && dados.itens.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Indicador
-            rotulo="Combustível da empresa"
-            valor={formatarMoeda(dados.totais.empresa)}
-            nota={`${dados.itens.length} lançamento${dados.itens.length === 1 ? "" : "s"} no recorte`}
+          <StatsCard
+            label="Combustível da empresa"
+            value={formatarMoeda(dados.totais.empresa)}
+            hint={`${dados.itens.length} lançamento${dados.itens.length === 1 ? "" : "s"} no recorte`}
+            mono
           />
-          <Indicador
-            rotulo="Por conta do comodatário"
-            valor={formatarMoeda(dados.totais.comodatario)}
-            nota="não entra no custo da empresa"
+          <StatsCard
+            label="Por conta do comodatário"
+            value={formatarMoeda(dados.totais.comodatario)}
+            hint="não entra no custo da empresa"
+            mono
           />
-          <Indicador
-            rotulo="Consumo médio"
-            valor={
+          <StatsCard
+            label="Consumo médio"
+            value={
               dados.consumoMedio !== undefined
                 ? `${dados.consumoMedio.toLocaleString("pt-BR")} km/l`
                 : "—"
             }
-            nota={
+            hint={
               dados.medidos > 0
                 ? `${dados.medidos} medição${dados.medidos === 1 ? "" : "ões"} entre tanques cheios`
                 : "precisa de dois tanques cheios seguidos"
             }
+            mono
           />
-          <Indicador
-            rotulo="Custo por km"
-            valor={
+          <StatsCard
+            label="Custo por km"
+            value={
               dados.custoPorKmMedio !== undefined
                 ? formatarMoeda(Math.round(dados.custoPorKmMedio))
                 : "—"
             }
-            nota="médio, só combustível"
+            hint="médio, só combustível"
+            mono
           />
         </div>
       )}
 
       {dados === undefined ? (
-        <div className="space-y-2">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-20 animate-pulse rounded-xl bg-chip" />
-          ))}
-        </div>
+        <LoadingSkeleton variant="row" count={3} />
       ) : dados.itens.length === 0 ? (
-        <Cartao className="p-8 text-center text-sm text-muted-ink">
-          {dados.totalNoPeriodo > 0 || filtrando ? (
-            <>
-              Nenhum abastecimento com esse recorte.
-              {dados.totalNoPeriodo > 0 && (
-                <> O período tem {dados.totalNoPeriodo} lançamento(s).</>
-              )}{" "}
-              <button
-                onClick={limparFiltros}
-                className="font-medium underline underline-offset-2"
-              >
-                Limpar filtros
-              </button>
-            </>
-          ) : (
-            <>
-              Nenhum abastecimento registrado. O primeiro não traz km/l — ele é
-              a base do segundo.
-            </>
-          )}
-        </Cartao>
+        <EmptyState
+          title={
+            dados.totalNoPeriodo > 0 || filtrando
+              ? "Nenhum abastecimento com esse recorte."
+              : "Nenhum abastecimento registrado."
+          }
+          description={
+            dados.totalNoPeriodo > 0 || filtrando ? (
+              <>
+                {dados.totalNoPeriodo > 0 && (
+                  <>O período tem {dados.totalNoPeriodo} lançamento(s). </>
+                )}
+                <button
+                  onClick={limparFiltros}
+                  className="font-medium underline underline-offset-2"
+                >
+                  Limpar filtros
+                </button>
+              </>
+            ) : (
+              "O primeiro não traz km/l — ele é a base do segundo."
+            )
+          }
+        />
       ) : (
         <div className="space-y-2">
           {dados.itens.map((a) => (
@@ -255,26 +252,6 @@ export function Abastecimentos({ papel }: { papel: "admin" | "gestor" }) {
         </div>
       )}
     </div>
-  );
-}
-
-function Indicador({
-  rotulo,
-  valor,
-  nota,
-}: {
-  rotulo: string;
-  valor: string;
-  nota: string;
-}) {
-  return (
-    <Cartao className="p-4">
-      <div className="text-xs text-muted-ink">{rotulo}</div>
-      <div className="mt-1 font-mono text-xl font-semibold text-ink">
-        {valor}
-      </div>
-      <div className="mt-1 text-xs text-muted-ink">{nota}</div>
-    </Cartao>
   );
 }
 
@@ -315,18 +292,10 @@ function LinhaAbastecimento({
             >
               {a.placa}
             </Link>
-            <Selo
-              cor={
-                a.responsavelFinanceiro === "empresa"
-                  ? "azul"
-                  : a.responsavelFinanceiro === "comodatario"
-                    ? "amarelo"
-                    : "cinza"
-              }
-            >
+            <StatusBadge status={TOM_RESPONSAVEL[a.responsavelFinanceiro] ?? "neutral"}>
               {rotuloResponsavel[a.responsavelFinanceiro]}
-            </Selo>
-            {!a.tanqueCheio && <Selo>Parcial</Selo>}
+            </StatusBadge>
+            {!a.tanqueCheio && <StatusBadge status="neutral">Parcial</StatusBadge>}
           </div>
           <p className="mt-1 text-xs text-muted-ink">
             {formatarData(a.dataEm)} · {a.motoristaNome} ·{" "}
@@ -412,7 +381,7 @@ function Correcao({
 
   return (
     <div className="mt-4 space-y-3 border-t border-line pt-4">
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Selecao
           label="Quem paga"
           value={responsavel}
@@ -542,7 +511,7 @@ function NovoAbastecimento({ aoTerminar }: { aoTerminar: () => void }) {
   const litrosNumero = Number(litros.replace(",", ".")) || 0;
 
   return (
-    <Cartao className="space-y-4 p-5">
+    <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Selecao
           label="Veículo"
@@ -720,6 +689,6 @@ function NovoAbastecimento({ aoTerminar }: { aoTerminar: () => void }) {
           Cancelar
         </Botao>
       </div>
-    </Cartao>
+    </div>
   );
 }

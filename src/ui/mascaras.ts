@@ -104,11 +104,6 @@ export function exibirTelefone(valor: string | undefined): string {
   return formatado || valor;
 }
 
-export function exibirCnpj(valor: string | undefined): string {
-  if (!valor) return "—";
-  return mascararCnpj(valor);
-}
-
 /** Só os dígitos, para gravar. Toda máscara desfaz por aqui. */
 export function apenasDigitos(valor: string): string {
   return valor.replace(/\D/g, "");

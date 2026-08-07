@@ -20,6 +20,7 @@ const combustivel = v.union(
   v.literal("diesel"),
   v.literal("diesel_s10"),
   v.literal("gnv"),
+  v.literal("eletrico"),
 );
 
 // Normaliza a placa para comparação única por empresa: sem espaço/hífen, maiúscula.

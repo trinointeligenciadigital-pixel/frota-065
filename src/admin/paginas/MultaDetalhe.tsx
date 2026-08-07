@@ -3,7 +3,13 @@ import { useMutation, useQuery } from "convex/react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { Botao, Campo, Cartao, Selecao, Selo } from "../../ui/primitives";
+import { Botao, Campo, CampoCheckbox, Selecao } from "../../ui/primitives";
+import {
+  LoadingSkeleton,
+  SectionCard,
+  StatusBadge,
+  type StatusTone,
+} from "@/components/patterns";
 import { formatarData, formatarDataHora } from "../../ui/datas";
 import { formatarMoeda } from "../../ui/moeda";
 import {
@@ -20,6 +26,13 @@ import {
 } from "../../ui/labels";
 import { HistoricoDoRegistro } from "../Auditoria";
 
+const TOM_INDICACAO: Record<string, StatusTone> = {
+  indicada: "success",
+  expirada: "critical",
+  nao_aplicavel: "neutral",
+  pendente: "warning",
+};
+
 export function MultaDetalhe() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -30,7 +43,7 @@ export function MultaDetalhe() {
   });
 
   if (dados === undefined) {
-    return <div className="h-64 animate-pulse rounded-xl bg-chip" />;
+    return <LoadingSkeleton variant="block" count={3} />;
   }
 
   const { multa: m, candidatos } = dados;
@@ -46,19 +59,9 @@ export function MultaDetalhe() {
             >
               {m.placa}
             </Link>
-            <Selo
-              cor={
-                m.statusIndicacao === "indicada"
-                  ? "verde"
-                  : m.statusIndicacao === "expirada"
-                    ? "vermelho"
-                    : m.statusIndicacao === "nao_aplicavel"
-                      ? "cinza"
-                      : "amarelo"
-              }
-            >
+            <StatusBadge status={TOM_INDICACAO[m.statusIndicacao] ?? "neutral"}>
               {rotuloStatusIndicacao[m.statusIndicacao]}
-            </Selo>
+            </StatusBadge>
           </div>
           <p className="mt-1 text-sm text-muted-ink">
             Auto {m.autoInfracao} · {m.orgaoAutuador}
@@ -71,9 +74,8 @@ export function MultaDetalhe() {
 
       <PainelPrazo multa={m} />
 
-      <Cartao className="p-5">
-        <h2 className="text-sm font-semibold">A infração</h2>
-        <p className="mt-2 text-sm text-ink">{m.descricao}</p>
+      <SectionCard title="A infração">
+        <p className="text-sm text-ink">{m.descricao}</p>
         <dl className="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
           <div>
             <dt className="text-xs text-muted-ink">Cometida em</dt>
@@ -95,39 +97,36 @@ export function MultaDetalhe() {
             <dd className="font-mono font-semibold">{formatarMoeda(m.valor)}</dd>
           </div>
         </dl>
-      </Cartao>
+      </SectionCard>
 
       {m.statusIndicacao === "pendente" || m.statusIndicacao === "expirada" ? (
         <Indicacao multa={m} candidatos={candidatos} />
       ) : m.motoristaIndicadoId ? (
-        <Cartao className="p-5">
-          <h2 className="text-sm font-semibold">Condutor indicado</h2>
-          <p className="mt-2 text-lg font-medium text-ink">{m.indicadoNome}</p>
+        <SectionCard title="Condutor indicado">
+          <p className="text-lg font-medium text-ink">{m.indicadoNome}</p>
           <p className="mt-1 text-xs text-muted-ink">
             Indicado em {formatarDataHora(m.indicadaEm)}
             {m.cienciaConfirmadaEm
               ? ` · ciência confirmada pelo motorista em ${formatarData(m.cienciaConfirmadaEm)}`
               : " · aguardando o motorista dar ciência no app"}
           </p>
-        </Cartao>
+        </SectionCard>
       ) : (
-        <Cartao className="p-5 text-sm text-muted-ink">
-          Esta multa foi marcada como sem indicação aplicável.
-        </Cartao>
+        <SectionCard>
+          <p className="text-sm text-muted-ink">
+            Esta multa foi marcada como sem indicação aplicável.
+          </p>
+        </SectionCard>
       )}
 
       <Situacao multa={m} />
 
-      <Cartao className="p-5">
-        <h2 className="text-sm font-semibold">Histórico desta multa</h2>
-        <p className="mt-1 text-xs text-muted-ink">
-          Quem lançou, quem indicou, o que mudou e quando. Não pode ser editado
-          nem apagado.
-        </p>
-        <div className="mt-3">
-          <HistoricoDoRegistro tabela="multas" registroId={m._id} />
-        </div>
-      </Cartao>
+      <SectionCard
+        title="Histórico desta multa"
+        description="Quem lançou, quem indicou, o que mudou e quando. Não pode ser editado nem apagado."
+      >
+        <HistoricoDoRegistro tabela="multas" registroId={m._id} />
+      </SectionCard>
     </div>
   );
 }
@@ -228,9 +227,7 @@ function Indicacao({
     escolhido !== m.motoristaSugeridoId;
 
   return (
-    <Cartao className="p-5">
-      <h2 className="text-sm font-semibold">Indicação de condutor</h2>
-
+    <SectionCard title="Indicação de condutor">
       {/* A sugestão vem com a justificativa. Sugestão sem explicação vira
           confirmação no automático — que é exatamente o que não pode acontecer
           quando o efeito é transferir pontos na CNH de alguém. */}
@@ -280,25 +277,26 @@ function Indicacao({
           </p>
         )}
 
-        <label className="flex items-start gap-2 rounded-lg bg-ground p-3 text-sm">
-          <input
-            type="checkbox"
-            checked={confirmo}
-            onChange={(e) => setConfirmo(e.target.checked)}
-            className="mt-0.5 size-4 rounded border-line"
-          />
-          <span>
-            Confirmo que conferi quem estava com o veículo em{" "}
-            {formatarDataHora(m.cometidaEm)}.
-            <span className="mt-0.5 block text-xs text-muted-ink">
-              A indicação transfere os {m.pontos} ponto
-              {m.pontos === 1 ? "" : "s"} para a CNH dessa pessoa. Não é
-              reversível pelo sistema.
+        <CampoCheckbox
+          className="items-start rounded-lg bg-ground p-3"
+          checked={confirmo}
+          onCheckedChange={setConfirmo}
+          label={
+            <span>
+              Confirmo que conferi quem estava com o veículo em{" "}
+              {formatarDataHora(m.cometidaEm)}.
+              <span className="mt-0.5 block text-xs text-muted-ink">
+                A indicação transfere os {m.pontos} ponto
+                {m.pontos === 1 ? "" : "s"} para a CNH dessa pessoa. Não é
+                reversível pelo sistema.
+              </span>
             </span>
-          </span>
-        </label>
+          }
+        />
 
-        {erro && <p className="text-sm text-crit">{erro}</p>}
+        {erro && (
+          <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">{erro}</p>
+        )}
 
         <div className="flex flex-wrap gap-2">
           <Botao
@@ -365,7 +363,7 @@ function Indicacao({
           </div>
         )}
       </div>
-    </Cartao>
+    </SectionCard>
   );
 }
 
@@ -383,9 +381,8 @@ function Situacao({ multa: m }: { multa: MultaDetalhada }) {
   }
 
   return (
-    <Cartao className="p-5">
-      <h2 className="text-sm font-semibold">Situação</h2>
-      <div className="mt-3 grid gap-3 sm:grid-cols-3">
+    <SectionCard title="Situação">
+      <div className="grid gap-3 sm:grid-cols-3">
         <Selecao
           label="Recurso"
           value={m.statusRecurso}
@@ -420,7 +417,9 @@ function Situacao({ multa: m }: { multa: MultaDetalhada }) {
           ))}
         </Selecao>
       </div>
-      {erro && <p className="mt-3 text-sm text-crit">{erro}</p>}
-    </Cartao>
+      {erro && (
+        <p className="mt-3 rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">{erro}</p>
+      )}
+    </SectionCard>
   );
 }

@@ -626,7 +626,13 @@ export function MotoristaPainel({
               </section>
             )}
 
-            {permissoes.podePreencherChecklist && (
+            {/* Fora daqui, "de saída" só sobrevive pra comodato: lá não existe
+                "Iniciar saída" pra encadear o checklist, então este botão é a
+                única porta de entrada. Com saída aberta (retorno) ou pool
+                sem viagem em andamento (onde "Iniciar saída" já encadeia o
+                checklist sozinho), manter os dois seria dois caminhos pro
+                mesmo lugar — e aqui é justamente redundante. */}
+            {permissoes.podePreencherChecklist && (aberta || comodato) && (
               <button
                 onClick={preencherChecklistAvulso}
                 className="w-full rounded-xl border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"

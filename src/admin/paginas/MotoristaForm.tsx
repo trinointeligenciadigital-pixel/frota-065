@@ -4,7 +4,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { cpfValido, formatarCpf } from "../../../convex/lib/cpf";
-import { Botao, Campo, Cartao, Selecao } from "../../ui/primitives";
+import { Botao, Campo, CampoData, Cartao, Selecao } from "../../ui/primitives";
+import { PageHeader } from "@/components/patterns";
 import { mensagemErro, rotuloTipoMotorista } from "../../ui/labels";
 import { inputParaTimestamp, timestampParaInput } from "../../ui/datas";
 import {
@@ -14,7 +15,7 @@ import {
   mascararCpf,
   mascararTelefone,
 } from "../../ui/mascaras";
-import { PinProvisorio } from "./PinProvisorio";
+import { PinProvisorio } from "../PinProvisorio";
 
 type Tipo = "motorista" | "revendedor";
 
@@ -134,9 +135,7 @@ export function MotoristaForm() {
   if (criado) {
     return (
       <div className="mx-auto max-w-2xl space-y-6">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Motorista cadastrado
-        </h1>
+        <PageHeader title="Motorista cadastrado" />
         <PinProvisorio
           pin={criado.pin}
           nome={form.nome}
@@ -156,9 +155,7 @@ export function MotoristaForm() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">
-        {editando ? "Editar motorista" : "Novo motorista"}
-      </h1>
+      <PageHeader title={editando ? "Editar motorista" : "Novo motorista"} />
 
       <Cartao className="p-6">
         <form onSubmit={enviar} className="space-y-4">
@@ -241,9 +238,8 @@ export function MotoristaForm() {
               }
               placeholder="B, D, AE…"
             />
-            <Campo
+            <CampoData
               label="CNH — validade (opcional)"
-              type="date"
               value={form.cnhValidade}
               onChange={(e) => set("cnhValidade", e.target.value)}
               hint="Aparece no painel do motorista quando estiver perto de vencer."
@@ -262,7 +258,9 @@ export function MotoristaForm() {
             </p>
           )}
 
-          {erro && <p className="text-sm text-crit">{erro}</p>}
+          {erro && (
+            <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">{erro}</p>
+          )}
 
           <div className="flex gap-3 pt-2">
             <Botao type="submit" disabled={enviando}>

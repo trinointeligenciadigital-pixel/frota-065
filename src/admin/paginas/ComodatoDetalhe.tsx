@@ -3,7 +3,15 @@ import { useMutation, useQuery } from "convex/react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { Botao, Campo, Cartao, Selo } from "../../ui/primitives";
+import { Botao, Campo, Cartao } from "../../ui/primitives";
+import {
+  EmptyState,
+  LoadingSkeleton,
+  SectionCard,
+  StatusBadge,
+  Timeline,
+  TimelineItem,
+} from "@/components/patterns";
 import { formatarData, formatarDataHora } from "../../ui/datas";
 import {
   mensagemErro,
@@ -41,7 +49,7 @@ export function ComodatoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
   });
 
   if (contrato === undefined) {
-    return <p className="text-sm text-muted-ink">Carregando…</p>;
+    return <LoadingSkeleton variant="block" count={3} />;
   }
 
   return (
@@ -55,9 +63,9 @@ export function ComodatoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
             >
               {contrato.placa}
             </Link>
-            <Selo cor={contrato.status === "ativo" ? "amarelo" : "cinza"}>
+            <StatusBadge status={contrato.status === "ativo" ? "warning" : "neutral"}>
               {rotuloStatusContrato[contrato.status]}
-            </Selo>
+            </StatusBadge>
           </div>
           <p className="text-sm text-muted-ink">
             Contrato {contrato.numero} ·{" "}
@@ -89,9 +97,8 @@ export function ComodatoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
         </div>
       )}
 
-      <Cartao className="p-5">
-        <h2 className="text-sm font-semibold">Contrato</h2>
-        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
+      <SectionCard title="Contrato">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
           <div>
             <dt className="text-xs text-muted-ink">Entrega</dt>
             <dd>{formatarData(contrato.inicioEm)}</dd>
@@ -153,11 +160,10 @@ export function ComodatoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
             {contrato.observacoes}
           </p>
         )}
-      </Cartao>
+      </SectionCard>
 
-      <Cartao className="p-5">
-        <h2 className="text-sm font-semibold">Quem paga o quê</h2>
-        <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+      <SectionCard title="Quem paga o quê">
+        <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
           {responsabilidadesContrato.map((r) => (
             <div key={r.chave}>
               <dt className="text-xs text-muted-ink">{r.rotulo}</dt>
@@ -167,7 +173,7 @@ export function ComodatoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
             </div>
           ))}
         </dl>
-      </Cartao>
+      </SectionCard>
 
       <Termo contrato={contrato} />
 
@@ -176,9 +182,7 @@ export function ComodatoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
       <section className="space-y-3">
         <h2 className="text-sm font-semibold">Entrega e devolução</h2>
         {contrato.checklists.length === 0 ? (
-          <Cartao className="p-5 text-sm text-muted-ink">
-            Nenhum checklist registrado.
-          </Cartao>
+          <EmptyState title="Nenhum checklist registrado." />
         ) : (
           contrato.checklists
             .slice()
@@ -274,15 +278,11 @@ function Termo({
   const [erro, setErro] = useState<string | null>(null);
 
   return (
-    <Cartao className="space-y-3 p-5">
-      <div>
-        <h2 className="text-sm font-semibold">Termo de comodato</h2>
-        <p className="text-xs text-muted-ink">
-          O sistema gera o termo para impressão. O PDF assinado volta aqui como
-          anexo — é ele que vale numa discussão.
-        </p>
-      </div>
-
+    <SectionCard
+      title="Termo de comodato"
+      description="O sistema gera o termo para impressão. O PDF assinado volta aqui como anexo — é ele que vale numa discussão."
+      className="space-y-3"
+    >
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-ink">
         {contrato.termoGeradoEm && (
           <span>Gerado em {formatarDataHora(contrato.termoGeradoEm)}.</span>
@@ -315,8 +315,10 @@ function Termo({
           }
         }}
       />
-      {erro && <p className="text-sm text-crit">{erro}</p>}
-    </Cartao>
+      {erro && (
+        <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">{erro}</p>
+      )}
+    </SectionCard>
   );
 }
 
@@ -336,51 +338,48 @@ function CheckIns({
   };
 }) {
   return (
-    <Cartao className="p-5">
-      <h2 className="text-sm font-semibold">
-        Check-ins{" "}
-        <span className="font-normal text-muted-ink">
-          ({contrato.checkIns.length})
-        </span>
-      </h2>
+    <SectionCard
+      title="Check-ins"
+      action={
+        <span className="text-xs text-muted-ink">{contrato.checkIns.length}</span>
+      }
+    >
       {contrato.checkIns.length === 0 ? (
-        <p className="mt-2 text-sm text-muted-ink">
-          Nenhum check-in registrado. O comodatário registra pelo QR do veículo.
-        </p>
+        <EmptyState
+          variant="inline"
+          title="Nenhum check-in registrado."
+          description="O comodatário registra pelo QR do veículo."
+        />
       ) : (
-        <ul className="mt-3 space-y-2">
+        <Timeline>
           {contrato.checkIns.map((c) => (
-            <li
+            <TimelineItem
               key={c._id}
-              className="flex items-center gap-3 rounded-lg bg-ground p-2.5"
+              tone="neutral"
+              title={`${c.hodometro.toLocaleString("pt-BR")} km`}
+              meta={formatarDataHora(c.registradoEm)}
             >
-              {c.fotoUrl && (
-                <a href={c.fotoUrl} target="_blank" rel="noreferrer">
-                  <img
-                    src={c.fotoUrl}
-                    alt="Hodômetro"
-                    className="h-14 w-20 shrink-0 rounded-md object-cover"
-                  />
-                </a>
-              )}
-              <div className="min-w-0 text-sm">
-                <div className="font-medium">
-                  {c.hodometro.toLocaleString("pt-BR")} km
-                </div>
-                <div className="text-xs text-muted-ink">
-                  {formatarDataHora(c.registradoEm)}
-                </div>
+              <div className="mt-1 flex items-center gap-3">
+                {c.fotoUrl && (
+                  <a href={c.fotoUrl} target="_blank" rel="noreferrer">
+                    <img
+                      src={c.fotoUrl}
+                      alt="Hodômetro"
+                      className="h-14 w-20 shrink-0 rounded-md object-cover"
+                    />
+                  </a>
+                )}
                 {c.observacoes && (
                   <div className="truncate text-xs text-muted-ink">
                     {c.observacoes}
                   </div>
                 )}
               </div>
-            </li>
+            </TimelineItem>
           ))}
-        </ul>
+        </Timeline>
       )}
-    </Cartao>
+    </SectionCard>
   );
 }
 
@@ -426,7 +425,7 @@ function Devolucao({
   }
 
   return (
-    <Cartao className="space-y-4 p-5">
+    <SectionCard className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold">Devolução</h2>
@@ -485,6 +484,6 @@ function Devolucao({
           </Botao>
         </div>
       )}
-    </Cartao>
+    </SectionCard>
   );
 }

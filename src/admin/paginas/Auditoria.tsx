@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
-import { Botao, Cartao } from "../../ui/primitives";
+import { PageHeader, FilterBar, EmptyState, LoadingSkeleton } from "@/components/patterns";
+import { Button } from "@/components/ui/button";
 import { LinhaAuditoria, rotuloTabela } from "../Auditoria";
 
 // A trilha de auditoria, inteira.
@@ -9,6 +10,11 @@ import { LinhaAuditoria, rotuloTabela } from "../Auditoria";
 // É a peça que sustenta o posicionamento do produto: prova, não anotação. Toda
 // mutation do sistema escreve aqui, a tabela é append-only, e agora ela pode
 // ser lida — que era o que faltava para a promessa valer alguma coisa.
+//
+// Fica como lista, não <table>: cada linha é um registro de log de largura
+// variável (quem, o quê, antes/depois) — o mesmo <LinhaAuditoria> que a aba
+// de histórico do veículo já usa. Forçar em colunas fixas cortaria o "antes →
+// depois" que é o motivo da tela existir.
 export function Auditoria() {
   const [tabela, setTabela] = useState<string | undefined>(undefined);
   const registros = useQuery(api.auditoria.listar, { tabela, limite: 150 });
@@ -16,43 +22,38 @@ export function Auditoria() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Auditoria</h1>
-        <p className="text-sm text-muted-ink">
-          Tudo que foi criado, alterado ou encerrado, com autor e hora. O
-          registro não pode ser editado nem apagado por ninguém — nem por
-          administrador.
-        </p>
-      </div>
+      <PageHeader
+        title="Auditoria"
+        description="Tudo que foi criado, alterado ou encerrado, com autor e hora. O registro não pode ser editado nem apagado por ninguém — nem por administrador."
+      />
 
-      <div className="flex flex-wrap gap-2">
-        <Botao
-          variante={tabela === undefined ? "primario" : "secundario"}
+      <FilterBar>
+        <Button
+          variant={tabela === undefined ? "default" : "outline"}
+          size="sm"
           onClick={() => setTabela(undefined)}
         >
           Tudo
-        </Botao>
+        </Button>
         {(tabelas ?? []).map((t) => (
-          <Botao
+          <Button
             key={t}
-            variante={tabela === t ? "primario" : "secundario"}
+            variant={tabela === t ? "default" : "outline"}
+            size="sm"
             onClick={() => setTabela(t)}
           >
             {rotuloTabela[t] ?? t}
-          </Botao>
+          </Button>
         ))}
-      </div>
+      </FilterBar>
 
       {registros === undefined ? (
-        <div className="space-y-2">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-24 animate-pulse rounded-xl bg-chip" />
-          ))}
-        </div>
+        <LoadingSkeleton variant="block" count={4} />
       ) : registros.length === 0 ? (
-        <Cartao className="p-8 text-center text-sm text-muted-ink">
-          Nenhum registro ainda. A trilha começa no primeiro cadastro.
-        </Cartao>
+        <EmptyState
+          title="Nenhum registro ainda."
+          description="A trilha começa no primeiro cadastro."
+        />
       ) : (
         <ul className="space-y-2">
           {registros.map((r) => (

@@ -1,8 +1,31 @@
 import { useState } from "react";
 import { useQuery } from "convex/react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { Eye, Plus } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
-import { Botao, Cartao, Selo } from "../../ui/primitives";
+import {
+  PageHeader,
+  ActionBar,
+  FilterBar,
+  FilterPills,
+  TablePagination,
+  RowActions,
+  StatusBadge,
+  EmptyState,
+  LoadingSkeleton,
+  type StatusTone,
+} from "@/components/patterns";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { usePaginacaoClient } from "@/lib/paginacao";
+import { linhaClicavel } from "@/lib/linha-clicavel";
 import { formatarData } from "../../ui/datas";
 import { formatarMoeda } from "../../ui/moeda";
 import {
@@ -10,6 +33,11 @@ import {
   rotuloStatusIndicacao,
   rotuloStatusPagamento,
 } from "../../ui/labels";
+
+const FILTRO_PENDENTES = [
+  { chave: true, rotulo: "Aguardando indicação" },
+  { chave: false, rotulo: "Todas" },
+] as const;
 
 // A tela existe para uma pergunta só: qual multa vence primeiro?
 //
@@ -22,26 +50,29 @@ export function Multas() {
   // lê relógio, senão a contagem congelaria no valor do cache.
   const [agora] = useState(() => Date.now());
   const multas = useQuery(api.multas.listar, { agora, apenasPendentes });
+  const navigate = useNavigate();
 
   const pendentes = (multas ?? []).filter(
     (m) => m.statusIndicacao === "pendente",
   );
   const criticas = pendentes.filter((m) => m.severidade === "critico");
 
+  const pag = usePaginacaoClient(multas, 10, apenasPendentes);
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Multas</h1>
-          <p className="text-sm text-muted-ink">
-            Indicação de condutor em até 30 dias da notificação (CTB art. 257
-            §8º). Sem indicar, a multa é paga em dobro.
-          </p>
-        </div>
-        <Link to="/multas/nova">
-          <Botao>+ Lançar multa</Botao>
-        </Link>
-      </div>
+      <PageHeader
+        title="Multas"
+        description="Indicação de condutor em até 30 dias da notificação (CTB art. 257 §8º). Sem indicar, a multa é paga em dobro."
+        actions={
+          <Link to="/multas/nova">
+            <Button>
+              <Plus data-icon="inline-start" />
+              Lançar multa
+            </Button>
+          </Link>
+        }
+      />
 
       {criticas.length > 0 && (
         <div className="rounded-xl bg-crit-soft px-4 py-3 text-sm text-crit">
@@ -53,133 +84,135 @@ export function Multas() {
         </div>
       )}
 
-      <div className="flex gap-2">
-        <Botao
-          variante={apenasPendentes ? "primario" : "secundario"}
-          onClick={() => setApenasPendentes(true)}
-        >
-          Aguardando indicação
-        </Botao>
-        <Botao
-          variante={apenasPendentes ? "secundario" : "primario"}
-          onClick={() => setApenasPendentes(false)}
-        >
-          Todas
-        </Botao>
-      </div>
+      <ActionBar align="between">
+        <FilterBar>
+          <FilterPills
+            opcoes={FILTRO_PENDENTES}
+            valor={apenasPendentes}
+            aoMudar={setApenasPendentes}
+            ariaLabel="Filtro"
+          />
+        </FilterBar>
+      </ActionBar>
 
       {multas === undefined ? (
-        <div className="space-y-3">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-28 animate-pulse rounded-xl bg-chip" />
-          ))}
-        </div>
+        <LoadingSkeleton variant="block" count={4} />
       ) : multas.length === 0 ? (
-        <Cartao className="p-8 text-center text-sm text-muted-ink">
-          {apenasPendentes
-            ? "Nenhuma multa aguardando indicação. Nenhum prazo correndo contra a empresa."
-            : "Nenhuma multa lançada."}
-        </Cartao>
+        <EmptyState
+          title={
+            apenasPendentes
+              ? "Nenhuma multa aguardando indicação."
+              : "Nenhuma multa lançada."
+          }
+          description={
+            apenasPendentes ? "Nenhum prazo correndo contra a empresa." : undefined
+          }
+        />
       ) : (
         <div className="space-y-3">
-          {multas.map((m) => (
-            <LinhaMulta key={m._id} multa={m} />
-          ))}
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Placa</TableHead>
+                <TableHead>Infração</TableHead>
+                <TableHead>Gravidade</TableHead>
+                <TableHead>Indicação</TableHead>
+                <TableHead>Prazo</TableHead>
+                <TableHead>Valor</TableHead>
+                <TableHead className="w-10" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {(pag.itens ?? []).map((m) => {
+                const pendente = m.statusIndicacao === "pendente";
+                return (
+                  <TableRow
+                    key={m._id}
+                    className="cursor-pointer"
+                    {...linhaClicavel(() => navigate(`/multas/${m._id}`))}
+                  >
+                    <TableCell className="font-mono font-semibold tracking-wide text-ink">
+                      {m.placa}
+                    </TableCell>
+                    <TableCell className="max-w-xs">
+                      <div className="truncate text-ink">{m.descricao}</div>
+                      <div className="text-xs text-muted-ink">
+                        Auto {m.autoInfracao} · {formatarData(m.cometidaEm)} ·{" "}
+                        {m.pontos} pt{m.pontos === 1 ? "" : "s"} ·{" "}
+                        {rotuloStatusPagamento[m.statusPagamento]}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge status="neutral">
+                        {rotuloGravidadeMulta[m.gravidade]}
+                      </StatusBadge>
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge
+                        status={
+                          TOM_INDICACAO[m.statusIndicacao as keyof typeof TOM_INDICACAO] ??
+                          "neutral"
+                        }
+                      >
+                        {rotuloStatusIndicacao[m.statusIndicacao]}
+                      </StatusBadge>
+                      {m.indicadoNome ? (
+                        <div className="mt-1 text-xs text-muted-ink">{m.indicadoNome}</div>
+                      ) : pendente && m.sugeridoNome ? (
+                        <div className="mt-1 text-xs text-muted-ink">
+                          sugestão: {m.sugeridoNome}
+                        </div>
+                      ) : pendente ? (
+                        <div className="mt-1 text-xs text-warn">sem sugestão</div>
+                      ) : null}
+                    </TableCell>
+                    <TableCell>
+                      <ContagemPrazo
+                        severidade={m.severidade}
+                        dias={m.diasRestantes}
+                        pendente={pendente}
+                        prazoEm={m.prazoIndicacaoEm}
+                      />
+                    </TableCell>
+                    <TableCell className="font-mono font-medium text-ink">
+                      {formatarMoeda(m.valor)}
+                    </TableCell>
+                    <TableCell>
+                      <RowActions
+                        acoes={[
+                          {
+                            rotulo: "Ver detalhes",
+                            icone: Eye,
+                            aoClicar: () => navigate(`/multas/${m._id}`),
+                          },
+                        ]}
+                      />
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+
+          <TablePagination
+            pagina={pag.pagina}
+            totalPaginas={pag.totalPaginas}
+            totalItens={pag.totalItens}
+            porPagina={pag.porPagina}
+            aoMudar={pag.setPagina}
+          />
         </div>
       )}
     </div>
   );
 }
 
-type Multa = {
-  _id: string;
-  autoInfracao: string;
-  descricao: string;
-  cometidaEm: number;
-  prazoIndicacaoEm: number;
-  valor: number;
-  pontos: number;
-  gravidade: string;
-  placa: string;
-  statusIndicacao: string;
-  statusPagamento: string;
-  severidade: "expirado" | "critico" | "atencao" | "normal";
-  diasRestantes: number;
-  sugeridoNome?: string;
-  indicadoNome?: string;
+const TOM_INDICACAO: Record<string, StatusTone> = {
+  indicada: "success",
+  expirada: "critical",
+  nao_aplicavel: "neutral",
+  pendente: "warning",
 };
-
-function LinhaMulta({ multa: m }: { multa: Multa }) {
-  const pendente = m.statusIndicacao === "pendente";
-
-  return (
-    <Link to={`/multas/${m._id}`} className="block">
-      <Cartao
-        className={`p-5 transition hover:border-primary/40 ${
-          pendente && m.severidade === "critico" ? "border-crit/40" : ""
-        }`}
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-lg font-semibold tracking-wider">
-                {m.placa}
-              </span>
-              <Selo
-                cor={
-                  m.statusIndicacao === "indicada"
-                    ? "verde"
-                    : m.statusIndicacao === "expirada"
-                      ? "vermelho"
-                      : m.statusIndicacao === "nao_aplicavel"
-                        ? "cinza"
-                        : "amarelo"
-                }
-              >
-                {rotuloStatusIndicacao[m.statusIndicacao]}
-              </Selo>
-              <Selo>{rotuloGravidadeMulta[m.gravidade]}</Selo>
-            </div>
-            <p className="mt-1 text-sm text-ink">{m.descricao}</p>
-            <p className="text-xs text-muted-ink">
-              Auto {m.autoInfracao} · infração em {formatarData(m.cometidaEm)} ·{" "}
-              {m.pontos} ponto{m.pontos === 1 ? "" : "s"} ·{" "}
-              {rotuloStatusPagamento[m.statusPagamento]}
-            </p>
-          </div>
-
-          <div className="text-right">
-            <div className="font-mono text-lg font-semibold">
-              {formatarMoeda(m.valor)}
-            </div>
-            <ContagemPrazo
-              severidade={m.severidade}
-              dias={m.diasRestantes}
-              pendente={pendente}
-              prazoEm={m.prazoIndicacaoEm}
-            />
-          </div>
-        </div>
-
-        {m.indicadoNome ? (
-          <p className="mt-3 border-t border-line pt-3 text-xs text-muted-ink">
-            Condutor indicado:{" "}
-            <span className="font-medium text-ink">{m.indicadoNome}</span>
-          </p>
-        ) : pendente && m.sugeridoNome ? (
-          <p className="mt-3 border-t border-line pt-3 text-xs text-muted-ink">
-            Sugestão a confirmar:{" "}
-            <span className="font-medium text-ink">{m.sugeridoNome}</span>
-          </p>
-        ) : pendente ? (
-          <p className="mt-3 border-t border-line pt-3 text-xs text-warn">
-            Sem sugestão — o sistema não achou quem estava com o veículo.
-          </p>
-        ) : null}
-      </Cartao>
-    </Link>
-  );
-}
 
 // A contagem regressiva é o dado mais importante da linha. Cor sozinha não
 // comunica: o número de dias vem escrito junto, sempre.
@@ -195,17 +228,13 @@ function ContagemPrazo({
   prazoEm: number;
 }) {
   if (!pendente) {
-    return (
-      <div className="mt-1 text-xs text-muted-ink">
-        Prazo era {formatarData(prazoEm)}
-      </div>
-    );
+    return <div className="text-xs text-muted-ink">Prazo era {formatarData(prazoEm)}</div>;
   }
 
   if (severidade === "expirado") {
     return (
-      <div className="mt-1 text-xs font-semibold text-crit">
-        Prazo vencido há {Math.abs(dias)} dia{Math.abs(dias) === 1 ? "" : "s"}
+      <div className="text-xs font-semibold text-crit">
+        Vencido há {Math.abs(dias)} dia{Math.abs(dias) === 1 ? "" : "s"}
       </div>
     );
   }
@@ -218,10 +247,8 @@ function ContagemPrazo({
         : "text-muted-ink";
 
   return (
-    <div className={`mt-1 text-xs font-semibold ${cor}`}>
-      {dias === 0
-        ? "Vence hoje"
-        : `${dias} dia${dias === 1 ? "" : "s"} para indicar`}
+    <div className={`text-xs font-semibold ${cor}`}>
+      {dias === 0 ? "Vence hoje" : `${dias} dia${dias === 1 ? "" : "s"}`}
     </div>
   );
 }

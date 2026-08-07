@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, Cartao, Selecao } from "../../ui/primitives";
+import { PageHeader } from "@/components/patterns";
 import { mascararChassi, mascararPlaca, mascararRenavam } from "../../ui/mascaras";
 import { mensagemErro, rotuloCombustivel, rotuloTipoVeiculo } from "../../ui/labels";
 import { EnvioArquivo } from "../EnvioArquivo";
@@ -15,7 +16,8 @@ type Combustivel =
   | "flex"
   | "diesel"
   | "diesel_s10"
-  | "gnv";
+  | "gnv"
+  | "eletrico";
 
 const tipos: Tipo[] = ["van", "caminhonete", "leve", "caminhao", "outro"];
 const combustiveis: Combustivel[] = [
@@ -25,6 +27,7 @@ const combustiveis: Combustivel[] = [
   "diesel",
   "diesel_s10",
   "gnv",
+  "eletrico",
 ];
 
 export function VeiculoForm() {
@@ -131,9 +134,7 @@ export function VeiculoForm() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">
-        {editando ? "Editar veículo" : "Novo veículo"}
-      </h1>
+      <PageHeader title={editando ? "Editar veículo" : "Novo veículo"} />
 
       <Cartao className="p-6">
         <form onSubmit={enviar} className="space-y-4">
@@ -236,7 +237,9 @@ export function VeiculoForm() {
             aoEnviar={setFotoId}
           />
 
-          {erro && <p className="text-sm text-crit">{erro}</p>}
+          {erro && (
+            <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">{erro}</p>
+          )}
 
           <div className="flex gap-3 pt-2">
             <Botao type="submit" disabled={enviando}>

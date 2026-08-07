@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, Cartao, Selecao } from "../../ui/primitives";
+import { PageHeader } from "@/components/patterns";
 import { mensagemErro } from "../../ui/labels";
 import {
   apenasDigitos,
@@ -136,12 +137,10 @@ export function Empresa({ papel }: { papel: "admin" | "gestor" }) {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Empresa</h1>
-        <p className="text-sm text-muted-ink">
-          Estes dados imprimem no termo de comodato e na etiqueta do QR.
-        </p>
-      </div>
+      <PageHeader
+        title="Empresa"
+        description="Estes dados imprimem no termo de comodato e na etiqueta do QR."
+      />
 
       {!empresa ? (
         <Cartao className="p-6 text-sm text-muted-ink">Carregando…</Cartao>
@@ -272,7 +271,9 @@ export function Empresa({ papel }: { papel: "admin" | "gestor" }) {
                   </div>
                 </div>
 
-                {erro && <p className="text-sm text-crit">{erro}</p>}
+                {erro && (
+                  <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">{erro}</p>
+                )}
 
                 <div className="flex items-center gap-3">
                   <Botao type="submit" disabled={enviando}>

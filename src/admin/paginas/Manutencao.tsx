@@ -5,6 +5,15 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, Cartao, Selecao, Selo } from "../../ui/primitives";
 import {
+  PageHeader,
+  ActionBar,
+  SectionHeader,
+  StatsCard,
+  EmptyState,
+  LoadingSkeleton,
+} from "@/components/patterns";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
   formatarData,
   inputParaTimestamp,
   timestampParaInput,
@@ -97,34 +106,30 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Manutenção</h1>
-          <p className="text-sm text-muted-ink">
-            A preventiva vence por km ou por tempo — o que vier primeiro. O
-            corretivo só registra o que já custou.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Botao
-            variante="secundario"
-            onClick={() => {
-              setNovoPlano((v) => !v);
-              setNovoServico(null);
-            }}
-          >
-            {novoPlano ? "Cancelar" : "+ Plano preventivo"}
-          </Botao>
-          <Botao
-            onClick={() => {
-              setNovoServico(novoServico ? null : {});
-              setNovoPlano(false);
-            }}
-          >
-            {novoServico ? "Cancelar" : "+ Registrar serviço"}
-          </Botao>
-        </div>
-      </div>
+      <PageHeader
+        title="Manutenção"
+        description="A preventiva vence por km ou por tempo — o que vier primeiro. O corretivo só registra o que já custou."
+      />
+
+      <ActionBar>
+        <Botao
+          variante="secundario"
+          onClick={() => {
+            setNovoPlano((v) => !v);
+            setNovoServico(null);
+          }}
+        >
+          {novoPlano ? "Cancelar" : "+ Plano preventivo"}
+        </Botao>
+        <Botao
+          onClick={() => {
+            setNovoServico(novoServico ? null : {});
+            setNovoPlano(false);
+          }}
+        >
+          {novoServico ? "Cancelar" : "+ Registrar serviço"}
+        </Botao>
+      </ActionBar>
 
       {novoPlano && <NovoPlano aoTerminar={() => setNovoPlano(false)} />}
 
@@ -137,29 +142,31 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
 
       {dados && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Indicador
-            rotulo="Manutenção da empresa"
-            valor={formatarMoeda(dados.totais.empresa)}
-            nota="nos últimos 60 lançamentos"
+          <StatsCard
+            label="Manutenção da empresa"
+            value={formatarMoeda(dados.totais.empresa)}
+            hint="nos últimos 60 lançamentos"
+            mono
           />
-          <Indicador
-            rotulo="Por conta do comodatário"
-            valor={formatarMoeda(dados.totais.comodatario)}
-            nota="não entra no custo da empresa"
+          <StatsCard
+            label="Por conta do comodatário"
+            value={formatarMoeda(dados.totais.comodatario)}
+            hint="não entra no custo da empresa"
+            mono
           />
-          <Indicador
-            rotulo="Aguardando comprovante"
-            valor={String(dados.pendentesDeComprovacao)}
-            nota={
+          <StatsCard
+            label="Aguardando comprovante"
+            value={String(dados.pendentesDeComprovacao)}
+            hint={
               dados.valorPendente > 0
                 ? `${formatarMoeda(dados.valorPendente)} sem nota conferida`
                 : "serviço de terceiro no ativo da empresa"
             }
           />
-          <Indicador
-            rotulo="Revisões vencidas"
-            valor={planos === undefined ? "—" : String(vencidas)}
-            nota={
+          <StatsCard
+            label="Revisões vencidas"
+            value={planos === undefined ? undefined : String(vencidas)}
+            hint={
               vencidas > 0
                 ? "rodando fora do intervalo do fabricante"
                 : "nenhum plano fora do prazo"
@@ -170,23 +177,25 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
 
       {/* ── Planos preventivos ───────────────────────────────────────── */}
       <section className="space-y-2">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-sm font-semibold text-ink">Revisões preventivas</h2>
-          {planos && planos.length > 0 && (
-            <span className="text-xs text-muted-ink">
-              {planos.length} plano{planos.length === 1 ? "" : "s"} ativo
-              {planos.length === 1 ? "" : "s"}
-            </span>
-          )}
-        </div>
+        <SectionHeader
+          title="Revisões preventivas"
+          action={
+            planos && planos.length > 0 ? (
+              <span className="text-xs text-muted-ink">
+                {planos.length} plano{planos.length === 1 ? "" : "s"} ativo
+                {planos.length === 1 ? "" : "s"}
+              </span>
+            ) : undefined
+          }
+        />
 
         {planos === undefined ? (
-          <div className="h-20 animate-pulse rounded-xl bg-chip" />
+          <LoadingSkeleton variant="block" />
         ) : planos.length === 0 ? (
-          <Cartao className="p-8 text-center text-sm text-muted-ink">
-            Nenhum plano preventivo. Sem plano, a revisão só é lembrada quando o
-            barulho começa — e aí já é corretiva.
-          </Cartao>
+          <EmptyState
+            title="Nenhum plano preventivo."
+            description="Sem plano, a revisão só é lembrada quando o barulho começa — e aí já é corretiva."
+          />
         ) : (
           <div className="space-y-2">
             {planos.map((p) => (
@@ -208,44 +217,40 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
 
       {/* ── Serviços registrados ─────────────────────────────────────── */}
       <section className="space-y-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 className="text-sm font-semibold text-ink">Serviços registrados</h2>
-          {selecionados.size > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-muted-ink">
-                {selecionados.size} selecionada
-                {selecionados.size === 1 ? "" : "s"}
-              </span>
-              <Botao
-                variante="secundario"
-                className="px-2.5 py-1 text-xs"
-                disabled={aprovandoLote}
-                onClick={() => void aprovarSelecionados()}
-              >
-                {aprovandoLote ? "Aprovando…" : "Aprovar selecionadas"}
-              </Botao>
-              <Botao
-                variante="fantasma"
-                className="px-2.5 py-1 text-xs"
-                onClick={() => setSelecionados(new Set())}
-              >
-                Limpar
-              </Botao>
-            </div>
-          )}
-        </div>
+        <SectionHeader
+          title="Serviços registrados"
+          action={
+            selecionados.size > 0 ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-muted-ink">
+                  {selecionados.size} selecionada
+                  {selecionados.size === 1 ? "" : "s"}
+                </span>
+                <Botao
+                  variante="secundario"
+                  className="px-2.5 py-1 text-xs"
+                  disabled={aprovandoLote}
+                  onClick={() => void aprovarSelecionados()}
+                >
+                  {aprovandoLote ? "Aprovando…" : "Aprovar selecionadas"}
+                </Botao>
+                <Botao
+                  variante="fantasma"
+                  className="px-2.5 py-1 text-xs"
+                  onClick={() => setSelecionados(new Set())}
+                >
+                  Limpar
+                </Botao>
+              </div>
+            ) : undefined
+          }
+        />
         {erroLote && <p className="text-sm text-crit">{erroLote}</p>}
 
         {dados === undefined ? (
-          <div className="space-y-2">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="h-20 animate-pulse rounded-xl bg-chip" />
-            ))}
-          </div>
+          <LoadingSkeleton variant="block" count={3} />
         ) : dados.itens.length === 0 ? (
-          <Cartao className="p-8 text-center text-sm text-muted-ink">
-            Nenhuma manutenção registrada ainda.
-          </Cartao>
+          <EmptyState title="Nenhuma manutenção registrada ainda." />
         ) : (
           <div className="space-y-2">
             {dados.itens.map((m) => (
@@ -261,26 +266,6 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
         )}
       </section>
     </div>
-  );
-}
-
-function Indicador({
-  rotulo,
-  valor,
-  nota,
-}: {
-  rotulo: string;
-  valor: string;
-  nota: string;
-}) {
-  return (
-    <Cartao className="p-4">
-      <div className="text-xs text-muted-ink">{rotulo}</div>
-      <div className="mt-1 font-mono text-xl font-semibold text-ink">
-        {valor}
-      </div>
-      <div className="mt-1 text-xs text-muted-ink">{nota}</div>
-    </Cartao>
   );
 }
 
@@ -932,12 +917,11 @@ function LinhaManutencao({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           {pendente && (
-            <input
-              type="checkbox"
+            <Checkbox
               checked={selecionada}
-              onChange={aoAlternarSelecao}
+              onCheckedChange={() => aoAlternarSelecao()}
               aria-label={`Selecionar manutenção de ${m.placa} pra aprovação em lote`}
-              className="mt-1 size-4 shrink-0 rounded border-line bg-surface"
+              className="mt-1 shrink-0"
             />
           )}
           <div className="min-w-0">
@@ -1105,7 +1089,7 @@ function Correcao({
 
   return (
     <div className="mt-4 space-y-3 border-t border-line pt-4">
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Selecao
           label="Quem paga"
           value={responsavel}

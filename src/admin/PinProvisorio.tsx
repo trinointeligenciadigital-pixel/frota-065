@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Botao, Cartao } from "../../ui/primitives";
-import { apenasDigitos } from "../../ui/mascaras";
+import { Botao, Cartao } from "../ui/primitives";
+import { apenasDigitos } from "../ui/mascaras";
 
 // O PIN aparece uma vez e só aqui. Depois disso existe apenas o hash — não há
 // tela, relatório ou suporte que recupere: o caminho é redefinir.

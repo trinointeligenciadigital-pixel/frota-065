@@ -10,7 +10,7 @@ import {
   CommandItem,
   CommandList,
 } from "../components/ui/command";
-import { navItens } from "./Shell";
+import { navItens } from "./nav-itens";
 
 // Ctrl/Cmd+K em qualquer tela do admin. 14 itens de navegação sem
 // agrupamento no trilho lateral não escalam por scan visual — isto é o

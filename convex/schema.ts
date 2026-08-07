@@ -155,6 +155,7 @@ export default defineSchema({
       v.literal("diesel"),
       v.literal("diesel_s10"),
       v.literal("gnv"),
+      v.literal("eletrico"),
     ),
     hodometroAtual: v.number(),
     cidadeBase: v.optional(v.string()),  // v1.1: opcional, nunca obrigatório

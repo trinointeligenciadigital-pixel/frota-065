@@ -15,10 +15,12 @@ export const rotuloCombustivel: Record<string, string> = {
   diesel: "Diesel",
   diesel_s10: "Diesel S10",
   gnv: "GNV",
+  eletrico: "Elétrico",
 };
 
-// O veículo pode ser flex; o abastecimento nunca é. Na bomba entra gasolina ou
-// etanol, e é o que entrou que o consumo compara.
+// O veículo pode ser flex ou elétrico; o abastecimento de bomba não cobre
+// nenhum dos dois. Na bomba entra gasolina, etanol, diesel ou gnv, e é o que
+// entrou que o consumo compara.
 export const combustiveisDeBomba = [
   "gasolina",
   "etanol",
@@ -71,7 +73,7 @@ export const permissoesEmOrdem = [
   "podeVerMultas",
 ] as const;
 
-export type ChavePermissao = (typeof permissoesEmOrdem)[number];
+type ChavePermissao = (typeof permissoesEmOrdem)[number];
 
 export const rotuloPermissao: Record<ChavePermissao, string> = {
   podeIniciarSaida: "Iniciar saída",
@@ -116,9 +118,6 @@ export const responsabilidadesContrato = [
   { chave: "seguroPorConta", rotulo: "Seguro" },
   { chave: "documentacaoPorConta", rotulo: "Documentação" },
 ] as const;
-
-export type ChaveResponsabilidade =
-  (typeof responsabilidadesContrato)[number]["chave"];
 
 export const rotuloNivelCombustivel: Record<string, string> = {
   reserva: "Reserva",
