@@ -156,7 +156,7 @@ function LinhaDocumento({ documento: d }: { documento: Documento }) {
         <div className="flex items-center gap-3 text-right">
           <div>
             <div className="text-xs text-muted-ink">Vence em</div>
-            <div className="font-mono text-sm font-semibold">
+            <div className="tabular-nums text-sm font-semibold">
               {formatarData(d.vencimentoEm)}
             </div>
           </div>
@@ -243,7 +243,7 @@ function FormularioRenovacao({
           value={centavosParaTexto(centavos)}
           onChange={(e) => setCentavos(digitosParaCentavos(e.target.value))}
           inputMode="numeric"
-          className="text-right font-mono"
+          className="text-right tabular-nums"
         />
       </div>
       <EnvioArquivo
@@ -383,7 +383,7 @@ function NovoDocumento({ aoTerminar }: { aoTerminar: () => void }) {
           value={centavosParaTexto(centavos)}
           onChange={(e) => setCentavos(digitosParaCentavos(e.target.value))}
           inputMode="numeric"
-          className="text-right font-mono"
+          className="text-right tabular-nums"
         />
         <Selecao
           label="Quem paga"

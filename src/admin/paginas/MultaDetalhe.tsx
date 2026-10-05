@@ -94,7 +94,7 @@ export function MultaDetalhe() {
           </div>
           <div>
             <dt className="text-xs text-muted-ink">Valor</dt>
-            <dd className="font-mono font-semibold">{formatarMoeda(m.valor)}</dd>
+            <dd className="tabular-nums font-semibold">{formatarMoeda(m.valor)}</dd>
           </div>
         </dl>
       </SectionCard>

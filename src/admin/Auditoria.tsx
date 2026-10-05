@@ -140,7 +140,7 @@ export function LinhaAuditoria({
         </div>
         <div className="flex items-center gap-2">
           {r.autorTipo === "sistema" && <Selo cor="azul">automático</Selo>}
-          <time className="font-mono text-xs text-muted-ink">
+          <time className="tabular-nums text-xs text-muted-ink">
             {formatarDataHora(r.ocorridoEm)}
           </time>
         </div>

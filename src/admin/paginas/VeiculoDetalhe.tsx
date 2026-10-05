@@ -291,7 +291,7 @@ function ResumoRapido({
 
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <StatsCard label="Hodômetro" value={`${hodometroAtual.toLocaleString("pt-BR")} km`} mono />
+      <StatsCard label="Hodômetro" value={`${hodometroAtual.toLocaleString("pt-BR")} km`} />
       <StatsCard
         label="Avarias abertas"
         value={avariasAbertas}
@@ -311,7 +311,6 @@ function ResumoRapido({
               ? undefined
               : "—"
         }
-        mono
       />
     </div>
   );
@@ -439,7 +438,7 @@ function Combustivel({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
       title="Combustível"
       action={
         dados && dados.consumoMedio !== undefined ? (
-          <span className="font-mono text-sm text-ink">
+          <span className="tabular-nums text-sm text-ink">
             média {dados.consumoMedio.toLocaleString("pt-BR")} km/l
             {dados.custoPorKmMedio !== undefined && (
               <span className="text-muted-ink">

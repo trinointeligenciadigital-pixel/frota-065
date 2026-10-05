@@ -89,19 +89,19 @@ export function RelatorioMensal() {
               <dl className="grid grid-cols-1 gap-4 text-center sm:grid-cols-3 print:grid-cols-3">
                 <div>
                   <dt className="text-xs text-muted-ink">Custo total</dt>
-                  <dd className="font-mono text-base font-semibold">
+                  <dd className="tabular-nums text-base font-semibold">
                     {formatarMoeda(dados.totais.geral)}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-xs text-muted-ink">Km rodados</dt>
-                  <dd className="font-mono text-base font-semibold">
+                  <dd className="tabular-nums text-base font-semibold">
                     {dados.kmTotal.toLocaleString("pt-BR")}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-xs text-muted-ink">Custo por km</dt>
-                  <dd className="font-mono text-base font-semibold">
+                  <dd className="tabular-nums text-base font-semibold">
                     {dados.custoPorKm != null
                       ? formatarMoeda(dados.custoPorKm)
                       : "—"}
@@ -136,19 +136,19 @@ export function RelatorioMensal() {
                   {dados.serie.map((m) => (
                     <tr key={m.chave} className="border-b border-line">
                       <td className="py-1.5 pr-2 font-medium">{m.rotulo}</td>
-                      <td className="py-1.5 pr-2 text-right font-mono">
+                      <td className="py-1.5 pr-2 text-right tabular-nums">
                         {formatarMoeda(m.combustivel)}
                       </td>
-                      <td className="py-1.5 pr-2 text-right font-mono">
+                      <td className="py-1.5 pr-2 text-right tabular-nums">
                         {formatarMoeda(m.manutencao)}
                       </td>
-                      <td className="py-1.5 pr-2 text-right font-mono">
+                      <td className="py-1.5 pr-2 text-right tabular-nums">
                         {formatarMoeda(m.despesas)}
                       </td>
-                      <td className="py-1.5 pr-2 text-right font-mono">
+                      <td className="py-1.5 pr-2 text-right tabular-nums">
                         {formatarMoeda(m.multas)}
                       </td>
-                      <td className="py-1.5 text-right font-mono font-semibold">
+                      <td className="py-1.5 text-right tabular-nums font-semibold">
                         {formatarMoeda(m.total)}
                       </td>
                     </tr>
@@ -157,19 +157,19 @@ export function RelatorioMensal() {
                 <tfoot>
                   <tr className="font-semibold">
                     <td className="py-1.5 pr-2">Total do período</td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
+                    <td className="py-1.5 pr-2 text-right tabular-nums">
                       {formatarMoeda(dados.totais.combustivel)}
                     </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
+                    <td className="py-1.5 pr-2 text-right tabular-nums">
                       {formatarMoeda(dados.totais.manutencao)}
                     </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
+                    <td className="py-1.5 pr-2 text-right tabular-nums">
                       {formatarMoeda(dados.totais.despesas)}
                     </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">
+                    <td className="py-1.5 pr-2 text-right tabular-nums">
                       {formatarMoeda(dados.totais.multas)}
                     </td>
-                    <td className="py-1.5 text-right font-mono">
+                    <td className="py-1.5 text-right tabular-nums">
                       {formatarMoeda(dados.totais.geral)}
                     </td>
                   </tr>
@@ -189,7 +189,7 @@ export function RelatorioMensal() {
                         <th className="py-1.5 pr-4 font-mono font-normal text-muted-ink">
                           {r.placa}
                         </th>
-                        <td className="py-1.5 text-right font-mono font-medium">
+                        <td className="py-1.5 text-right tabular-nums font-medium">
                           {formatarMoeda(r.valor)}
                         </td>
                       </tr>

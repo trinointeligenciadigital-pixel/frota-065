@@ -9,14 +9,12 @@ export function StatsCard({
   value,
   hint,
   emphasized = false,
-  mono = false,
   className,
 }: {
   label: ReactNode;
   value: ReactNode | undefined;
   hint?: ReactNode;
   emphasized?: boolean;
-  mono?: boolean;
   className?: string;
 }) {
   return (
@@ -29,8 +27,9 @@ export function StatsCard({
       <div className="text-xs text-muted-ink">{label}</div>
       <div
         className={cn(
-          "mt-1 text-2xl font-semibold",
-          mono && "font-mono",
+          // Sans do projeto com algarismos tabulares: os números alinham sem
+          // trocar de fonte. A monoespaçada é só da placa e dos códigos.
+          "mt-1 text-2xl font-semibold tabular-nums",
           // Destaque é atenção, e atenção tem cor semântica própria. O âmbar da
           // marca é só da ação principal da tela (o botão primário): um número
           // em âmbar lia como "clique aqui".

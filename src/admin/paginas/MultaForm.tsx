@@ -185,7 +185,7 @@ export function MultaForm() {
               value={centavosParaTexto(centavos)}
               onChange={(e) => setCentavos(digitosParaCentavos(e.target.value))}
               inputMode="numeric"
-              className="text-right font-mono"
+              className="text-right tabular-nums"
             />
             <Selecao
               label="Quem paga"

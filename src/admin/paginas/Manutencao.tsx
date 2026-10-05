@@ -156,13 +156,11 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
             label="Manutenção da empresa"
             value={formatarMoeda(dados.totais.empresa)}
             hint="nos últimos 60 lançamentos"
-            mono
           />
           <StatsCard
             label="Por conta do comodatário"
             value={formatarMoeda(dados.totais.comodatario)}
             hint="não entra no custo da empresa"
-            mono
           />
           <StatsCard
             label="Aguardando comprovante"
@@ -406,21 +404,21 @@ function EditarPlano({
           value={km}
           onChange={(e) => setKm(e.target.value.replace(/\D/g, ""))}
           inputMode="numeric"
-          className="text-right font-mono"
+          className="text-right tabular-nums"
         />
         <Campo
           label="A cada (dias)"
           value={dias}
           onChange={(e) => setDias(e.target.value.replace(/\D/g, ""))}
           inputMode="numeric"
-          className="text-right font-mono"
+          className="text-right tabular-nums"
         />
         <Campo
           label="Última feita em (km)"
           value={ultimaKm}
           onChange={(e) => setUltimaKm(e.target.value.replace(/\D/g, ""))}
           inputMode="numeric"
-          className="text-right font-mono"
+          className="text-right tabular-nums"
         />
         <Campo
           label="Última feita em (data)"
@@ -559,7 +557,7 @@ function NovoPlano({ aoTerminar }: { aoTerminar: () => void }) {
           value={km}
           onChange={(e) => setKm(e.target.value.replace(/\D/g, ""))}
           inputMode="numeric"
-          className="text-right font-mono"
+          className="text-right tabular-nums"
           hint="Deixe em branco para contar só por tempo"
         />
 
@@ -568,7 +566,7 @@ function NovoPlano({ aoTerminar }: { aoTerminar: () => void }) {
           value={dias}
           onChange={(e) => setDias(e.target.value.replace(/\D/g, ""))}
           inputMode="numeric"
-          className="text-right font-mono"
+          className="text-right tabular-nums"
           hint="Deixe em branco para contar só por km"
         />
 
@@ -577,7 +575,7 @@ function NovoPlano({ aoTerminar }: { aoTerminar: () => void }) {
           value={ultimaKm}
           onChange={(e) => setUltimaKm(e.target.value.replace(/\D/g, ""))}
           inputMode="numeric"
-          className="text-right font-mono"
+          className="text-right tabular-nums"
           hint={
             veiculo
               ? `Em branco: conta do hodômetro de hoje (${veiculo.hodometroAtual.toLocaleString("pt-BR")} km)`
@@ -762,7 +760,7 @@ function NovoServico({
           value={hodometro}
           onChange={(e) => setHodometro(e.target.value.replace(/\D/g, ""))}
           inputMode="numeric"
-          className="text-right font-mono"
+          className="text-right tabular-nums"
           hint={
             veiculo
               ? `Atual: ${veiculo.hodometroAtual.toLocaleString("pt-BR")} km`
@@ -775,7 +773,7 @@ function NovoServico({
           value={centavosParaTexto(centavos)}
           onChange={(e) => setCentavos(digitosParaCentavos(e.target.value))}
           inputMode="numeric"
-          className="text-right font-mono"
+          className="text-right tabular-nums"
           hint="Em branco se ainda não sabe"
         />
 
@@ -996,7 +994,7 @@ function LinhaManutencao({
 
         <div className="flex items-start gap-3 text-right">
           <div>
-            <div className="font-mono text-lg font-semibold">
+            <div className="tabular-nums text-lg font-semibold">
               {m.valor !== undefined ? formatarMoeda(m.valor) : "—"}
             </div>
             <div className="text-xs text-muted-ink">
@@ -1124,7 +1122,7 @@ function Correcao({
           value={centavosParaTexto(centavos)}
           onChange={(e) => setCentavos(digitosParaCentavos(e.target.value))}
           inputMode="numeric"
-          className="text-right font-mono"
+          className="text-right tabular-nums"
           hint={
             m.valor !== undefined && centavos === 0
               ? "Vai salvar como sem valor lançado"

@@ -187,7 +187,7 @@ export function Dashboard() {
           ) : (
             <div className="space-y-3">
               <div className="text-sm text-muted-ink">
-                <span className="font-mono text-base font-semibold text-ink">
+                <span className="tabular-nums text-base font-semibold text-ink">
                   {motoristas.length}
                 </span>{" "}
                 ativos
@@ -233,7 +233,7 @@ export function Dashboard() {
                   <StatusBadge status={corParaTom(corStatusVeiculo(status))}>
                     {rotuloStatusVeiculo[status] ?? status}
                   </StatusBadge>
-                  <span className="font-mono font-medium text-ink">{qtd}</span>
+                  <span className="tabular-nums font-medium text-ink">{qtd}</span>
                 </li>
               ))}
             </ul>
@@ -265,7 +265,7 @@ export function Dashboard() {
               <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
                 <div>
                   <div className="text-xs text-muted-ink">Por conta da empresa</div>
-                  <div className="font-mono text-2xl font-semibold text-ink">
+                  <div className="tabular-nums text-2xl font-semibold text-ink">
                     {formatarMoeda(despesas.totais.empresa)}
                   </div>
                 </div>
@@ -286,7 +286,7 @@ export function Dashboard() {
                         · {d.motoristaNome} · {formatarData(d.dataEm)}
                       </span>
                     </span>
-                    <span className="shrink-0 font-mono font-medium">
+                    <span className="shrink-0 tabular-nums font-medium">
                       {formatarMoeda(d.valor)}
                     </span>
                   </li>
@@ -317,7 +317,7 @@ export function Dashboard() {
               <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
                 <div>
                   <div className="text-xs text-muted-ink">Por conta da empresa</div>
-                  <div className="font-mono text-2xl font-semibold text-ink">
+                  <div className="tabular-nums text-2xl font-semibold text-ink">
                     {formatarMoeda(manutencao.totais.empresa)}
                   </div>
                 </div>
@@ -345,7 +345,7 @@ export function Dashboard() {
                         {formatarData(m.dataEm)}
                       </span>
                     </span>
-                    <span className="shrink-0 font-mono font-medium">
+                    <span className="shrink-0 tabular-nums font-medium">
                       {m.valor !== undefined ? formatarMoeda(m.valor) : "—"}
                     </span>
                   </li>
@@ -374,7 +374,7 @@ export function Dashboard() {
               <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
                 <div>
                   <div className="text-xs text-muted-ink">Por conta da empresa</div>
-                  <div className="font-mono text-2xl font-semibold text-ink">
+                  <div className="tabular-nums text-2xl font-semibold text-ink">
                     {formatarMoeda(combustivel.totais.empresa)}
                   </div>
                 </div>
@@ -401,7 +401,7 @@ export function Dashboard() {
                         · {a.motoristaNome} · {formatarData(a.dataEm)}
                       </span>
                     </span>
-                    <span className="shrink-0 font-mono font-medium">
+                    <span className="shrink-0 tabular-nums font-medium">
                       {formatarMoeda(a.valorTotal)}
                     </span>
                   </li>
@@ -571,7 +571,6 @@ function ResumoCustos() {
         <StatsCard
           label="Km rodados"
           value={dados ? dados.kmTotal.toLocaleString("pt-BR") : undefined}
-          mono
         />
         <StatsCard
           label="Custo por km"
@@ -582,7 +581,6 @@ function ResumoCustos() {
                 : "—"
               : undefined
           }
-          mono
         />
       </div>
     </SectionCard>

@@ -143,7 +143,7 @@ function Balao({
               />
               {l.rotulo}
             </span>
-            <span className="font-mono text-sm font-semibold text-ink">
+            <span className="tabular-nums text-sm font-semibold text-ink">
               {l.valor}
             </span>
           </li>
@@ -546,7 +546,7 @@ export function BarrasHorizontais({
               }}
             />
           </span>
-          <span className="font-mono text-xs text-ink [font-variant-numeric:tabular-nums]">
+          <span className="tabular-nums text-xs text-ink">
             {formatarValor(item.valor)}
             {item.detalhe && (
               <span className="ml-1 text-muted-ink">{item.detalhe}</span>
@@ -598,7 +598,7 @@ export function TabelaDoGrafico({
                     key={i}
                     className={`py-1.5 pr-3 ${
                       i > 0
-                        ? "text-right font-mono text-ink [font-variant-numeric:tabular-nums]"
+                        ? "text-right tabular-nums text-ink"
                         : "text-muted-ink"
                     }`}
                   >

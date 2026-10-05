@@ -189,7 +189,7 @@ export function Multas() {
                         prazoEm={m.prazoIndicacaoEm}
                       />
                     </TableCell>
-                    <TableCell className="font-mono font-medium text-ink">
+                    <TableCell className="tabular-nums font-medium text-ink">
                       {formatarMoeda(m.valor)}
                     </TableCell>
                     <TableCell>

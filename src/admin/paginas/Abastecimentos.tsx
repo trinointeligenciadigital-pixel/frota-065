@@ -183,13 +183,11 @@ export function Abastecimentos({ papel }: { papel: "admin" | "gestor" }) {
             label="Combustível da empresa"
             value={formatarMoeda(dados.totais.empresa)}
             hint={`${dados.itens.length} lançamento${dados.itens.length === 1 ? "" : "s"} no recorte`}
-            mono
           />
           <StatsCard
             label="Por conta do comodatário"
             value={formatarMoeda(dados.totais.comodatario)}
             hint="não entra no custo da empresa"
-            mono
           />
           <StatsCard
             label="Consumo médio"
@@ -203,7 +201,6 @@ export function Abastecimentos({ papel }: { papel: "admin" | "gestor" }) {
                 ? `${dados.medidos} medição${dados.medidos === 1 ? "" : "ões"} entre tanques cheios`
                 : "precisa de dois tanques cheios seguidos"
             }
-            mono
           />
           <StatsCard
             label="Custo por km"
@@ -213,7 +210,6 @@ export function Abastecimentos({ papel }: { papel: "admin" | "gestor" }) {
                 : "—"
             }
             hint="médio, só combustível"
-            mono
           />
         </div>
       )}
@@ -308,7 +304,7 @@ function LinhaAbastecimento({
 
         <div className="flex items-start gap-4 text-right">
           <div>
-            <div className="font-mono text-lg font-semibold">
+            <div className="tabular-nums text-lg font-semibold">
               {formatarMoeda(a.valorTotal)}
             </div>
             <div className="text-xs text-muted-ink">
@@ -316,7 +312,7 @@ function LinhaAbastecimento({
             </div>
           </div>
           <div>
-            <div className="font-mono text-lg font-semibold">
+            <div className="tabular-nums text-lg font-semibold">
               {a.consumoKmL !== undefined
                 ? `${a.consumoKmL.toLocaleString("pt-BR")}`
                 : "—"}
@@ -399,14 +395,14 @@ function Correcao({
           value={centavosParaTexto(centavos)}
           onChange={(e) => setCentavos(digitosParaCentavos(e.target.value))}
           inputMode="numeric"
-          className="text-right font-mono"
+          className="text-right tabular-nums"
         />
         <Campo
           label="Litros"
           value={litros}
           onChange={(e) => setLitros(e.target.value.replace(/[^\d,.]/g, ""))}
           inputMode="decimal"
-          className="text-right font-mono"
+          className="text-right tabular-nums"
         />
         <Selecao
           label="Tanque"
@@ -554,7 +550,7 @@ function NovoAbastecimento({ aoTerminar }: { aoTerminar: () => void }) {
           value={hodometro}
           onChange={(e) => setHodometro(e.target.value.replace(/\D/g, ""))}
           inputMode="numeric"
-          className="text-right font-mono"
+          className="text-right tabular-nums"
           hint={
             veiculo
               ? `Atual: ${veiculo.hodometroAtual.toLocaleString("pt-BR")} km`
@@ -581,7 +577,7 @@ function NovoAbastecimento({ aoTerminar }: { aoTerminar: () => void }) {
           value={litros}
           onChange={(e) => setLitros(e.target.value.replace(/[^\d,.]/g, ""))}
           inputMode="decimal"
-          className="text-right font-mono"
+          className="text-right tabular-nums"
         />
 
         <Campo
@@ -589,7 +585,7 @@ function NovoAbastecimento({ aoTerminar }: { aoTerminar: () => void }) {
           value={centavosParaTexto(centavos)}
           onChange={(e) => setCentavos(digitosParaCentavos(e.target.value))}
           inputMode="numeric"
-          className="text-right font-mono"
+          className="text-right tabular-nums"
           hint={
             litrosNumero > 0 && centavos > 0
               ? `R$ ${(centavos / 100 / litrosNumero).toFixed(2).replace(".", ",")} por litro`

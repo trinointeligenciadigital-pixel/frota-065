@@ -151,7 +151,7 @@ export function Comodatos() {
                       ? formatarData(c.fimPrevistoEm)
                       : formatarData(c.encerradoEm)}
                   </TableCell>
-                  <TableCell className="font-mono text-muted-ink">
+                  <TableCell className="tabular-nums text-muted-ink">
                     {c.kmRodados !== undefined ? `${c.kmRodados.toLocaleString("pt-BR")} km` : "—"}
                   </TableCell>
                   <TableCell>

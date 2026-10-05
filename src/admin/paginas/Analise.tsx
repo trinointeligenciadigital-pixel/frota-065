@@ -173,7 +173,6 @@ export function Analise() {
               contexto="neutro"
             />
           }
-          mono
         />
         <StatsCard
           label="Custo por km"
@@ -191,7 +190,6 @@ export function Analise() {
               contexto="custo"
             />
           }
-          mono
         />
         <StatsCard
           label="Custo médio por veículo"
@@ -207,7 +205,6 @@ export function Analise() {
               ? plural(veiculosAtivos, "veículo ativo", "veículos ativos")
               : undefined
           }
-          mono
         />
       </div>
 

@@ -44,17 +44,17 @@ export function DespesasDaMovimentacao({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
         <span>
           <span className="text-xs text-muted-ink">Empresa </span>
-          <span className="font-mono font-semibold">
+          <span className="tabular-nums font-semibold">
             {formatarMoeda(totais.empresa)}
           </span>
         </span>
         <span className="text-muted-ink">
           <span className="text-xs">Comodatário </span>
-          <span className="font-mono">{formatarMoeda(totais.comodatario)}</span>
+          <span className="tabular-nums">{formatarMoeda(totais.comodatario)}</span>
         </span>
         <span className="text-muted-ink">
           <span className="text-xs">Motorista </span>
-          <span className="font-mono">{formatarMoeda(totais.motorista)}</span>
+          <span className="tabular-nums">{formatarMoeda(totais.motorista)}</span>
         </span>
       </div>
 
@@ -143,7 +143,7 @@ function LinhaDespesa({
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <span className="font-mono text-sm font-semibold">
+          <span className="tabular-nums text-sm font-semibold">
             {formatarMoeda(d.valor)}
           </span>
           <select
@@ -267,7 +267,7 @@ function FormularioDespesa({
           value={centavosParaTexto(centavos)}
           onChange={(e) => setCentavos(digitosParaCentavos(e.target.value))}
           inputMode="numeric"
-          className="text-right font-mono"
+          className="text-right tabular-nums"
         />
         <Campo
           label="Data da despesa"

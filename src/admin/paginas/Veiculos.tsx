@@ -163,7 +163,7 @@ export function Veiculos() {
                   <TableCell className="text-muted-ink">
                     {rotuloCombustivel[v.combustivel]}
                   </TableCell>
-                  <TableCell className="font-mono text-muted-ink">
+                  <TableCell className="tabular-nums text-muted-ink">
                     {v.hodometroAtual.toLocaleString("pt-BR")} km
                   </TableCell>
                   <TableCell>

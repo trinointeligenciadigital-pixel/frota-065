@@ -102,7 +102,7 @@ export function ChecklistComodato({
             }
             inputMode="numeric"
             required
-            className="w-full rounded-lg border border-line bg-surface px-3 py-2 font-mono text-lg text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+            className="w-full rounded-lg border border-line bg-surface px-3 py-2 tabular-nums text-lg text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
           />
           <span className="text-xs text-muted-ink">
             Atual do veículo: {hodometroAtual.toLocaleString("pt-BR")} km
