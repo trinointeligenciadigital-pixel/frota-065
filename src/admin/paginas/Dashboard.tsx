@@ -948,7 +948,10 @@ function ItemDaFila({
   return (
     <li
       className={cn(
-        "relative flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pr-1 pl-4",
+        // Celular: empilhado — rótulo, mensagem e, por último, o botão na
+        // largura toda do item. Lado a lado, o botão espremia o rótulo numa
+        // coluna de duas palavras por linha. Daí em diante: linha só.
+        "relative flex flex-col gap-2.5 pr-1 pl-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4 sm:gap-y-2",
         destaque ? "py-4" : "py-3",
       )}
     >
@@ -962,7 +965,7 @@ function ItemDaFila({
       />
       <Link
         to={item.href}
-        className="min-w-0 flex-1 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+        className="min-w-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:flex-1"
       >
         <span
           className={cn(
@@ -985,14 +988,16 @@ function ItemDaFila({
       {acao.tipo === "ir" ? (
         <Botao
           variante="secundario"
-          className="shrink-0 px-3 py-1.5 text-xs"
+          className="w-full shrink-0 px-3 py-2 text-xs sm:w-auto sm:py-1.5"
           onClick={() => navigate(acao.para, { state: acao.estado })}
         >
           {acao.rotulo}
         </Botao>
       ) : confirmando ? (
-        <span className="flex shrink-0 items-center gap-2">
-          <span className="text-xs font-medium text-ink">Marcar resolvido?</span>
+        <span className="flex shrink-0 flex-wrap items-center gap-2">
+          <span className="w-full text-xs font-medium text-ink sm:w-auto">
+            Marcar resolvido?
+          </span>
           <Botao
             variante="secundario"
             className="px-2.5 py-1 text-xs"
@@ -1011,7 +1016,7 @@ function ItemDaFila({
       ) : (
         <Botao
           variante="secundario"
-          className="shrink-0 px-3 py-1.5 text-xs"
+          className="w-full shrink-0 px-3 py-2 text-xs sm:w-auto sm:py-1.5"
           onClick={aoPedirConfirmacao}
         >
           Resolver
