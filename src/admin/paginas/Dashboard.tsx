@@ -36,7 +36,6 @@ import { revisoesVencidas as filtrarRevisoesVencidas } from "../pendencias";
 
 export function Dashboard() {
   const veiculos = useQuery(api.veiculos.listar, {});
-  const usuarios = useQuery(api.usuarios.listar);
   const motoristas = useQuery(api.motoristas.listar, {});
   const abertas = useQuery(api.movimentacoes.listar, { apenasAbertas: true });
   const despesas = useQuery(api.despesas.listar, { limite: 20 });
@@ -94,8 +93,10 @@ export function Dashboard() {
     <div className="space-y-6">
       <PageHeader title="Painel" description="Visão geral da frota." />
 
-      {/* Resumo da frota */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+      {/* Resumo da frota — quatro números que decidem o dia. 2×2 no celular e
+          no tablet; quatro na mesma linha no desktop (com cinco, o último
+          ficava sozinho numa terceira linha). */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatsCard label="Veículos ativos" value={veiculos?.length} />
         <StatsCard
           label="Disponíveis"
@@ -103,10 +104,6 @@ export function Dashboard() {
         />
         <StatsCard label="Em rua agora" value={abertas?.length} />
         <StatsCard label="Motoristas" value={motoristas?.length} />
-        <StatsCard
-          label="Usuários"
-          value={usuarios?.filter((u) => u.ativo).length}
-        />
       </div>
 
       <FilaUnica
