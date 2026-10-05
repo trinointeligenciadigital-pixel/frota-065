@@ -1,3 +1,4 @@
+import * as React from "react"
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
 
@@ -40,19 +41,26 @@ const buttonVariants = cva(
   }
 )
 
-function Button({
-  className,
-  variant = "default",
-  size = "default",
-  ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+// forwardRef (React 18): o Base UI injeta `ref` no elemento passado em
+// `render={<Button />}` (DropdownMenuTrigger, DialogClose, AlertDialogAction…)
+// para medir e posicionar o popup. Function component sem forwardRef perde o
+// ref — o React avisa "Function components cannot be given refs" e o menu
+// perde a âncora.
+const Button = React.forwardRef<
+  HTMLButtonElement,
+  Omit<ButtonPrimitive.Props, "ref"> & VariantProps<typeof buttonVariants>
+>(function Button(
+  { className, variant = "default", size = "default", ...props },
+  ref
+) {
   return (
     <ButtonPrimitive
+      ref={ref}
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />
   )
-}
+})
 
 export { Button, buttonVariants }
