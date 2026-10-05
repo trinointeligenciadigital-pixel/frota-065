@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAgora } from "@/lib/agora";
 import { useMutation, useQuery } from "convex/react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -276,7 +277,7 @@ function ResumoRapido({
   veiculoId: Id<"veiculos">;
   hodometroAtual: number;
 }) {
-  const [agora] = useState(() => Date.now());
+  const agora = useAgora();
   const avarias = useQuery(api.avarias.porVeiculo, { veiculoId, limite: 5 });
   const planos = useQuery(api.manutencoes.planosDoVeiculo, { veiculoId, agora });
   const combustivel = useQuery(api.abastecimentos.porVeiculo, {
@@ -326,7 +327,7 @@ function AlertasVeiculo({
   veiculoId: Id<"veiculos">;
   status: string;
 }) {
-  const [agora] = useState(() => Date.now());
+  const agora = useAgora();
   const avarias = useQuery(api.avarias.porVeiculo, { veiculoId, limite: 5 });
   const planos = useQuery(api.manutencoes.planosDoVeiculo, { veiculoId, agora });
 
@@ -492,7 +493,7 @@ function Combustivel({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
 // Revisões e serviços deste veículo. A pergunta aqui é a do pátio: este carro
 // está em dia para rodar? — e ela se responde pelo plano, não pela última nota.
 function Manutencao({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
-  const [agora] = useState(() => Date.now());
+  const agora = useAgora();
   const planos = useQuery(api.manutencoes.planosDoVeiculo, {
     veiculoId,
     agora,

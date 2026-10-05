@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAgora } from "@/lib/agora";
 import { useMutation, useQuery } from "convex/react";
 import { Link } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
@@ -31,7 +32,7 @@ type Tipo = (typeof tiposDocumento)[number]["valor"];
 // Por isso a ordem aqui é a mesma das multas — quem vence primeiro, primeiro —
 // e o vencido fica no topo, em vermelho, com os dias por extenso.
 export function Documentos() {
-  const [agora] = useState(() => Date.now());
+  const agora = useAgora();
   const [criando, setCriando] = useState(false);
   const documentos = useQuery(api.documentos.listar, { agora });
 

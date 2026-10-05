@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAgora } from "@/lib/agora";
 import { useMutation, useQuery } from "convex/react";
 import { Link, useLocation } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
@@ -50,7 +51,7 @@ type TipoManutencao = (typeof tiposManutencao)[number]["valor"];
 export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
   // O relógio é lido uma vez, no cliente: a query não lê relógio, e a situação
   // do plano é derivada de `agora` + hodômetro.
-  const [agora] = useState(() => Date.now());
+  const agora = useAgora();
   const dados = useQuery(api.manutencoes.listar, { limite: 60 });
   const planos = useQuery(api.manutencoes.planos, { agora });
 
@@ -644,7 +645,7 @@ function NovoServico({
   const registrar = useMutation(api.manutencoes.registrarPeloGestor);
   const veiculos = useQuery(api.veiculos.listar, {});
   const motoristas = useQuery(api.motoristas.listar, {});
-  const [agora] = useState(() => Date.now());
+  const agora = useAgora();
 
   const [veiculoId, setVeiculoId] = useState<string>(inicial.veiculoId ?? "");
   const [planoId, setPlanoId] = useState<string>(inicial.planoId ?? "");

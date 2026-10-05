@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAgora } from "@/lib/agora";
 import { useMutation, useQuery } from "convex/react";
 import { Link } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
@@ -70,7 +71,7 @@ export function Abastecimentos({ papel }: { papel: "admin" | "gestor" }) {
 
   // O relógio é lido uma vez: query não lê hora, e o recorte não pode deslizar
   // sozinho enquanto a tela está aberta.
-  const [agora] = useState(() => Date.now());
+  const agora = useAgora();
   const desdeEm = dias === null ? undefined : agora - dias * 24 * 60 * 60 * 1000;
 
   const dados = useQuery(api.abastecimentos.listar, {

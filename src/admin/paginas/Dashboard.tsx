@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useAgora } from "@/lib/agora";
 import { useMutation, useQuery } from "convex/react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -40,7 +41,7 @@ export function Dashboard() {
   const abertas = useQuery(api.movimentacoes.listar, { apenasAbertas: true });
   const despesas = useQuery(api.despesas.listar, { limite: 20 });
   const combustivel = useQuery(api.abastecimentos.listar, { limite: 20 });
-  const [agora] = useState(() => Date.now());
+  const agora = useAgora();
   const multasPendentes = useQuery(api.multas.listar, {
     agora,
     apenasPendentes: true,
@@ -463,7 +464,7 @@ function UltimasMovimentacoes() {
 const JANELA_VENCIMENTOS_DIAS = 30;
 
 function ProximosVencimentos() {
-  const [agora] = useState(() => Date.now());
+  const agora = useAgora();
   const documentos = useQuery(api.documentos.listar, { agora });
   const planos = useQuery(api.manutencoes.planos, { agora });
   const multas = useQuery(api.multas.listar, { agora, apenasPendentes: true });

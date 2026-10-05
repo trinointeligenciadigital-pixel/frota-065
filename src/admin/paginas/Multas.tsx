@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAgora } from "@/lib/agora";
 import { useQuery } from "convex/react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, Plus } from "lucide-react";
@@ -49,7 +50,7 @@ export function Multas() {
   const [apenasPendentes, setApenasPendentes] = useState(true);
   // O relógio vem do cliente e avança de minuto em minuto: query do Convex não
   // lê relógio, senão a contagem congelaria no valor do cache.
-  const [agora] = useState(() => Date.now());
+  const agora = useAgora();
   const multas = useQuery(api.multas.listar, { agora, apenasPendentes });
   const acertoSugestao = useQuery(api.multas.taxaAcertoSugestao, {});
   const navigate = useNavigate();

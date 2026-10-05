@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAgora } from "@/lib/agora";
 import { useQuery } from "convex/react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, FileSignature, Plus } from "lucide-react";
@@ -36,7 +37,7 @@ export function Comodatos() {
   const [apenasAtivos, setApenasAtivos] = useState(true);
   // O relógio é do cliente: a query não lê hora, senão o atraso do check-in
   // congela no valor do cache.
-  const [agora] = useState(() => Date.now());
+  const agora = useAgora();
   const contratos = useQuery(api.comodatos.listar, { agora, apenasAtivos });
   const navigate = useNavigate();
 

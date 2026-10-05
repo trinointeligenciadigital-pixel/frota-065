@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useAgora } from "@/lib/agora";
 import { useQuery } from "convex/react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, Pencil, Plus, QrCode } from "lucide-react";
@@ -47,7 +48,7 @@ export function Veiculos() {
   // revisões vencidas e alertas de documento e comprovação — e da mesma
   // definição (admin/pendencias.ts). Sem pílula enquanto carrega: um "0"
   // piscando antes do número real diria que o carro está bem.
-  const [agora] = useState(() => Date.now());
+  const agora = useAgora();
   const planos = useQuery(api.manutencoes.planos, { agora });
   const alertas = useQuery(api.alertas.listar, { agora });
   const pendencias = useMemo(

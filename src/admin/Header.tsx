@@ -28,8 +28,11 @@ export function Header({
   const ehRaiz = location.pathname === "/";
   const ativo = itemAtivo(location.pathname);
 
-  const alertas = useQuery(api.alertas.listar, {});
-  const totalAlertas = alertas?.length ?? 0;
+  // Só o número: este cabeçalho existe em TODA tela, e a lista de alertas
+  // enriquecida (motorista, contrato, veículo de cada um) é trabalho do servidor
+  // que não precisa rodar para acender um sino.
+  const contagem = useQuery(api.alertas.contagem);
+  const totalAlertas = contagem?.total ?? 0;
 
   return (
     <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-4 py-3 shadow-apoiado backdrop-blur md:px-8 print:hidden">

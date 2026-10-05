@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAgora } from "@/lib/agora";
 import { useMutation, useQuery } from "convex/react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
@@ -36,7 +37,7 @@ const TOM_INDICACAO: Record<string, StatusTone> = {
 export function MultaDetalhe() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [agora] = useState(() => Date.now());
+  const agora = useAgora();
   const dados = useQuery(api.multas.obter, {
     multaId: id as Id<"multas">,
     agora,

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAgora } from "@/lib/agora";
 import { useMutation, useQuery } from "convex/react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
@@ -42,7 +43,7 @@ const rotuloItem = new Map<string, string>(
 
 export function ComodatoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
   const { id } = useParams<{ id: string }>();
-  const [agora] = useState(() => Date.now());
+  const agora = useAgora();
   const contrato = useQuery(api.comodatos.obter, {
     contratoId: id as Id<"contratosComodato">,
     agora,
