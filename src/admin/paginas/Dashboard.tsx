@@ -96,7 +96,7 @@ export function Dashboard() {
 
       {/* Resumo da frota */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-        <StatsCard label="Veículos ativos" value={veiculos?.length} emphasized />
+        <StatsCard label="Veículos ativos" value={veiculos?.length} />
         <StatsCard
           label="Disponíveis"
           value={porStatus.get("disponivel") ?? (veiculos ? 0 : undefined)}
