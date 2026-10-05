@@ -10,10 +10,13 @@ type Localizacao = { latitude: number; longitude: number; precisaoMetros: number
 // sol, ao lado do veículo — não sentado.
 export function MotoristaLogin({
   tokenVeiculo,
+  veiculo,
   expirada = false,
   aoEntrar,
 }: {
   tokenVeiculo: string;
+  /** Do QR lido: para o motorista conferir que escaneou o carro certo. */
+  veiculo: { placa: string; modelo: string };
   /** Chegou aqui porque a sessão de 12h venceu, não por escolha dele. */
   expirada?: boolean;
   aoEntrar: (token: string) => void;
@@ -90,6 +93,21 @@ export function MotoristaLogin({
           <div className="text-2xl font-semibold tracking-tight">
             Frota <span className="text-primary">065</span>
           </div>
+          {/* Antes do formulário, não depois: quem escaneou o adesivo errado
+              percebe aqui, antes de digitar CPF e PIN no carro que não é o
+              dele. */}
+          <p
+            aria-label={`Veículo ${veiculo.placa}, ${veiculo.modelo}`}
+            className="inline-flex items-center gap-2 rounded-full border border-rail-line px-4 py-1.5 text-sm text-rail-ink"
+          >
+            <span className="font-mono font-semibold tracking-wider">
+              {veiculo.placa}
+            </span>
+            <span aria-hidden="true" className="text-rail-muted">
+              ·
+            </span>
+            <span>{veiculo.modelo}</span>
+          </p>
           <p className="text-sm text-rail-muted">
             Identifique-se para usar este veículo.
           </p>
@@ -141,12 +159,15 @@ export function MotoristaLogin({
             />
           </label>
 
-          <label className="flex items-center gap-2 text-sm text-muted-ink">
+          {/* O rótulo inteiro é o alvo de toque: 44px de altura mínima, na
+              largura toda da linha, e a caixa a 20px (era 16px) — o dedo de
+              quem está em pé, no sol, não acerta um quadradinho. */}
+          <label className="-mx-2 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 text-sm text-muted-ink has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-primary/40">
             <input
               type="checkbox"
               checked={lembrar}
               onChange={(e) => setLembrar(e.target.checked)}
-              className="size-4 rounded border-line"
+              className="size-5 shrink-0 rounded border-line accent-primary focus:outline-none"
             />
             Lembrar meu CPF neste celular
           </label>
@@ -160,7 +181,10 @@ export function MotoristaLogin({
           <button
             type="submit"
             disabled={enviando || !cpfCompleto || !pinCompleto}
-            className="w-full rounded-xl bg-primary px-4 py-3.5 text-base font-semibold text-on-primary transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+            // Desabilitado vira cinza neutro com texto legível (≈5,5:1), não
+            // o ouro com 50% de opacidade, que ficava amarelo-claro quase
+            // invisível sob sol forte — mesmo tratamento da BarraFormulario.
+            className="w-full rounded-xl border border-transparent bg-primary px-4 py-3.5 text-base font-semibold text-on-primary transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:border-line disabled:bg-chip disabled:text-chip-ink disabled:hover:bg-chip focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
           >
             {enviando ? "Verificando…" : "Entrar"}
           </button>

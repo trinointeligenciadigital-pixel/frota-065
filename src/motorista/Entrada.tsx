@@ -63,6 +63,7 @@ export function MotoristaEntrada() {
   return (
     <MotoristaLogin
       tokenVeiculo={chaveVeiculo}
+      veiculo={{ placa: qr.placa, modelo: qr.modelo }}
       expirada={sessao?.estado === "expirada"}
       aoEntrar={guardar}
     />

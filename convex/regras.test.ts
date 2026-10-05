@@ -354,6 +354,48 @@ describe("saída bloqueada: regra única da tela e do servidor", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────
+// Rota pública do QR — roda sem login, então o que ela devolve é vazamento
+// potencial. O teste fixa os campos exatos: um campo novo quebra aqui.
+// ─────────────────────────────────────────────────────────────────────────
+describe("veiculoDoQr (rota pública)", () => {
+  test("devolve SOMENTE placa e modelo de um veículo ativo", async () => {
+    const t = convexTest(schema, modules);
+    await cenario(t);
+
+    const resposta = await t.query(api.acessoMotorista.veiculoDoQr, {
+      tokenVeiculo: "tok-veiculo",
+    });
+
+    expect(resposta).toEqual({
+      valido: true,
+      placa: "ABC1D23",
+      modelo: "Fiat Ducato",
+    });
+    expect(Object.keys(resposta).sort()).toEqual(["modelo", "placa", "valido"]);
+  });
+
+  test("veículo inativo ou token desconhecido: só { valido: false }, nenhum dado", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+
+    expect(
+      await t.query(api.acessoMotorista.veiculoDoQr, {
+        tokenVeiculo: "token-que-nao-existe",
+      }),
+    ).toEqual({ valido: false });
+
+    await t.run(async (ctx) => {
+      await ctx.db.patch(base.veiculoId, { ativo: false });
+    });
+    expect(
+      await t.query(api.acessoMotorista.veiculoDoQr, {
+        tokenVeiculo: "tok-veiculo",
+      }),
+    ).toEqual({ valido: false });
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
 // Regra 4 — a sessão carrega o veículo; nenhuma mutation aceita veiculoId do
 // cliente. E movimentação aberta por um não é encerrada por outro.
 // ─────────────────────────────────────────────────────────────────────────
