@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   CalendarClock,
   Car,
@@ -10,6 +10,7 @@ import {
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao } from "../../ui/primitives";
+import { cn } from "@/lib/utils";
 import {
   PageHeader,
   SectionCard,
@@ -30,6 +31,7 @@ import {
 } from "../../ui/labels";
 import { formatarData, janelaMeses } from "../../ui/datas";
 import { formatarMoeda } from "../../ui/moeda";
+import { plural } from "../../../convex/lib/plural";
 
 export function Dashboard() {
   const veiculos = useQuery(api.veiculos.listar, {});
@@ -111,7 +113,9 @@ export function Dashboard() {
         prazoCritico={prazoCritico}
         esquecidas={esquecidas}
         revisoesVencidas={revisoesVencidas}
+        planos={planosPreventivos ?? []}
         semVeiculo={semVeiculo}
+        agora={agora}
       />
 
       {/* Widgets executivos — cada um lê uma query que o resto do app já usa;
@@ -590,46 +594,62 @@ const TIPOS_COM_FAIXA_PROPRIA = new Set([
 ]);
 
 // ─────────────────────────────────────────────────────────────────────────
-// Fila única — junta as seis fontes de urgência deste painel numa lista só,
+// Fila do dia — junta as fontes de urgência deste painel numa lista só,
 // ordenada por severidade real, não por tipo de origem. Existia uma versão
 // anterior desta tela com o mesmo conteúdo repetido em três lugares (esta
 // fila, cinco banners e um segundo widget "Precisa de atenção"): mesmo
-// alerta, três leituras, três vezes o peso visual. Consolidado aqui porque
-// esta lista já era um superconjunto das outras duas — nada se perdeu, só
-// parou de se repetir.
+// alerta, três leituras, três vezes o peso visual. Consolidado aqui.
 //
 // Os cinco sinais ao vivo (avaria crítica, prazo de multa, saída esquecida,
 // revisão vencida, motorista sem veículo) chegam por PROP — são os mesmos
-// arrays que `Dashboard` já calcula para as faixas de destaque. Reaproveitar
-// a referência, em vez de recalcular o filtro aqui, evita que esta fila e o
-// resto da tela um dia discordem sobre o que está aberto.
+// arrays que `Dashboard` já calcula. Reaproveitar a referência, em vez de
+// recalcular o filtro aqui, evita que esta fila e o resto da tela um dia
+// discordem sobre o que está aberto.
 //
-// Só os itens que vieram de `alertas` (não os cinco ao vivo) carregam
-// `alertaId` e por isso só eles ganham o botão "Resolver" — os outros
-// resolvem sozinhos quando o dado de origem muda (a movimentação fecha, a
-// revisão é feita), não por clique.
+// Todo item tem um botão de ação. Os que vieram de `alertas` ganham "Resolver"
+// (dá baixa depois de confirmar); os calculados ao vivo resolvem sozinhos
+// quando o dado de origem muda (a saída fecha, a revisão é feita), então o
+// botão deles leva até a tela onde isso se faz.
+// ─────────────────────────────────────────────────────────────────────────
 const pesoSeveridadeFila: Record<"critico" | "atencao" | "info", number> = {
   critico: 0,
   atencao: 1,
   info: 2,
 };
 
+// Barra de 3px à esquerda: a severidade vai na barra e na palavra do rótulo,
+// nunca num fundo atrás do texto. Informativo é cinza — só o que é
+// urgente ganha cor. É um elemento próprio (e não border-l no item) para a
+// linha divisória entre itens continuar cinza: a borda do item pintaria
+// também o divisor.
+const barraDaSeveridade = {
+  critico: "bg-crit",
+  atencao: "bg-warn",
+  info: "bg-muted-ink/40",
+} as const;
+
+const corDoRotulo = {
+  critico: "text-crit",
+  atencao: "text-warn",
+  info: "text-muted-ink",
+} as const;
+
+type AcaoDoItem =
+  | { tipo: "resolver"; alertaId: Id<"alertas"> }
+  | { tipo: "ir"; rotulo: string; para: string; estado?: unknown };
+
 type ItemFila = {
   id: string;
   severidade: "critico" | "atencao" | "info";
   // Menor = mais urgente dentro da mesma severidade. Cada fonte usa a unidade
-  // que já tinha (dias restantes, horas em aberto, data de geração) — não
-  // existe uma escala comum entre "dias de multa" e "horas de saída aberta",
-  // então o que se cruza de verdade aqui é a severidade; o desempate por
-  // fonte é só para não deixar a ordem dentro do mesmo grupo arbitrária.
+  // que já tinha — o que se cruza de verdade aqui é a severidade; o desempate
+  // por fonte é só para não deixar a ordem dentro do grupo arbitrária.
   ordemSecundaria: number;
   rotulo: string;
   mensagem: string;
+  // Para onde o texto do item leva.
   href: string;
-  // Só presente em itens vindos de `alertas` — é o que a mutation
-  // `alertas.resolver` precisa, e a única razão de um item ganhar o botão
-  // "Resolver" em vez de resolver sozinho quando o dado de origem muda.
-  alertaId?: Id<"alertas">;
+  acao: AcaoDoItem;
 };
 
 // Escala comum para o desempate dentro da mesma severidade: dias, não
@@ -637,9 +657,6 @@ type ItemFila = {
 // (~10^12); `diasRestantes` de multa e de plano preventivo são números
 // pequenos (dezenas). Comparar os dois direto faria o timestamp sempre
 // vencer só por ser maior em módulo — não por ser mais urgente de verdade.
-// Convertendo tudo para "dias" antes de comparar, a ordem passa a refletir
-// há quanto tempo o problema existe (ou quão vencido está o prazo), que é a
-// mesma pergunta em toda fonte.
 const DIA_MS_FILA = 24 * 60 * 60 * 1000;
 
 const hrefPorReferencia: Record<string, string> = {
@@ -652,12 +669,23 @@ const hrefPorReferencia: Record<string, string> = {
   planosPreventivos: "/manutencao",
 };
 
+type PlanoDaFila = {
+  _id: Id<"planosPreventivos">;
+  veiculoId: Id<"veiculos">;
+  placa: string;
+  tipoServico: string;
+  texto: string;
+  diasRestantes?: number;
+};
+
 function FilaUnica({
   avariasCriticas,
   prazoCritico,
   esquecidas,
   revisoesVencidas,
+  planos,
   semVeiculo,
+  agora,
 }: {
   avariasCriticas: {
     _id: Id<"avarias">;
@@ -677,16 +705,12 @@ function FilaUnica({
     motoristaNome: string;
     iniciadaEm: number;
   }[];
-  revisoesVencidas: {
-    _id: Id<"planosPreventivos">;
-    placa: string;
-    tipoServico: string;
-    texto: string;
-    diasRestantes?: number;
-  }[];
+  revisoesVencidas: PlanoDaFila[];
+  planos: PlanoDaFila[];
   semVeiculo: { _id: Id<"motoristas">; nome: string }[];
+  agora: number;
 }) {
-  const alertasGerais = useQuery(api.alertas.listar, {});
+  const alertasGerais = useQuery(api.alertas.listar, { agora });
   const carregando = alertasGerais === undefined;
   const resolver = useMutation(api.alertas.resolver);
   // Não existe "desfazer resolvido" na UI — por isso a confirmação em duas
@@ -696,18 +720,52 @@ function FilaUnica({
   const itens = useMemo<ItemFila[]>(() => {
     if (!alertasGerais) return [];
     const lista: ItemFila[] = [];
+    const planoPorId = new Map(planos.map((p) => [p._id as string, p]));
+
+    const registrarServico = (p: PlanoDaFila): AcaoDoItem => ({
+      tipo: "ir",
+      rotulo: "Registrar serviço",
+      para: "/manutencao",
+      estado: {
+        registrarServico: {
+          veiculoId: p.veiculoId,
+          planoId: p._id,
+          tipoServico: p.tipoServico,
+        },
+      },
+    });
 
     for (const a of alertasGerais) {
       if (TIPOS_COM_FAIXA_PROPRIA.has(a.tipo)) continue;
       const diasDesdeGeracao = (Date.now() - a.geradoEm) / DIA_MS_FILA;
+
+      // O plano da "revisão próxima" tem o veículo: a ação certa é registrar o
+      // serviço, não só dar baixa no aviso.
+      const plano =
+        a.tipo === "preventiva_vencendo"
+          ? planoPorId.get(a.referenciaId)
+          : undefined;
+
       lista.push({
         id: `alerta:${a._id}`,
         severidade: a.severidade,
         ordemSecundaria: -diasDesdeGeracao,
-        rotulo: rotuloTipoAlerta[a.tipo] ?? a.tipo,
-        mensagem: a.motoristaNome ? `${a.mensagem} (${a.motoristaNome})` : a.mensagem,
-        href: hrefPorReferencia[a.referenciaTabela] ?? "/",
-        alertaId: a._id,
+        // A CNH nasce como "vencendo" e vira "vencida": o rótulo acompanha.
+        rotulo:
+          a.tipo === "cnh_vencendo" && a.severidade === "critico"
+            ? "CNH vencida"
+            : (rotuloTipoAlerta[a.tipo] ?? a.tipo),
+        // A mensagem já vem do servidor na voz do gestor, com o nome de quem
+        // é o problema — nada a acrescentar aqui.
+        mensagem: a.mensagem,
+        href:
+          a.referenciaTabela === "motoristas" ||
+          a.referenciaTabela === "contratosComodato"
+            ? `${hrefPorReferencia[a.referenciaTabela]}/${a.referenciaId}`
+            : (hrefPorReferencia[a.referenciaTabela] ?? "/"),
+        acao: plano
+          ? registrarServico(plano)
+          : { tipo: "resolver", alertaId: a._id },
       });
     }
 
@@ -720,6 +778,7 @@ function FilaUnica({
         rotulo: "Avaria crítica",
         mensagem: `${a.placa} — ${a.descricao}`,
         href: "/avarias",
+        acao: { tipo: "ir", rotulo: "Tratar avaria", para: "/avarias" },
       });
     }
 
@@ -732,7 +791,12 @@ function FilaUnica({
         ordemSecundaria: m.diasRestantes,
         rotulo: "Indicar condutor",
         mensagem: `${m.placa} — auto ${m.autoInfracao}`,
-        href: "/multas",
+        href: `/multas/${m._id}`,
+        acao: {
+          tipo: "ir",
+          rotulo: "Indicar condutor",
+          para: `/multas/${m._id}`,
+        },
       });
     }
 
@@ -741,13 +805,14 @@ function FilaUnica({
       lista.push({
         id: `movimentacao:${m._id}`,
         // Mesmo corte do cron (crons.ts): acima de 96h vira crítico, não só
-        // atenção — replicado aqui de propósito, é a mesma leitura de "há
-        // quanto tempo isso está aberto" que o resto do sistema já usa.
+        // atenção — a mesma leitura de "há quanto tempo isso está aberto" que
+        // o resto do sistema já usa.
         severidade: horas > 96 ? "critico" : "atencao",
         ordemSecundaria: -(horas / 24),
         rotulo: "Saída esquecida",
-        mensagem: `${m.placa} — ${m.motoristaNome}, aberta há ${horas}h`,
+        mensagem: `${m.placa} — ${m.motoristaNome}, aberta há ${plural(horas, "hora")}`,
         href: "/movimentacoes",
+        acao: { tipo: "ir", rotulo: "Encerrar saída", para: "/movimentacoes" },
       });
     }
 
@@ -762,6 +827,7 @@ function FilaUnica({
         rotulo: "Revisão vencida",
         mensagem: `${p.placa} — ${p.tipoServico}, ${p.texto}`,
         href: "/manutencao",
+        acao: registrarServico(p),
       });
     }
 
@@ -772,7 +838,12 @@ function FilaUnica({
         ordemSecundaria: 0,
         rotulo: "Sem veículo liberado",
         mensagem: m.nome,
-        href: "/motoristas",
+        href: `/motoristas/${m._id}`,
+        acao: {
+          tipo: "ir",
+          rotulo: "Liberar veículo",
+          para: `/motoristas/${m._id}`,
+        },
       });
     }
 
@@ -781,16 +852,18 @@ function FilaUnica({
         pesoSeveridadeFila[x.severidade] - pesoSeveridadeFila[y.severidade] ||
         x.ordemSecundaria - y.ordemSecundaria,
     );
-  }, [alertasGerais, avariasCriticas, prazoCritico, esquecidas, revisoesVencidas, semVeiculo]);
+  }, [alertasGerais, planos, avariasCriticas, prazoCritico, esquecidas, revisoesVencidas, semVeiculo]);
+
+  const visiveis = itens.slice(0, 10);
 
   return (
     <SectionCard
       title="Fila do dia"
-      description="As seis fontes de urgência deste painel, cruzadas numa lista só, por severidade real."
+      description="O que pede ação hoje, do mais urgente para o menos."
       action={
         itens.length > 0 && (
           <span className="text-xs text-muted-ink">
-            {itens.length} {itens.length === 1 ? "item" : "itens"}
+            {plural(itens.length, "item", "itens")}
           </span>
         )
       }
@@ -805,69 +878,134 @@ function FilaUnica({
         />
       ) : (
         <>
-          <ul className="space-y-2">
-            {itens.slice(0, 10).map((item) => (
-              <li
+          <ul className="divide-y divide-line">
+            {visiveis.map((item, indice) => (
+              <ItemDaFila
                 key={item.id}
-                className={`flex flex-wrap items-center justify-between gap-3 rounded-lg text-sm ${
-                  item.severidade === "critico"
-                    ? "bg-crit-soft text-crit"
-                    : item.severidade === "atencao"
-                      ? "bg-warn-soft text-warn"
-                      : "bg-info-soft text-info"
-                }`}
-              >
-                <Link
-                  to={item.href}
-                  className="min-w-0 flex-1 rounded-md px-3 py-2.5 outline-none transition hover:brightness-95 focus-visible:ring-2 focus-visible:ring-primary/50"
-                >
-                  <span className="font-semibold">{item.rotulo}</span>
-                  <span className="ml-2">{item.mensagem}</span>
-                </Link>
-
-                {item.alertaId &&
-                  (confirmando === item.alertaId ? (
-                    <span className="flex shrink-0 items-center gap-2 pr-3">
-                      <span className="text-xs font-medium">
-                        Marcar resolvido?
-                      </span>
-                      <Botao
-                        variante="secundario"
-                        className="px-2.5 py-1 text-xs"
-                        onClick={() => {
-                          setConfirmando(null);
-                          void resolver({ alertaId: item.alertaId! });
-                        }}
-                      >
-                        Sim
-                      </Botao>
-                      <Botao
-                        variante="fantasma"
-                        className="px-2.5 py-1 text-xs"
-                        onClick={() => setConfirmando(null)}
-                      >
-                        Cancelar
-                      </Botao>
-                    </span>
-                  ) : (
-                    <Botao
-                      variante="secundario"
-                      className="mr-3 shrink-0 px-2.5 py-1 text-xs"
-                      onClick={() => setConfirmando(item.alertaId!)}
-                    >
-                      Resolver
-                    </Botao>
-                  ))}
-              </li>
+                item={item}
+                // O primeiro é o que a pessoa faria se só desse tempo de
+                // fazer um: maior que os demais.
+                destaque={indice === 0}
+                confirmando={
+                  item.acao.tipo === "resolver" &&
+                  confirmando === item.acao.alertaId
+                }
+                aoPedirConfirmacao={() => {
+                  if (item.acao.tipo === "resolver") {
+                    setConfirmando(item.acao.alertaId);
+                  }
+                }}
+                aoCancelar={() => setConfirmando(null)}
+                aoConfirmar={() => {
+                  if (item.acao.tipo !== "resolver") return;
+                  const alertaId = item.acao.alertaId;
+                  setConfirmando(null);
+                  void resolver({ alertaId });
+                }}
+              />
             ))}
           </ul>
-          {itens.length > 10 && (
-            <p className="mt-2 text-xs text-muted-ink">
-              e mais {itens.length - 10}.
+          {itens.length > visiveis.length && (
+            <p className="mt-3 text-xs text-muted-ink">
+              e mais {itens.length - visiveis.length}.
             </p>
           )}
         </>
       )}
     </SectionCard>
+  );
+}
+
+function ItemDaFila({
+  item,
+  destaque,
+  confirmando,
+  aoPedirConfirmacao,
+  aoCancelar,
+  aoConfirmar,
+}: {
+  item: ItemFila;
+  destaque: boolean;
+  confirmando: boolean;
+  aoPedirConfirmacao: () => void;
+  aoCancelar: () => void;
+  aoConfirmar: () => void;
+}) {
+  const navigate = useNavigate();
+  const { acao } = item;
+
+  return (
+    <li
+      className={cn(
+        "relative flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pr-1 pl-4",
+        destaque ? "py-4" : "py-3",
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "absolute left-0 w-[3px] rounded-full",
+          destaque ? "inset-y-3" : "inset-y-2.5",
+          barraDaSeveridade[item.severidade],
+        )}
+      />
+      <Link
+        to={item.href}
+        className="min-w-0 flex-1 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+      >
+        <span
+          className={cn(
+            "block text-xs font-semibold",
+            corDoRotulo[item.severidade],
+          )}
+        >
+          {item.rotulo}
+        </span>
+        <span
+          className={cn(
+            "mt-0.5 block text-ink",
+            destaque ? "text-base font-semibold" : "text-sm",
+          )}
+        >
+          {item.mensagem}
+        </span>
+      </Link>
+
+      {acao.tipo === "ir" ? (
+        <Botao
+          variante="secundario"
+          className="shrink-0 px-3 py-1.5 text-xs"
+          onClick={() => navigate(acao.para, { state: acao.estado })}
+        >
+          {acao.rotulo}
+        </Botao>
+      ) : confirmando ? (
+        <span className="flex shrink-0 items-center gap-2">
+          <span className="text-xs font-medium text-ink">Marcar resolvido?</span>
+          <Botao
+            variante="secundario"
+            className="px-2.5 py-1 text-xs"
+            onClick={aoConfirmar}
+          >
+            Sim
+          </Botao>
+          <Botao
+            variante="fantasma"
+            className="px-2.5 py-1 text-xs"
+            onClick={aoCancelar}
+          >
+            Cancelar
+          </Botao>
+        </span>
+      ) : (
+        <Botao
+          variante="secundario"
+          className="shrink-0 px-3 py-1.5 text-xs"
+          onClick={aoPedirConfirmacao}
+        >
+          Resolver
+        </Botao>
+      )}
+    </li>
   );
 }

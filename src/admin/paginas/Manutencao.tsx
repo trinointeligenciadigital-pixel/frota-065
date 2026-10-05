@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, Cartao, Selecao, Selo } from "../../ui/primitives";
@@ -57,11 +57,20 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
   // Guardado como objeto para que "Registrar serviço" na linha do plano já
   // abra o formulário com veículo e plano preenchidos — é o caminho que o
   // gestor percorre depois de olhar a lista de vencimentos.
-  const [novoServico, setNovoServico] = useState<{
+  type ServicoInicial = {
     veiculoId?: Id<"veiculos">;
     planoId?: Id<"planosPreventivos">;
     tipoServico?: string;
-  } | null>(null);
+  };
+  // A Fila do dia do Painel leva até aqui já com o veículo e o plano da
+  // revisão vencida: o gestor chega no formulário, não numa lista onde precisa
+  // reencontrar o carro. Vem pelo estado da navegação, não pela URL.
+  const location = useLocation();
+  const [novoServico, setNovoServico] = useState<ServicoInicial | null>(
+    () =>
+      (location.state as { registrarServico?: ServicoInicial } | null)
+        ?.registrarServico ?? null,
+  );
 
   const vencidas = (planos ?? []).filter((p) => p.status === "vencida").length;
 
