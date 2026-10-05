@@ -2,9 +2,8 @@ import { Fragment, lazy, Suspense, useState, type ComponentType } from "react";
 import { NavLink, Route, Routes } from "react-router-dom";
 import type { Doc } from "../../convex/_generated/dataModel";
 import { cn } from "@/lib/utils";
-import { PageContainer, StatusBadge } from "@/components/patterns";
+import { LoadingSkeleton, PageContainer, StatusBadge } from "@/components/patterns";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { CarregandoTela } from "../ui/primitives";
 import { Header } from "./Header";
 import { navItens, categorias, type NavItem } from "./nav-itens";
 import { PaletaComando } from "./PaletaComando";
@@ -140,7 +139,10 @@ export function Shell({
 
           <div className="p-4 md:p-8 print:p-0">
             <PageContainer className="print:max-w-none print:mx-0">
-              <Suspense fallback={<CarregandoTela />}>
+              {/* Menu e topo ficam fixos; só a área de conteúdo mostra
+                  skeleton enquanto o chunk da página chega — nunca tela
+                  cheia. */}
+              <Suspense fallback={<LoadingSkeleton variant="block" count={3} />}>
               <Routes>
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/analise" element={<Analise />} />
