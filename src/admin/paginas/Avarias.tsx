@@ -3,11 +3,16 @@ import { useMutation, useQuery } from "convex/react";
 import { Link } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { Botao, Campo, Cartao } from "../../ui/primitives";
+import { Botao, Campo, CampoData, Cartao, Selecao } from "../../ui/primitives";
 import { PageHeader, FilterBar, StatusBadge, EmptyState, LoadingSkeleton, type StatusTone } from "@/components/patterns";
 import { Button } from "@/components/ui/button";
-import { formatarDataHora } from "../../ui/datas";
-import { mensagemErro, rotuloGravidade } from "../../ui/labels";
+import { formatarData, formatarDataHora, inputParaTimestamp } from "../../ui/datas";
+import {
+  mensagemErro,
+  opcoesMotivoEspera,
+  rotuloGravidade,
+  rotuloMotivoEspera,
+} from "../../ui/labels";
 
 // Avaria comunicada pelo motorista — o "aconteceu agora".
 //
@@ -63,6 +68,10 @@ type Avaria = {
   status: string;
   fotoUrl: string | null;
   registradoEm: number;
+  motivoEspera?: string;
+  motivoEsperaAtualizadoEm?: number;
+  responsavelTratamentoNome?: string;
+  prazoResolucaoEm?: number;
   resolvidoEm?: number;
   notaResolucao?: string;
 };
@@ -79,8 +88,10 @@ function LinhaAvaria({ avaria: a }: { avaria: Avaria }) {
   const [nota, setNota] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [definindoMotivo, setDefinindoMotivo] = useState(false);
 
   const aberta = a.status === "aberta";
+  const temEspera = aberta && a.motivoEspera !== undefined;
 
   return (
     <Cartao
@@ -115,6 +126,24 @@ function LinhaAvaria({ avaria: a }: { avaria: Avaria }) {
           <p className="mt-1 text-xs text-muted-ink">
             {a.motoristaNome} · {formatarDataHora(a.registradoEm)}
           </p>
+
+          {/* Visível enquanto a avaria segue aberta — não só depois de
+              resolvida. É a diferença entre "parada" e "em andamento" que a
+              lista crua não dava. */}
+          {temEspera && (
+            <p className="mt-2 rounded-lg bg-warn-soft px-3 py-2 text-xs text-warn">
+              <strong className="font-semibold">
+                {rotuloMotivoEspera[a.motivoEspera!] ?? a.motivoEspera}
+              </strong>
+              {a.responsavelTratamentoNome
+                ? ` — com ${a.responsavelTratamentoNome}`
+                : ""}
+              {a.prazoResolucaoEm
+                ? ` · previsão ${formatarData(a.prazoResolucaoEm)}`
+                : ""}
+            </p>
+          )}
+
           {!aberta && a.resolvidoEm && (
             <p className="mt-1 text-xs text-ok">
               Resolvida em {formatarDataHora(a.resolvidoEm)}
@@ -124,16 +153,39 @@ function LinhaAvaria({ avaria: a }: { avaria: Avaria }) {
         </div>
 
         {aberta && (
-          <div className="shrink-0">
+          <div className="flex shrink-0 flex-col gap-2">
             <Botao
               variante="secundario"
-              onClick={() => setResolvendo((v) => !v)}
+              onClick={() => {
+                setDefinindoMotivo((v) => !v);
+                setResolvendo(false);
+              }}
+            >
+              {definindoMotivo
+                ? "Cancelar"
+                : temEspera
+                  ? "Atualizar motivo"
+                  : "Marcar em espera"}
+            </Botao>
+            <Botao
+              variante="secundario"
+              onClick={() => {
+                setResolvendo((v) => !v);
+                setDefinindoMotivo(false);
+              }}
             >
               {resolvendo ? "Cancelar" : "Marcar resolvida"}
             </Botao>
           </div>
         )}
       </div>
+
+      {definindoMotivo && (
+        <FormMotivoEspera
+          avariaId={a._id}
+          onConcluir={() => setDefinindoMotivo(false)}
+        />
+      )}
 
       {resolvendo && (
         <div className="mt-4 space-y-2 border-t border-line pt-4">
@@ -165,5 +217,71 @@ function LinhaAvaria({ avaria: a }: { avaria: Avaria }) {
         </div>
       )}
     </Cartao>
+  );
+}
+
+// Motivo capturado no momento da espera, não no fechamento — separado do
+// formulário de resolução de propósito, porque são dois momentos diferentes
+// do mesmo registro e a avaria pode passar pelo motivo várias vezes antes de
+// ser resolvida (peça chegou, agora aguarda a oficina ter vaga).
+function FormMotivoEspera({
+  avariaId,
+  onConcluir,
+}: {
+  avariaId: Id<"avarias">;
+  onConcluir: () => void;
+}) {
+  const definirMotivo = useMutation(api.avarias.definirMotivoEspera);
+  const [motivo, setMotivo] = useState("");
+  const [prazo, setPrazo] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+
+  return (
+    <div className="mt-4 space-y-2 border-t border-line pt-4">
+      <Selecao
+        label="Por que está parada"
+        value={motivo}
+        onChange={(e) => setMotivo(e.target.value)}
+      >
+        <option value="">Selecione…</option>
+        {opcoesMotivoEspera.map((o) => (
+          <option key={o.chave} value={o.chave}>
+            {o.rotulo}
+          </option>
+        ))}
+      </Selecao>
+      <CampoData
+        label="Previsão de resolução (opcional)"
+        value={prazo}
+        onChange={(e) => setPrazo(e.target.value)}
+      />
+      {erro && <p className="text-sm text-crit">{erro}</p>}
+      <Botao
+        disabled={ocupado || !motivo}
+        onClick={async () => {
+          setErro(null);
+          setOcupado(true);
+          try {
+            await definirMotivo({
+              avariaId,
+              motivo: motivo as
+                | "aguardando_peca"
+                | "aguardando_oficina"
+                | "aguardando_aprovacao_custo"
+                | "aguardando_disponibilidade_veiculo",
+              prazoResolucaoEm: inputParaTimestamp(prazo),
+            });
+            onConcluir();
+          } catch (err) {
+            setErro(mensagemErro(err));
+          } finally {
+            setOcupado(false);
+          }
+        }}
+      >
+        Salvar motivo
+      </Botao>
+    </div>
   );
 }

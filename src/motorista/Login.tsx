@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { mensagemErro } from "../ui/labels";
 import { cpfLembrado, lembrarCpf, mascararCpf } from "./sessao";
+
+type Localizacao = { latitude: number; longitude: number; precisaoMetros: number };
 
 // Tela do QR. Mobile-first, alvo de toque grande: quem usa isso está em pé, no
 // sol, ao lado do veículo — não sentado.
@@ -25,6 +27,29 @@ export function MotoristaLogin({
   const [enviando, setEnviando] = useState(false);
   const entrar = useMutation(api.acessoMotorista.entrar);
 
+  // Pede a localização assim que a tela abre, não só no envio: o motorista
+  // gasta alguns segundos digitando CPF e PIN, e é nesse tempo que o GPS
+  // resolve. Guardada em ref, não em state — não precisa re-renderizar nada,
+  // só estar disponível quando o formulário for enviado. Sem permissão, sem
+  // sinal ou API ausente, o login segue normal — nada aqui é obrigatório.
+  const localizacaoRef = useRef<Localizacao | null>(null);
+  useEffect(() => {
+    if (!("geolocation" in navigator)) return;
+    navigator.geolocation.getCurrentPosition(
+      (posicao) => {
+        localizacaoRef.current = {
+          latitude: posicao.coords.latitude,
+          longitude: posicao.coords.longitude,
+          precisaoMetros: posicao.coords.accuracy,
+        };
+      },
+      () => {
+        // Negada, indisponível ou sem sinal — sem retentativa automática.
+      },
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 60_000 },
+    );
+  }, []);
+
   const cpfCompleto = cpf.replace(/\D/g, "").length === 11;
   const pinCompleto = pin.length === 6;
 
@@ -35,7 +60,12 @@ export function MotoristaLogin({
     try {
       // Falha de credencial volta como resultado, não como exceção: é o que
       // permite ao servidor gravar a tentativa antes de responder.
-      const resultado = await entrar({ tokenVeiculo, cpf, pin });
+      const resultado = await entrar({
+        tokenVeiculo,
+        cpf,
+        pin,
+        ...(localizacaoRef.current ?? {}),
+      });
       if (!resultado.ok) {
         setErro(resultado.mensagem);
         setPin("");

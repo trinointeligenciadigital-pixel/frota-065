@@ -31,9 +31,11 @@ import {
 import {
   corSituacaoPlano,
   corStatusVeiculo,
+  itensChecklistPadrao,
   mensagemErro,
   rotuloCombustivel,
   rotuloGravidade,
+  rotuloMotivoEspera,
   rotuloResponsavel,
   rotuloSituacaoPlano,
   rotuloStatusMovimentacao,
@@ -622,6 +624,19 @@ function AvariasDoVeiculo({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
               <div className="text-xs text-muted-ink">
                 {a.motoristaNome} · {formatarData(a.registradoEm)}
               </div>
+              {a.status === "aberta" && a.motivoEspera && (
+                <p className="mt-1.5 rounded-lg bg-warn-soft px-2.5 py-1.5 text-xs text-warn">
+                  <strong className="font-semibold">
+                    {rotuloMotivoEspera[a.motivoEspera] ?? a.motivoEspera}
+                  </strong>
+                  {a.responsavelTratamentoNome
+                    ? ` — com ${a.responsavelTratamentoNome}`
+                    : ""}
+                  {a.prazoResolucaoEm
+                    ? ` · previsão ${formatarData(a.prazoResolucaoEm)}`
+                    : ""}
+                </p>
+              )}
             </TimelineItem>
           ))}
         </Timeline>
@@ -636,6 +651,12 @@ function AvariasDoVeiculo({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
   );
 }
 
+// Rótulo dos 8 itens fixos do checklist — o mesmo conjunto usado no formulário
+// do motorista e no checklist de comodato do admin (`itensChecklistPadrao`).
+const rotuloItemChecklist: Record<string, string> = Object.fromEntries(
+  itensChecklistPadrao.map((i) => [i.chave, i.rotulo]),
+);
+
 // Checklists de saída/retorno/entrega/devolução. Antes desta tela, só o
 // checklist de comodato tinha onde aparecer (no contrato) — o de uso comum, e
 // a avaria que o motorista marcava nele, ficava só no banco.
@@ -644,11 +665,38 @@ function ChecklistsDoVeiculo({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
     veiculoId,
     limite: 5,
   });
+  // Janela mais larga que a timeline mostrada (8 checklists, não 5) — é o
+  // que permite ver a mesma chave voltando a aparecer entre registros que a
+  // lista curta já cortou.
+  const recorrencias = useQuery(api.checklists.recorrencias, { veiculoId });
 
   if (checklists !== undefined && checklists.length === 0) return null;
 
   return (
     <SectionCard title="Últimos checklists">
+      {/* Sinal que a timeline crua não dá: o mesmo item voltando a ser
+          marcado em checklists sucessivos, não só o último registro isolado. */}
+      {recorrencias !== undefined && recorrencias.length > 0 && (
+        <ul className="mb-3 space-y-1.5">
+          {recorrencias.map((r) => (
+            <li
+              key={r.chave}
+              className={`rounded-lg px-3 py-2 text-xs ${
+                r.gravidadeMaisAlta === "critica"
+                  ? "bg-crit-soft text-crit"
+                  : "bg-warn-soft text-warn"
+              }`}
+            >
+              <strong className="font-semibold">
+                {rotuloItemChecklist[r.chave] ?? r.chave}
+              </strong>{" "}
+              reportado em {r.ocorrencias} dos últimos {r.totalChecklists}{" "}
+              checklists — última vez em {formatarData(r.ultimaEm)}.
+            </li>
+          ))}
+        </ul>
+      )}
+
       {checklists === undefined ? (
         <LoadingSkeleton variant="row" count={2} />
       ) : (

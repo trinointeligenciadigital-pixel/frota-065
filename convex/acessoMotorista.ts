@@ -97,6 +97,13 @@ export const entrar = mutation({
     tokenVeiculo: v.string(),
     cpf: v.string(),
     pin: v.string(),
+    // Localização do navegador no momento do login — o registro de "onde o QR
+    // foi lido". Os três vêm juntos ou não vêm: sem permissão do motorista,
+    // ou sem sinal de GPS, o cliente simplesmente não manda nenhum. Nunca
+    // trava o login por isso (regra do fluxo: nada aqui é obrigatório).
+    latitude: v.optional(v.number()),
+    longitude: v.optional(v.number()),
+    precisaoMetros: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const pin = args.pin.trim();
@@ -182,6 +189,9 @@ export const entrar = mutation({
       criadaEm: agora,
       expiraEm: agora + DURACAO_SESSAO_MS,
       encerradaEm: undefined,
+      latitude: args.latitude,
+      longitude: args.longitude,
+      precisaoMetros: args.precisaoMetros,
     });
 
     await zerarTentativas(ctx, motorista);

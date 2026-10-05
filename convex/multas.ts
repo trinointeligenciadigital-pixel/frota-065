@@ -418,6 +418,46 @@ export const porVeiculo = query({
   },
 });
 
+// A sugestão de condutor está acertando?
+//
+// `motoristaSugeridoId` (calculado por `sugerirCondutor`, em lib/multas.ts) e
+// `motoristaIndicadoId` (só gravado por confirmação explícita do gestor, em
+// `indicar`) já são campos de primeira classe na própria multa — não é preciso
+// reconstruir isso a partir do JSON solto de `logsAuditoria`, que existe para
+// auditoria de "quem fez o quê", não para leitura estruturada.
+//
+// Só entram na conta as multas onde o sistema de fato sugeriu alguém: sem
+// sugestão (origemSugestao "nenhuma" ou "ambigua"), não há acerto nem erro
+// para medir — contar como erro puniria o motor por ter sido honesto que não
+// sabia.
+export const taxaAcertoSugestao = query({
+  args: { limite: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const usuario = await requireRole(ctx, ["admin", "gestor"]);
+
+    const indicadas = await ctx.db
+      .query("multas")
+      .withIndex("by_empresa_indicacao", (q) =>
+        q.eq("empresaId", usuario.empresaId).eq("statusIndicacao", "indicada"),
+      )
+      .order("desc")
+      .take(args.limite ?? 200);
+
+    const comSugestao = indicadas.filter(
+      (m) => m.motoristaSugeridoId !== undefined,
+    );
+    const acertos = comSugestao.filter(
+      (m) => m.motoristaSugeridoId === m.motoristaIndicadoId,
+    ).length;
+
+    return {
+      total: comSugestao.length,
+      acertos,
+      taxa: comSugestao.length > 0 ? acertos / comSugestao.length : null,
+    };
+  },
+});
+
 // ─────────────────────────────────────────────────────────────────────────
 // Fluxo do motorista — lê só as indicadas a ele, e confirma ciência
 // ─────────────────────────────────────────────────────────────────────────

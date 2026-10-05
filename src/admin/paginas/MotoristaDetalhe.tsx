@@ -206,10 +206,20 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
             ) : (
               <ul className="mt-2 space-y-1.5 text-xs">
                 {sessoes.map((s) => (
-                  <li key={s._id} className="flex justify-between gap-2">
+                  <li key={s._id} className="flex items-center justify-between gap-2">
                     <span className="font-mono">{s.placa}</span>
-                    <span className="text-muted-ink">
+                    <span className="flex items-center gap-2 text-muted-ink">
                       até {formatarDataHora(s.expiraEm)}
+                      {s.latitude !== undefined && s.longitude !== undefined && (
+                        <a
+                          href={`https://www.google.com/maps?q=${s.latitude},${s.longitude}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="rounded font-medium text-ink outline-none hover:text-muted-ink focus-visible:ring-2 focus-visible:ring-primary/50"
+                        >
+                          mapa →
+                        </a>
+                      )}
                     </span>
                   </li>
                 ))}

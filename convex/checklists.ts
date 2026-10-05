@@ -266,3 +266,76 @@ export const porVeiculo = query({
     );
   },
 });
+
+// Item que volta a ser marcado como avaria/ausente em checklists sucessivos do
+// mesmo veículo. A timeline de `porVeiculo` já mostra cada checklist, mas
+// nunca cruza a mesma `chave` entre eles — quem lê checklist por checklist não
+// percebe que "pneus" apareceu em 3 dos últimos 8 antes de virar avaria de
+// verdade. A janela é maior que a exibida na tela (8, contra os 5 mostrados)
+// para não perder um padrão que a lista curta corta.
+const JANELA_RECORRENCIA = 8;
+const MINIMO_OCORRENCIAS = 2;
+
+const pesoGravidade: Record<string, number> = { leve: 0, media: 1, critica: 2 };
+
+export const recorrencias = query({
+  args: { veiculoId: v.id("veiculos") },
+  handler: async (ctx, args) => {
+    const usuario = await requireRole(ctx, ["admin", "gestor"]);
+    const veiculo = await ctx.db.get(args.veiculoId);
+    if (!veiculo || veiculo.empresaId !== usuario.empresaId) {
+      throw new ConvexError("Veículo não encontrado.");
+    }
+
+    const checklists = await ctx.db
+      .query("checklists")
+      .withIndex("by_veiculo_registrado", (q) =>
+        q.eq("veiculoId", args.veiculoId),
+      )
+      .order("desc")
+      .take(JANELA_RECORRENCIA);
+
+    const porChave = new Map<
+      string,
+      {
+        ocorrencias: number;
+        ultimaEm: number;
+        gravidadeMaisAlta?: "leve" | "media" | "critica";
+      }
+    >();
+
+    for (const c of checklists) {
+      for (const item of c.itens) {
+        if (item.situacao === "ok") continue;
+        const atual = porChave.get(item.chave);
+        if (!atual) {
+          porChave.set(item.chave, {
+            ocorrencias: 1,
+            ultimaEm: c.registradoEm,
+            gravidadeMaisAlta: item.gravidade,
+          });
+          continue;
+        }
+        atual.ocorrencias += 1;
+        if (
+          item.gravidade &&
+          (atual.gravidadeMaisAlta === undefined ||
+            pesoGravidade[item.gravidade] > pesoGravidade[atual.gravidadeMaisAlta])
+        ) {
+          atual.gravidadeMaisAlta = item.gravidade;
+        }
+      }
+    }
+
+    return [...porChave.entries()]
+      .filter(([, dados]) => dados.ocorrencias >= MINIMO_OCORRENCIAS)
+      .map(([chave, dados]) => ({
+        chave,
+        ocorrencias: dados.ocorrencias,
+        totalChecklists: checklists.length,
+        gravidadeMaisAlta: dados.gravidadeMaisAlta,
+        ultimaEm: dados.ultimaEm,
+      }))
+      .sort((a, b) => b.ocorrencias - a.ocorrencias);
+  },
+});

@@ -106,91 +106,13 @@ export function Dashboard() {
         />
       </div>
 
-      <Alertas />
-
-      {avariasCriticas.length > 0 && (
-        <Link
-          to="/avarias"
-          className="block rounded-xl bg-crit-soft px-4 py-3 text-sm text-crit transition hover:brightness-95"
-        >
-          <strong className="font-semibold">
-            {avariasCriticas.length} avaria
-            {avariasCriticas.length === 1 ? " crítica" : "s críticas"} em
-            aberto
-          </strong>{" "}
-          — {avariasCriticas
-            .slice(0, 3)
-            .map((a) => a.placa)
-            .join(", ")}
-          {avariasCriticas.length > 3
-            ? ` e mais ${avariasCriticas.length - 3}`
-            : ""}
-          . Ver →
-        </Link>
-      )}
-
-      {prazoCritico.length > 0 && (
-        <Link
-          to="/multas"
-          className="block rounded-xl bg-crit-soft px-4 py-3 text-sm text-crit transition hover:brightness-95"
-        >
-          <strong className="font-semibold">
-            {prazoCritico.length} multa{prazoCritico.length === 1 ? "" : "s"} sem
-            condutor indicado
-            {prazoCritico.some((m) => m.severidade === "expirado")
-              ? " — prazo já vencido em alguma"
-              : " e com 5 dias ou menos de prazo"}
-          </strong>{" "}
-          — sem indicar, a empresa paga em dobro. Ver →
-        </Link>
-      )}
-
-      {esquecidas.length > 0 && (
-        <Link
-          to="/movimentacoes"
-          className="block rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn transition hover:brightness-95"
-        >
-          <strong className="font-semibold">
-            {esquecidas.length} saída{esquecidas.length === 1 ? "" : "s"} aberta
-            {esquecidas.length === 1 ? "" : "s"} há mais de 36 horas
-          </strong>{" "}
-          — provável retorno esquecido. Ver →
-        </Link>
-      )}
-
-      {revisoesVencidas.length > 0 && (
-        <Link
-          to="/manutencao"
-          className="block rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn transition hover:brightness-95"
-        >
-          <strong className="font-semibold">
-            {revisoesVencidas.length} revis
-            {revisoesVencidas.length === 1 ? "ão vencida" : "ões vencidas"}
-          </strong>{" "}
-          — {revisoesVencidas
-            .slice(0, 3)
-            .map((p) => `${p.placa} (${p.tipoServico})`)
-            .join(", ")}
-          {revisoesVencidas.length > 3
-            ? ` e mais ${revisoesVencidas.length - 3}`
-            : ""}
-          . Ver →
-        </Link>
-      )}
-
-      {semVeiculo.length > 0 && (
-        <Link
-          to="/motoristas"
-          className="block rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn transition hover:brightness-95"
-        >
-          <strong className="font-semibold">
-            {semVeiculo.length} motorista{semVeiculo.length === 1 ? "" : "s"} sem
-            veículo liberado
-          </strong>{" "}
-          — ao ler o QR, {semVeiculo.length === 1 ? "ele" : "eles"} não
-          consegue{semVeiculo.length === 1 ? "" : "m"} entrar. Liberar →
-        </Link>
-      )}
+      <FilaUnica
+        avariasCriticas={avariasCriticas}
+        prazoCritico={prazoCritico}
+        esquecidas={esquecidas}
+        revisoesVencidas={revisoesVencidas}
+        semVeiculo={semVeiculo}
+      />
 
       {/* Widgets executivos — cada um lê uma query que o resto do app já usa;
           nenhum dado novo, só um lugar novo pra olhar pra ele. */}
@@ -198,7 +120,7 @@ export function Dashboard() {
         <SectionCard
           title="Últimas movimentações"
           action={
-            <Link to="/movimentacoes" className="text-xs font-medium text-ink hover:text-muted-ink">
+            <Link to="/movimentacoes" className="rounded text-xs font-medium text-ink outline-none hover:text-muted-ink focus-visible:ring-2 focus-visible:ring-primary/50">
               Ver todas →
             </Link>
           }
@@ -214,7 +136,7 @@ export function Dashboard() {
         <SectionCard
           title="Veículos indisponíveis"
           action={
-            <Link to="/veiculos" className="text-xs font-medium text-ink hover:text-muted-ink">
+            <Link to="/veiculos" className="rounded text-xs font-medium text-ink outline-none hover:text-muted-ink focus-visible:ring-2 focus-visible:ring-primary/50">
               Ver frota →
             </Link>
           }
@@ -233,7 +155,7 @@ export function Dashboard() {
                 <li key={v._id} className="flex items-center justify-between gap-3 text-sm">
                   <Link
                     to={`/veiculos/${v._id}`}
-                    className="min-w-0 truncate text-ink hover:text-muted-ink"
+                    className="min-w-0 truncate rounded text-ink outline-none hover:text-muted-ink focus-visible:ring-2 focus-visible:ring-primary/50"
                   >
                     <span className="font-mono">{v.placa}</span> · {v.marca}{" "}
                     {v.modelo}
@@ -250,7 +172,7 @@ export function Dashboard() {
         <SectionCard
           title="Motoristas"
           action={
-            <Link to="/motoristas" className="text-xs font-medium text-ink hover:text-muted-ink">
+            <Link to="/motoristas" className="rounded text-xs font-medium text-ink outline-none hover:text-muted-ink focus-visible:ring-2 focus-visible:ring-primary/50">
               Ver todos →
             </Link>
           }
@@ -277,7 +199,7 @@ export function Dashboard() {
                     <li key={m._id} className="flex items-center justify-between gap-3 text-sm">
                       <Link
                         to={`/motoristas/${m._id}`}
-                        className="min-w-0 truncate text-ink hover:text-muted-ink"
+                        className="min-w-0 truncate rounded text-ink outline-none hover:text-muted-ink focus-visible:ring-2 focus-visible:ring-primary/50"
                       >
                         {m.nome}
                       </Link>
@@ -321,7 +243,7 @@ export function Dashboard() {
           title="Despesas de viagem"
           description="Últimos lançamentos"
           action={
-            <Link to="/movimentacoes" className="text-xs font-medium text-ink hover:text-muted-ink">
+            <Link to="/movimentacoes" className="rounded text-xs font-medium text-ink outline-none hover:text-muted-ink focus-visible:ring-2 focus-visible:ring-primary/50">
               Ver movimentações →
             </Link>
           }
@@ -373,7 +295,7 @@ export function Dashboard() {
           title="Manutenção"
           description="Últimos serviços"
           action={
-            <Link to="/manutencao" className="text-xs font-medium text-ink hover:text-muted-ink">
+            <Link to="/manutencao" className="rounded text-xs font-medium text-ink outline-none hover:text-muted-ink focus-visible:ring-2 focus-visible:ring-primary/50">
               Ver manutenção →
             </Link>
           }
@@ -432,7 +354,7 @@ export function Dashboard() {
           title="Combustível"
           description="Últimos abastecimentos"
           action={
-            <Link to="/abastecimentos" className="text-xs font-medium text-ink hover:text-muted-ink">
+            <Link to="/abastecimentos" className="rounded text-xs font-medium text-ink outline-none hover:text-muted-ink focus-visible:ring-2 focus-visible:ring-primary/50">
               Ver abastecimentos →
             </Link>
           }
@@ -512,7 +434,7 @@ function UltimasMovimentacoes() {
         <li key={m._id} className="flex items-center justify-between gap-3 text-sm">
           <Link
             to={`/veiculos/${m.veiculoId}`}
-            className="min-w-0 truncate text-ink hover:text-muted-ink"
+            className="min-w-0 truncate rounded text-ink outline-none hover:text-muted-ink focus-visible:ring-2 focus-visible:ring-primary/50"
           >
             <span className="font-mono">{m.placa}</span> · {m.motoristaNome}
             <span className="text-muted-ink"> · {formatarData(m.iniciadaEm)}</span>
@@ -563,7 +485,7 @@ function ProximosVencimentos() {
     <ul className="space-y-2">
       {itensDocs.map((d) => (
         <li key={d._id} className="flex items-center justify-between gap-3 text-sm">
-          <Link to="/documentos" className="min-w-0 truncate text-ink hover:text-muted-ink">
+          <Link to="/documentos" className="min-w-0 truncate rounded text-ink outline-none hover:text-muted-ink focus-visible:ring-2 focus-visible:ring-primary/50">
             {rotuloTipoDocumento[d.tipo] ?? d.tipo} · {d.de}
           </Link>
           <StatusBadge status={d.situacao === "vencido" ? "critical" : "warning"}>
@@ -575,7 +497,7 @@ function ProximosVencimentos() {
       ))}
       {itensPlanos.map((p) => (
         <li key={p._id} className="flex items-center justify-between gap-3 text-sm">
-          <Link to="/manutencao" className="min-w-0 truncate text-ink hover:text-muted-ink">
+          <Link to="/manutencao" className="min-w-0 truncate rounded text-ink outline-none hover:text-muted-ink focus-visible:ring-2 focus-visible:ring-primary/50">
             {p.tipoServico} · {p.placa}
           </Link>
           <StatusBadge status={p.status === "vencida" ? "critical" : "warning"}>
@@ -585,7 +507,7 @@ function ProximosVencimentos() {
       ))}
       {itensMultas.map((m) => (
         <li key={m._id} className="flex items-center justify-between gap-3 text-sm">
-          <Link to="/multas" className="min-w-0 truncate text-ink hover:text-muted-ink">
+          <Link to="/multas" className="min-w-0 truncate rounded text-ink outline-none hover:text-muted-ink focus-visible:ring-2 focus-visible:ring-primary/50">
             Indicar condutor · {m.placa}
           </Link>
           <StatusBadge
@@ -619,7 +541,7 @@ function ResumoCustos() {
       title="Custos e consumo"
       description="Últimos 6 meses, por conta da empresa."
       action={
-        <Link to="/analise" className="text-xs font-medium text-ink hover:text-muted-ink">
+        <Link to="/analise" className="rounded text-xs font-medium text-ink outline-none hover:text-muted-ink focus-visible:ring-2 focus-visible:ring-primary/50">
           Ver análise completa →
         </Link>
       }
@@ -653,17 +575,13 @@ function ResumoCustos() {
 // A lista da manhã. Antes disto, "o que vai me morder esta semana?" exigia
 // abrir multas, documentos e o cartão do comodato — e ninguém abre as três.
 //
-// Alerta resolvido some da lista. Fila que nunca esvazia é fila que se aprende
-// a ignorar, e aí o alerta que importa passa junto.
-//
-// Três tipos deste cron já têm faixa própria mais embaixo nesta tela —
-// revisão vencida, prazo de multa crítico e saída esquecida — calculada ao
-// vivo direto da tabela de origem, não de um registro que pode ficar
-// resolvido enquanto o problema de verdade continua. Mostrar os dois ao
-// mesmo tempo criava duas listas de "precisa de atenção" que podiam
-// dessincronizar: resolver aqui não limpava a faixa, e vice-versa. Aqui só
-// os tipos sem faixa própria — documento, CNH, check-in de comodato,
-// comprovação pendente.
+// Quatro tipos de alerta do cron têm equivalente calculado AO VIVO, direto da
+// tabela de origem — revisão vencida, prazo de multa crítico, saída
+// esquecida — porque a linha em `alertas` pode continuar "aberta" um dia
+// inteiro depois que o problema de verdade já não existe mais (o cron só
+// revisita às 07h). Entram aqui pela versão ao vivo; a linha correspondente
+// em `alertas` é ignorada, para não listar o mesmo fato duas vezes com
+// urgência ou texto ligeiramente diferentes.
 const TIPOS_COM_FAIXA_PROPRIA = new Set([
   "preventiva_vencida",
   "multa_prazo_nic",
@@ -671,101 +589,281 @@ const TIPOS_COM_FAIXA_PROPRIA = new Set([
   "movimentacao_aberta_demais",
 ]);
 
-function Alertas() {
-  const todos = useQuery(api.alertas.listar, {});
-  const alertas = useMemo(
-    () => todos?.filter((a) => !TIPOS_COM_FAIXA_PROPRIA.has(a.tipo)),
-    [todos],
-  );
+// ─────────────────────────────────────────────────────────────────────────
+// Fila única — junta as seis fontes de urgência deste painel numa lista só,
+// ordenada por severidade real, não por tipo de origem. Existia uma versão
+// anterior desta tela com o mesmo conteúdo repetido em três lugares (esta
+// fila, cinco banners e um segundo widget "Precisa de atenção"): mesmo
+// alerta, três leituras, três vezes o peso visual. Consolidado aqui porque
+// esta lista já era um superconjunto das outras duas — nada se perdeu, só
+// parou de se repetir.
+//
+// Os cinco sinais ao vivo (avaria crítica, prazo de multa, saída esquecida,
+// revisão vencida, motorista sem veículo) chegam por PROP — são os mesmos
+// arrays que `Dashboard` já calcula para as faixas de destaque. Reaproveitar
+// a referência, em vez de recalcular o filtro aqui, evita que esta fila e o
+// resto da tela um dia discordem sobre o que está aberto.
+//
+// Só os itens que vieram de `alertas` (não os cinco ao vivo) carregam
+// `alertaId` e por isso só eles ganham o botão "Resolver" — os outros
+// resolvem sozinhos quando o dado de origem muda (a movimentação fecha, a
+// revisão é feita), não por clique.
+const pesoSeveridadeFila: Record<"critico" | "atencao" | "info", number> = {
+  critico: 0,
+  atencao: 1,
+  info: 2,
+};
+
+type ItemFila = {
+  id: string;
+  severidade: "critico" | "atencao" | "info";
+  // Menor = mais urgente dentro da mesma severidade. Cada fonte usa a unidade
+  // que já tinha (dias restantes, horas em aberto, data de geração) — não
+  // existe uma escala comum entre "dias de multa" e "horas de saída aberta",
+  // então o que se cruza de verdade aqui é a severidade; o desempate por
+  // fonte é só para não deixar a ordem dentro do mesmo grupo arbitrária.
+  ordemSecundaria: number;
+  rotulo: string;
+  mensagem: string;
+  href: string;
+  // Só presente em itens vindos de `alertas` — é o que a mutation
+  // `alertas.resolver` precisa, e a única razão de um item ganhar o botão
+  // "Resolver" em vez de resolver sozinho quando o dado de origem muda.
+  alertaId?: Id<"alertas">;
+};
+
+// Escala comum para o desempate dentro da mesma severidade: dias, não
+// milissegundos. `geradoEm`, `registradoEm` e `iniciadaEm` são timestamps
+// (~10^12); `diasRestantes` de multa e de plano preventivo são números
+// pequenos (dezenas). Comparar os dois direto faria o timestamp sempre
+// vencer só por ser maior em módulo — não por ser mais urgente de verdade.
+// Convertendo tudo para "dias" antes de comparar, a ordem passa a refletir
+// há quanto tempo o problema existe (ou quão vencido está o prazo), que é a
+// mesma pergunta em toda fonte.
+const DIA_MS_FILA = 24 * 60 * 60 * 1000;
+
+const hrefPorReferencia: Record<string, string> = {
+  documentos: "/documentos",
+  motoristas: "/motoristas",
+  contratosComodato: "/comodatos",
+  manutencoes: "/manutencao",
+  multas: "/multas",
+  movimentacoes: "/movimentacoes",
+  planosPreventivos: "/manutencao",
+};
+
+function FilaUnica({
+  avariasCriticas,
+  prazoCritico,
+  esquecidas,
+  revisoesVencidas,
+  semVeiculo,
+}: {
+  avariasCriticas: {
+    _id: Id<"avarias">;
+    placa: string;
+    descricao: string;
+    registradoEm: number;
+  }[];
+  prazoCritico: {
+    _id: Id<"multas">;
+    placa: string;
+    autoInfracao: string;
+    diasRestantes: number;
+  }[];
+  esquecidas: {
+    _id: Id<"movimentacoes">;
+    placa: string;
+    motoristaNome: string;
+    iniciadaEm: number;
+  }[];
+  revisoesVencidas: {
+    _id: Id<"planosPreventivos">;
+    placa: string;
+    tipoServico: string;
+    texto: string;
+    diasRestantes?: number;
+  }[];
+  semVeiculo: { _id: Id<"motoristas">; nome: string }[];
+}) {
+  const alertasGerais = useQuery(api.alertas.listar, {});
+  const carregando = alertasGerais === undefined;
   const resolver = useMutation(api.alertas.resolver);
   // Não existe "desfazer resolvido" na UI — por isso a confirmação em duas
   // etapas, em vez do botão disparar na hora. Só um item confirma por vez.
   const [confirmando, setConfirmando] = useState<Id<"alertas"> | null>(null);
 
-  if (alertas === undefined) {
-    return <LoadingSkeleton variant="block" />;
-  }
+  const itens = useMemo<ItemFila[]>(() => {
+    if (!alertasGerais) return [];
+    const lista: ItemFila[] = [];
+
+    for (const a of alertasGerais) {
+      if (TIPOS_COM_FAIXA_PROPRIA.has(a.tipo)) continue;
+      const diasDesdeGeracao = (Date.now() - a.geradoEm) / DIA_MS_FILA;
+      lista.push({
+        id: `alerta:${a._id}`,
+        severidade: a.severidade,
+        ordemSecundaria: -diasDesdeGeracao,
+        rotulo: rotuloTipoAlerta[a.tipo] ?? a.tipo,
+        mensagem: a.motoristaNome ? `${a.mensagem} (${a.motoristaNome})` : a.mensagem,
+        href: hrefPorReferencia[a.referenciaTabela] ?? "/",
+        alertaId: a._id,
+      });
+    }
+
+    for (const a of avariasCriticas) {
+      const diasAberta = (Date.now() - a.registradoEm) / DIA_MS_FILA;
+      lista.push({
+        id: `avaria:${a._id}`,
+        severidade: "critico",
+        ordemSecundaria: -diasAberta,
+        rotulo: "Avaria crítica",
+        mensagem: `${a.placa} — ${a.descricao}`,
+        href: "/avarias",
+      });
+    }
+
+    for (const m of prazoCritico) {
+      lista.push({
+        id: `multa:${m._id}`,
+        severidade: "critico",
+        // Já é dias — negativo quando o prazo já expirou, e por isso mais
+        // urgente que um prazo que só está próximo de vencer.
+        ordemSecundaria: m.diasRestantes,
+        rotulo: "Indicar condutor",
+        mensagem: `${m.placa} — auto ${m.autoInfracao}`,
+        href: "/multas",
+      });
+    }
+
+    for (const m of esquecidas) {
+      const horas = Math.floor((Date.now() - m.iniciadaEm) / (60 * 60 * 1000));
+      lista.push({
+        id: `movimentacao:${m._id}`,
+        // Mesmo corte do cron (crons.ts): acima de 96h vira crítico, não só
+        // atenção — replicado aqui de propósito, é a mesma leitura de "há
+        // quanto tempo isso está aberto" que o resto do sistema já usa.
+        severidade: horas > 96 ? "critico" : "atencao",
+        ordemSecundaria: -(horas / 24),
+        rotulo: "Saída esquecida",
+        mensagem: `${m.placa} — ${m.motoristaNome}, aberta há ${horas}h`,
+        href: "/movimentacoes",
+      });
+    }
+
+    for (const p of revisoesVencidas) {
+      lista.push({
+        id: `plano:${p._id}`,
+        severidade: "critico",
+        // Mesma convenção da multa: dias, negativo quando já venceu. Um plano
+        // vencido só por km (sem `diasRestantes`) cai no meio da faixa em vez
+        // de arrastar um score de escala diferente para a comparação.
+        ordemSecundaria: p.diasRestantes ?? 0,
+        rotulo: "Revisão vencida",
+        mensagem: `${p.placa} — ${p.tipoServico}, ${p.texto}`,
+        href: "/manutencao",
+      });
+    }
+
+    for (const m of semVeiculo) {
+      lista.push({
+        id: `motorista:${m._id}`,
+        severidade: "atencao",
+        ordemSecundaria: 0,
+        rotulo: "Sem veículo liberado",
+        mensagem: m.nome,
+        href: "/motoristas",
+      });
+    }
+
+    return lista.sort(
+      (x, y) =>
+        pesoSeveridadeFila[x.severidade] - pesoSeveridadeFila[y.severidade] ||
+        x.ordemSecundaria - y.ordemSecundaria,
+    );
+  }, [alertasGerais, avariasCriticas, prazoCritico, esquecidas, revisoesVencidas, semVeiculo]);
 
   return (
     <SectionCard
-      title="Precisa de atenção"
+      title="Fila do dia"
+      description="As seis fontes de urgência deste painel, cruzadas numa lista só, por severidade real."
       action={
-        alertas.length > 0 && (
+        itens.length > 0 && (
           <span className="text-xs text-muted-ink">
-            {alertas.length} {alertas.length === 1 ? "item" : "itens"}
+            {itens.length} {itens.length === 1 ? "item" : "itens"}
           </span>
         )
       }
     >
-      {alertas.length === 0 ? (
+      {carregando ? (
+        <LoadingSkeleton variant="block" />
+      ) : itens.length === 0 ? (
         <EmptyState
           variant="inline"
           icon={ClipboardList}
-          title="Tudo em dia."
-          description="Nenhum item pedindo atenção agora."
+          title="Nada pedindo atenção agora."
         />
       ) : (
         <>
           <ul className="space-y-2">
-            {alertas.slice(0, 8).map((a) => (
+            {itens.slice(0, 10).map((item) => (
               <li
-                key={a._id}
-                className={`flex flex-wrap items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-sm ${
-                  a.severidade === "critico"
+                key={item.id}
+                className={`flex flex-wrap items-center justify-between gap-3 rounded-lg text-sm ${
+                  item.severidade === "critico"
                     ? "bg-crit-soft text-crit"
-                    : a.severidade === "atencao"
+                    : item.severidade === "atencao"
                       ? "bg-warn-soft text-warn"
                       : "bg-info-soft text-info"
                 }`}
               >
-                <span className="min-w-0">
-                  {/* A palavra do tipo vem junto da cor, sempre. */}
-                  <span className="font-semibold">
-                    {rotuloTipoAlerta[a.tipo] ?? a.tipo}
-                  </span>
-                  <span className="ml-2">{a.mensagem}</span>
-                  {a.motoristaNome && (
-                    <span className="ml-1 opacity-80">({a.motoristaNome})</span>
-                  )}
-                </span>
+                <Link
+                  to={item.href}
+                  className="min-w-0 flex-1 rounded-md px-3 py-2.5 outline-none transition hover:brightness-95 focus-visible:ring-2 focus-visible:ring-primary/50"
+                >
+                  <span className="font-semibold">{item.rotulo}</span>
+                  <span className="ml-2">{item.mensagem}</span>
+                </Link>
 
-                {confirmando === a._id ? (
-                  <span className="flex shrink-0 items-center gap-2">
-                    <span className="text-xs font-medium">Marcar resolvido?</span>
+                {item.alertaId &&
+                  (confirmando === item.alertaId ? (
+                    <span className="flex shrink-0 items-center gap-2 pr-3">
+                      <span className="text-xs font-medium">
+                        Marcar resolvido?
+                      </span>
+                      <Botao
+                        variante="secundario"
+                        className="px-2.5 py-1 text-xs"
+                        onClick={() => {
+                          setConfirmando(null);
+                          void resolver({ alertaId: item.alertaId! });
+                        }}
+                      >
+                        Sim
+                      </Botao>
+                      <Botao
+                        variante="fantasma"
+                        className="px-2.5 py-1 text-xs"
+                        onClick={() => setConfirmando(null)}
+                      >
+                        Cancelar
+                      </Botao>
+                    </span>
+                  ) : (
                     <Botao
                       variante="secundario"
-                      className="px-2.5 py-1 text-xs"
-                      onClick={() => {
-                        setConfirmando(null);
-                        void resolver({ alertaId: a._id });
-                      }}
+                      className="mr-3 shrink-0 px-2.5 py-1 text-xs"
+                      onClick={() => setConfirmando(item.alertaId!)}
                     >
-                      Sim
+                      Resolver
                     </Botao>
-                    <Botao
-                      variante="fantasma"
-                      className="px-2.5 py-1 text-xs"
-                      onClick={() => setConfirmando(null)}
-                    >
-                      Cancelar
-                    </Botao>
-                  </span>
-                ) : (
-                  <Botao
-                    variante="secundario"
-                    className="shrink-0 px-2.5 py-1 text-xs"
-                    onClick={() => setConfirmando(a._id)}
-                  >
-                    Resolver
-                  </Botao>
-                )}
+                  ))}
               </li>
             ))}
           </ul>
-
-          {alertas.length > 8 && (
+          {itens.length > 10 && (
             <p className="mt-2 text-xs text-muted-ink">
-              e mais {alertas.length - 8}.
+              e mais {itens.length - 10}.
             </p>
           )}
         </>

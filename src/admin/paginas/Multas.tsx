@@ -10,6 +10,7 @@ import {
   FilterPills,
   TablePagination,
   RowActions,
+  StatsCard,
   StatusBadge,
   EmptyState,
   LoadingSkeleton,
@@ -50,6 +51,7 @@ export function Multas() {
   // lê relógio, senão a contagem congelaria no valor do cache.
   const [agora] = useState(() => Date.now());
   const multas = useQuery(api.multas.listar, { agora, apenasPendentes });
+  const acertoSugestao = useQuery(api.multas.taxaAcertoSugestao, {});
   const navigate = useNavigate();
 
   const pendentes = (multas ?? []).filter(
@@ -73,6 +75,19 @@ export function Multas() {
           </Link>
         }
       />
+
+      {/* Responde se o motor de sugestão de condutor está confiável — o dado
+          (motoristaSugeridoId vs. motoristaIndicadoId) já existia em cada
+          multa indicada, só nunca tinha sido somado. */}
+      {acertoSugestao !== undefined && acertoSugestao.total > 0 && (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <StatsCard
+            label="Sugestão de condutor"
+            value={`${Math.round((acertoSugestao.taxa ?? 0) * 100)}%`}
+            hint={`${acertoSugestao.acertos} de ${acertoSugestao.total} indicações confirmaram a sugestão`}
+          />
+        </div>
+      )}
 
       {criticas.length > 0 && (
         <div className="rounded-xl bg-crit-soft px-4 py-3 text-sm text-crit">

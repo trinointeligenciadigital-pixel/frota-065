@@ -28,6 +28,13 @@ const gravidade = v.union(
   v.literal("critica"),
 );
 
+const motivoEspera = v.union(
+  v.literal("aguardando_peca"),
+  v.literal("aguardando_oficina"),
+  v.literal("aguardando_aprovacao_custo"),
+  v.literal("aguardando_disponibilidade_veiculo"),
+);
+
 export const registrar = mutation({
   args: {
     token: v.string(),
@@ -82,12 +89,28 @@ export const registrar = mutation({
   },
 });
 
+// clerkId → nome do usuário do painel. Só usuários (admin/gestor) tratam
+// avaria — motorista não tem identidade Clerk — então não precisa do mesmo
+// leque de autorTipo que `lib/auditoria.ts` resolve.
+async function nomeDoUsuario(
+  ctx: QueryCtx,
+  clerkId: string | undefined,
+): Promise<string | undefined> {
+  if (!clerkId) return undefined;
+  const usuario = await ctx.db
+    .query("usuarios")
+    .withIndex("by_clerk_id", (q) => q.eq("clerkId", clerkId))
+    .unique();
+  return usuario?.nome ?? "Usuário removido";
+}
+
 async function enriquecer(ctx: QueryCtx, itens: Doc<"avarias">[]) {
   return await Promise.all(
     itens.map(async (a) => {
-      const [veiculo, motorista] = await Promise.all([
+      const [veiculo, motorista, responsavelNome] = await Promise.all([
         ctx.db.get(a.veiculoId),
         ctx.db.get(a.motoristaId),
+        nomeDoUsuario(ctx, a.responsavelTratamento),
       ]);
       return {
         _id: a._id,
@@ -99,6 +122,10 @@ async function enriquecer(ctx: QueryCtx, itens: Doc<"avarias">[]) {
         status: a.status,
         fotoUrl: await ctx.storage.getUrl(a.fotoId),
         registradoEm: a.registradoEm,
+        motivoEspera: a.motivoEspera,
+        motivoEsperaAtualizadoEm: a.motivoEsperaAtualizadoEm,
+        responsavelTratamentoNome: responsavelNome,
+        prazoResolucaoEm: a.prazoResolucaoEm,
         resolvidoEm: a.resolvidoEm,
         notaResolucao: a.notaResolucao,
       };
@@ -143,6 +170,57 @@ export const porVeiculo = query({
       .order("desc")
       .take(args.limite ?? 20);
     return await enriquecer(ctx, itens);
+  },
+});
+
+// Marca a avaria aberta como parada e por quê — capturado agora, não só no
+// fechamento. É a diferença entre `notaResolucao` (explica o passado) e este
+// campo (destrava o presente, porque fica visível enquanto a avaria segue
+// aberta). Responsável nasce como quem chamou a mutation; o prazo é opcional,
+// porque nem toda espera tem data prevista.
+export const definirMotivoEspera = mutation({
+  args: {
+    avariaId: v.id("avarias"),
+    motivo: motivoEspera,
+    prazoResolucaoEm: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const usuario = await requireRole(ctx, ["admin", "gestor"]);
+    const avaria = await ctx.db.get(args.avariaId);
+    if (!avaria || avaria.empresaId !== usuario.empresaId) {
+      throw new ConvexError("Registro de avaria não encontrado.");
+    }
+    if (avaria.status !== "aberta") {
+      throw new ConvexError("Só uma avaria aberta pode ter motivo de espera.");
+    }
+    if (
+      args.prazoResolucaoEm !== undefined &&
+      args.prazoResolucaoEm < Date.now()
+    ) {
+      throw new ConvexError("O prazo esperado não pode estar no passado.");
+    }
+
+    const agora = Date.now();
+    await ctx.db.patch(avaria._id, {
+      motivoEspera: args.motivo,
+      motivoEsperaAtualizadoEm: agora,
+      responsavelTratamento: usuario.clerkId,
+      prazoResolucaoEm: args.prazoResolucaoEm,
+    });
+
+    await registrarLog(ctx, {
+      empresaId: usuario.empresaId,
+      tabela: "avarias",
+      registroId: avaria._id,
+      acao: "alterar",
+      autorTipo: "usuario",
+      autorId: usuario.clerkId,
+      antes: { motivoEspera: avaria.motivoEspera },
+      depois: {
+        motivoEspera: args.motivo,
+        prazoResolucaoEm: args.prazoResolucaoEm,
+      },
+    });
   },
 });
 

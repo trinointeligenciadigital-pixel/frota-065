@@ -394,6 +394,17 @@ export const rotuloGravidade: Record<string, string> = {
   critica: "Crítica",
 };
 
+export const rotuloMotivoEspera: Record<string, string> = {
+  aguardando_peca: "Aguardando peça",
+  aguardando_oficina: "Aguardando oficina",
+  aguardando_aprovacao_custo: "Aguardando aprovação de custo",
+  aguardando_disponibilidade_veiculo: "Aguardando disponibilidade do veículo",
+};
+
+export const opcoesMotivoEspera = Object.entries(rotuloMotivoEspera).map(
+  ([chave, rotulo]) => ({ chave, rotulo }),
+);
+
 export function corStatusVeiculo(
   status: string,
 ): "cinza" | "verde" | "amarelo" | "vermelho" | "azul" {

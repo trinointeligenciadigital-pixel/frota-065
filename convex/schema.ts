@@ -126,6 +126,12 @@ export default defineSchema({
     criadaEm: v.number(),
     expiraEm: v.number(),               // 12h
     encerradaEm: v.optional(v.number()),
+    // Onde o QR foi lido — vem do navegador, no momento do login. Opcional: o
+    // motorista pode negar a permissão de localização, e isso nunca bloqueia
+    // o acesso ao veículo (v1.5). Sem os três juntos, nenhum vale sozinho.
+    latitude: v.optional(v.number()),
+    longitude: v.optional(v.number()),
+    precisaoMetros: v.optional(v.number()),
   })
     .index("by_token", ["token"])
     .index("by_motorista", ["motoristaId"])
@@ -585,6 +591,24 @@ export default defineSchema({
     // do checklist já existe para evitar.
     fotoId: v.id("_storage"),
     status: v.union(v.literal("aberta"), v.literal("resolvida")),
+    // Por que uma avaria ABERTA está parada — lista fechada, preenchida no
+    // momento em que alguém marca a espera, não só no fechamento (diferença de
+    // `notaResolucao`, que só existe depois de resolvida). Opcional: avaria
+    // recém-comunicada ainda não tem motivo, e toda avaria já existente no
+    // banco antes desta v1.5 nasceu sem o campo — segue aparecendo normal, só
+    // sem o destaque.
+    motivoEspera: v.optional(
+      v.union(
+        v.literal("aguardando_peca"),
+        v.literal("aguardando_oficina"),
+        v.literal("aguardando_aprovacao_custo"),
+        v.literal("aguardando_disponibilidade_veiculo"),
+      ),
+    ),
+    motivoEsperaAtualizadoEm: v.optional(v.number()),
+    // clerkId de quem assumiu o tratamento — por padrão, quem definiu o motivo.
+    responsavelTratamento: v.optional(v.string()),
+    prazoResolucaoEm: v.optional(v.number()),
     resolvidoEm: v.optional(v.number()),
     resolvidoPor: v.optional(v.string()),
     notaResolucao: v.optional(v.string()),
