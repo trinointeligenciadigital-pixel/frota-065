@@ -358,6 +358,11 @@ export const angulosObrigatorios = [
   "hodometro",
 ] as const;
 
+// Saída e retorno de uso comum: o mínimo que prova o estado do veículo — a
+// frente (identifica o carro e a lataria) e o hodômetro (o número do painel).
+// As outras quatro seguem opcionais; no comodato valem as seis acima.
+export const angulosObrigatoriosUsoComum = ["frente", "hodometro"] as const;
+
 export const rotuloAngulo: Record<string, string> = {
   frente: "Frente",
   traseira: "Traseira",

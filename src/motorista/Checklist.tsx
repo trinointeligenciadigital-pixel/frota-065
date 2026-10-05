@@ -4,6 +4,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import {
   angulosObrigatorios,
+  angulosObrigatoriosUsoComum,
   itensChecklistPadrao,
   mensagemErro,
   niveisCombustivel,
@@ -36,6 +37,8 @@ type Situacao = "ok" | "avaria" | "ausente";
 type Gravidade = "leve" | "media" | "critica";
 type Nivel = (typeof niveisCombustivel)[number];
 type Tipo = "saida" | "retorno" | "entrega" | "devolucao";
+// As 6 posições fixas, mais a foto do problema (ângulo "avaria" do servidor).
+type AnguloFoto = (typeof angulosObrigatorios)[number] | "avaria";
 
 type EstadoItem = {
   // "" = ainda não conferido. Nasce assim de propósito — ver decisão abaixo,
@@ -102,13 +105,22 @@ export function MotoristaChecklist({
   // custa uma volta inteira em torno do veículo.
   useRascunhoAuto(chaveRascunho, { hodometro, combustivel, itens, fotos });
 
-  // Entrega e devolução de comodato exigem os 6 ângulos. Em saída e retorno de
-  // uso comum a foto é opcional — a tela mostra a diferença em vez de exigir
-  // sempre e treinar o motorista a fotografar o chão seis vezes.
+  // Entrega e devolução de comodato exigem os 6 ângulos. Saída e retorno de uso
+  // comum exigem só frente e hodômetro — o checklist é a prova do estado do
+  // veículo, e sem foto ele vira só uma lista de marcações. As outras quatro
+  // seguem opcionais, para não treinar o motorista a fotografar o chão seis
+  // vezes.
   const exigeSeisAngulos = tipo === "entrega" || tipo === "devolucao";
-  const faltando = exigeSeisAngulos
-    ? angulosObrigatorios.filter((a) => !fotos[a])
-    : [];
+  const obrigatorias: readonly (typeof angulosObrigatorios)[number][] =
+    exigeSeisAngulos ? angulosObrigatorios : angulosObrigatoriosUsoComum;
+  const faltando = obrigatorias.filter((a) => !fotos[a]);
+
+  // Item marcado como Avaria ou Falta precisa de prova do problema, além das
+  // fotos fixas: a foto da frente não mostra o farol quebrado.
+  const temProblema = Object.values(itens).some(
+    (i) => i.situacao === "avaria" || i.situacao === "ausente",
+  );
+  const faltaFotoDoProblema = temProblema && !fotos.avaria;
 
   function definirItem(chave: string, mudanca: Partial<EstadoItem>) {
     setItens((atual) => ({ ...atual, [chave]: { ...atual[chave], ...mudanca } }));
@@ -152,10 +164,12 @@ export function MotoristaChecklist({
           observacao: itens[i.chave].observacao,
         })),
         fotos: Object.entries(fotos)
-          .filter(([, id]) => id !== null)
+          // A foto do problema só vai se ainda existir um item com problema:
+          // desmarcar a avaria depois de fotografar não deixa foto solta.
+          .filter(([angulo, id]) => id !== null && (angulo !== "avaria" || temProblema))
           .map(([angulo, id]) => ({
             storageId: id as Id<"_storage">,
-            angulo: angulo as (typeof angulosObrigatorios)[number],
+            angulo: angulo as AnguloFoto,
           })),
       });
       limparRascunho(chaveRascunho);
@@ -248,7 +262,11 @@ export function MotoristaChecklist({
                         compacto
                         tom="alerta"
                       />
-                      <input
+                      {/* Campo de texto de verdade: fundo de campo (surface),
+                          não o cinza da página, que o fazia parecer
+                          desabilitado; 80px de altura mínima para escrever
+                          mais de meia linha. */}
+                      <textarea
                         value={estado.observacao ?? ""}
                         onChange={(e) =>
                           definirItem(item.chave, {
@@ -256,7 +274,9 @@ export function MotoristaChecklist({
                           })
                         }
                         placeholder="O que houve?"
-                        className="w-full rounded-lg border border-line bg-ground px-3 py-2 text-sm text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none"
+                        aria-label={`O que houve com ${item.rotulo}?`}
+                        rows={3}
+                        className="min-h-20 w-full rounded-xl border border-line bg-surface px-4 py-3 text-base text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
                       />
                     </div>
                   )}
@@ -270,7 +290,9 @@ export function MotoristaChecklist({
         <h2 className="text-sm font-semibold text-ink">
           Fotos{" "}
           <span className="font-normal text-muted-ink">
-            {exigeSeisAngulos ? "(as 6 são obrigatórias)" : "(opcionais)"}
+            {exigeSeisAngulos
+              ? "(as 6 são obrigatórias)"
+              : "(frente e hodômetro são obrigatórias; as outras 4 são opcionais)"}
           </span>
         </h2>
         {angulosObrigatorios.map((angulo) => (
@@ -278,16 +300,30 @@ export function MotoristaChecklist({
             key={angulo}
             token={token}
             rotulo={rotuloAngulo[angulo]}
-            obrigatoria={exigeSeisAngulos}
+            obrigatoria={(obrigatorias as readonly string[]).includes(angulo)}
             storageId={fotos[angulo] ?? null}
             aoEnviar={(id) => setFotos((f) => ({ ...f, [angulo]: id }))}
           />
         ))}
+        {temProblema && (
+          <FotoCampo
+            token={token}
+            rotulo="Foto do problema"
+            obrigatoria
+            storageId={fotos.avaria ?? null}
+            aoEnviar={(id) => setFotos((f) => ({ ...f, avaria: id }))}
+          />
+        )}
       </section>
 
-      {faltando.length > 0 && (
-        <p className="rounded-lg bg-warn-soft px-3 py-2 text-xs text-warn">
-          Faltam: {faltando.map((a) => rotuloAngulo[a]).join(", ")}.
+      {(faltando.length > 0 || faltaFotoDoProblema) && (
+        <p role="status" className="rounded-lg bg-warn-soft px-3 py-2 text-xs text-warn">
+          {faltando.length > 0 && (
+            <>Faltam as fotos: {faltando.map((a) => rotuloAngulo[a]).join(", ")}. </>
+          )}
+          {faltaFotoDoProblema && (
+            <>Tire uma foto do item com avaria ou falta.</>
+          )}
         </p>
       )}
 
@@ -301,7 +337,10 @@ export function MotoristaChecklist({
         rotuloEnviar="Registrar checklist"
         enviando={enviando}
         podeEnviar={
-          Boolean(hodometro) && faltando.length === 0 && todosConferidos
+          Boolean(hodometro) &&
+          faltando.length === 0 &&
+          !faltaFotoDoProblema &&
+          todosConferidos
         }
         temTrabalho={
           Object.values(fotos).some(Boolean) ||
