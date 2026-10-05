@@ -1,8 +1,10 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import type { QueryCtx } from "./_generated/server";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { requireRole, requireSessaoMotorista } from "./lib/auth";
+import { mensagemParaGestor } from "./lib/alertas";
+import { prazoCheckIn, ultimoCheckIn } from "./lib/comodato";
 
 // Alertas gerados por rotina.
 //
@@ -21,15 +23,49 @@ const severidadeOrdem: Record<string, number> = {
   info: 2,
 };
 
-async function enriquecer(ctx: QueryCtx, alertas: Doc<"alertas">[]) {
+async function enriquecer(
+  ctx: QueryCtx,
+  alertas: Doc<"alertas">[],
+  agora: number | undefined,
+) {
   return await Promise.all(
     alertas.map(async (a) => {
       const motorista = a.motoristaId ? await ctx.db.get(a.motoristaId) : null;
+
+      // Check-in atrasado: o texto do gestor precisa do contrato e do atraso de
+      // hoje, não do que o cron gravou de madrugada.
+      let contratoNumero: string | undefined;
+      let diasAtrasoCheckIn: number | undefined;
+      if (a.tipo === "checkin_atrasado" && agora !== undefined) {
+        const contrato = await ctx.db.get(
+          a.referenciaId as Id<"contratosComodato">,
+        );
+        if (contrato) {
+          const ultimo = await ultimoCheckIn(ctx, contrato._id);
+          contratoNumero = contrato.numero;
+          diasAtrasoCheckIn = prazoCheckIn(
+            contrato,
+            ultimo?.registradoEm,
+            agora,
+          ).diasAtraso;
+        }
+      }
+
       return {
         _id: a._id,
         tipo: a.tipo,
         severidade: a.severidade,
-        mensagem: a.mensagem,
+        // Na voz de quem lê a fila (o gestor). O texto gravado, na voz do
+        // motorista, segue intacto no banco e no push.
+        mensagem: mensagemParaGestor({
+          tipo: a.tipo,
+          mensagem: a.mensagem,
+          motoristaNome: motorista?.nome,
+          cnhValidade: motorista?.cnhValidade,
+          contratoNumero,
+          diasAtrasoCheckIn,
+          agora,
+        }),
         referenciaTabela: a.referenciaTabela,
         referenciaId: a.referenciaId,
         destinatario: a.destinatario,
@@ -42,7 +78,13 @@ async function enriquecer(ctx: QueryCtx, alertas: Doc<"alertas">[]) {
 }
 
 export const listar = query({
-  args: { incluirResolvidos: v.optional(v.boolean()), limite: v.optional(v.number()) },
+  args: {
+    incluirResolvidos: v.optional(v.boolean()),
+    limite: v.optional(v.number()),
+    // Relógio do cliente, para o texto "vence em N dias" sair com a conta de
+    // hoje — query não lê relógio.
+    agora: v.optional(v.number()),
+  },
   handler: async (ctx, args) => {
     const usuario = await requireRole(ctx, ["admin", "gestor"]);
     const alertas = await ctx.db
@@ -55,7 +97,7 @@ export const listar = query({
       ? alertas
       : alertas.filter((a) => a.resolvidoEm === undefined);
 
-    const enriquecidos = await enriquecer(ctx, visiveis);
+    const enriquecidos = await enriquecer(ctx, visiveis, args.agora);
     // Crítico primeiro, depois o mais recente. É a ordem em que o gestor
     // resolveria se estivesse lendo a lista em voz alta.
     return enriquecidos.sort(

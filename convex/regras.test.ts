@@ -11,6 +11,8 @@ import {
 } from "./lib/multas";
 import { situacaoDoPlano } from "./lib/manutencao";
 import { bloqueioDeSaida } from "./lib/saida";
+import { mensagemParaGestor } from "./lib/alertas";
+import { corrigirPluralNoTexto, dias, plural } from "./lib/plural";
 
 const modules = import.meta.glob("./**/*.ts");
 
@@ -350,6 +352,108 @@ describe("saída bloqueada: regra única da tela e do servidor", () => {
       mensagem: "CNH vencida em 16/09. Procure o gestor.",
     });
     expect(resultado.venceHoje).toBeNull();
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// Plural e voz dos alertas — texto que o gestor lê todo dia
+// ─────────────────────────────────────────────────────────────────────────
+describe("plural correto", () => {
+  test("1 dia, 0 dias, 98 dias — nunca 'dia(s)'", () => {
+    expect(dias(1)).toBe("1 dia");
+    expect(dias(0)).toBe("0 dias");
+    expect(dias(2)).toBe("2 dias");
+    expect(dias(98)).toBe("98 dias");
+    expect(plural(1, "lançamento")).toBe("1 lançamento");
+    expect(plural(3, "lançamento")).toBe("3 lançamentos");
+  });
+
+  test("corrige o texto antigo gravado com 'dia(s)'", () => {
+    expect(corrigirPluralNoTexto("IPVA de ABC1D23 venceu há 1 dia(s).")).toBe(
+      "IPVA de ABC1D23 venceu há 1 dia.",
+    );
+    expect(corrigirPluralNoTexto("vence em 12 dia(s) — e 30 dia(s)")).toBe(
+      "vence em 12 dias — e 30 dias",
+    );
+  });
+});
+
+describe("alertas na voz do gestor", () => {
+  const validade = Date.UTC(2026, 8, 16, 16, 0, 0); // 16/09 ao meio-dia em Cuiabá
+
+  test("CNH vencida e vencendo falam de QUEM é a CNH, não 'Sua CNH'", () => {
+    const base = {
+      tipo: "cnh_vencendo" as const,
+      mensagem: "Sua CNH venceu há 19 dia(s). Dirigir assim é infração gravíssima.",
+      motoristaNome: "João Batista",
+      cnhValidade: validade,
+    };
+    expect(mensagemParaGestor({ ...base, agora: validade + 19 * DIA + 3_600_000 })).toBe(
+      "CNH de João Batista venceu há 19 dias.",
+    );
+    expect(mensagemParaGestor({ ...base, agora: validade - 1 * DIA + 3_600_000 })).toBe(
+      "CNH de João Batista vence em 1 dia.",
+    );
+    expect(mensagemParaGestor({ ...base, agora: validade + 3_600_000 })).toBe(
+      "CNH de João Batista vence hoje.",
+    );
+  });
+
+  test("check-in atrasado diz o contrato e a pessoa", () => {
+    expect(
+      mensagemParaGestor({
+        tipo: "checkin_atrasado",
+        mensagem: "Check-in do comodato CMD-1 atrasado há 1 dia(s).",
+        motoristaNome: "Ana Paula",
+        contratoNumero: "CMD-1",
+        diasAtrasoCheckIn: 1,
+        agora: Date.now(),
+      }),
+    ).toBe("Check-in do comodato CMD-1 (Ana Paula) atrasado há 1 dia.");
+  });
+
+  test("alerta que já nasce na voz do gestor só tem o plural corrigido", () => {
+    expect(
+      mensagemParaGestor({
+        tipo: "documento_vencido",
+        mensagem: "IPVA de RTA5E09 venceu há 72 dia(s).",
+      }),
+    ).toBe("IPVA de RTA5E09 venceu há 72 dias.");
+  });
+
+  test("alertas.listar entrega a CNH na voz do gestor, o banco guarda a do motorista", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("usuarios", {
+        clerkId: "clerk_admin",
+        empresaId: base.empresaId,
+        nome: "Gestora",
+        email: "gestora@065.com.br",
+        papel: "admin",
+        ativo: true,
+      });
+      await ctx.db.patch(base.joao, { cnhValidade: Date.now() - 19 * DIA - 3_600_000 });
+      await ctx.db.insert("alertas", {
+        empresaId: base.empresaId,
+        tipo: "cnh_vencendo",
+        referenciaTabela: "motoristas",
+        referenciaId: base.joao,
+        destinatario: "motorista",
+        motoristaId: base.joao,
+        severidade: "critico",
+        mensagem: "Sua CNH venceu há 19 dia(s). Dirigir assim é infração gravíssima.",
+        geradoEm: Date.now(),
+      });
+    });
+
+    const comoAdmin = t.withIdentity({ subject: "clerk_admin" });
+    const [alerta] = await comoAdmin.query(api.alertas.listar, { agora: Date.now() });
+    expect(alerta.mensagem).toBe("CNH de João venceu há 19 dias.");
+
+    // O texto do motorista (push) continua exatamente como o cron gravou.
+    const gravado = await t.run(async (ctx) => (await ctx.db.query("alertas").first())?.mensagem);
+    expect(gravado).toContain("Sua CNH venceu");
   });
 });
 

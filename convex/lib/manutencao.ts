@@ -10,6 +10,8 @@
 // linha diariamente só para o número bater — o mesmo motivo pelo qual o prazo
 // da multa é derivado na leitura.
 
+import { plural } from "./plural";
+
 export const DIA = 24 * 60 * 60 * 1000;
 
 // Janelas de aviso. Não são regra de fabricante: são o tempo que sobra para
@@ -116,7 +118,7 @@ export function descreverSituacao(situacao: SituacaoPlano): string {
       return `faltam ${kmRestantes.toLocaleString("pt-BR")} km`;
     }
     if (diasRestantes !== undefined) {
-      return `faltam ${diasRestantes} dia(s)`;
+      return `faltam ${plural(diasRestantes, "dia")}`;
     }
     return "sem alvo definido";
   }
@@ -128,8 +130,8 @@ export function descreverSituacao(situacao: SituacaoPlano): string {
   }
   if (diasRestantes !== undefined) {
     return diasRestantes < 0
-      ? `vencida há ${Math.abs(diasRestantes)} dia(s)`
-      : `vence em ${diasRestantes} dia(s)`;
+      ? `vencida há ${plural(Math.abs(diasRestantes), "dia")}`
+      : `vence em ${plural(diasRestantes, "dia")}`;
   }
   return "sem alvo definido";
 }

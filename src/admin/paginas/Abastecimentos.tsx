@@ -31,6 +31,7 @@ import {
   type CombustivelDeBomba,
 } from "../../ui/labels";
 import { EnvioArquivo } from "../EnvioArquivo";
+import { plural } from "../../../convex/lib/plural";
 
 const TOM_RESPONSAVEL: Record<string, StatusTone> = {
   empresa: "info",
@@ -230,7 +231,7 @@ export function Abastecimentos({ papel }: { papel: "admin" | "gestor" }) {
             dados.totalNoPeriodo > 0 || filtrando ? (
               <>
                 {dados.totalNoPeriodo > 0 && (
-                  <>O período tem {dados.totalNoPeriodo} lançamento(s). </>
+                  <>O período tem {plural(dados.totalNoPeriodo, "lançamento")}. </>
                 )}
                 <button
                   onClick={limparFiltros}

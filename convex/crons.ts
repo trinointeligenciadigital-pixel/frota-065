@@ -6,6 +6,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { prazoCheckIn, ultimoCheckIn } from "./lib/comodato";
 import { situacaoPorVencimento } from "./documentos";
 import { severidadeDoPrazo } from "./lib/multas";
+import { plural } from "./lib/plural";
 import { descreverSituacao, situacaoDoPlano } from "./lib/manutencao";
 
 // Rotinas agendadas (regra 11: nada de rede em query ou mutation; rotina fica
@@ -343,8 +344,8 @@ export const revisarVencimentos = internalMutation({
           severidade: status === "vencido" ? "critico" : "atencao",
           mensagem:
             status === "vencido"
-              ? `${nome} de ${alvo ?? "—"} venceu há ${Math.abs(diasRestantes)} dia(s).`
-              : `${nome} de ${alvo ?? "—"} vence em ${diasRestantes} dia(s).`,
+              ? `${nome} de ${alvo ?? "—"} venceu há ${plural(Math.abs(diasRestantes), "dia")}.`
+              : `${nome} de ${alvo ?? "—"} vence em ${plural(diasRestantes, "dia")}.`,
         });
       }
 
@@ -370,8 +371,8 @@ export const revisarVencimentos = internalMutation({
           severidade: dias < 0 ? "critico" : "atencao",
           mensagem:
             dias < 0
-              ? `Sua CNH venceu há ${Math.abs(dias)} dia(s). Dirigir assim é infração gravíssima.`
-              : `Sua CNH vence em ${dias} dia(s).`,
+              ? `Sua CNH venceu há ${plural(Math.abs(dias), "dia")}. Dirigir assim é infração gravíssima.`
+              : `Sua CNH vence em ${plural(dias, "dia")}.`,
         });
       }
 
@@ -400,7 +401,7 @@ export const revisarVencimentos = internalMutation({
           mensagem:
             severidade === "expirado"
               ? `Auto ${multa.autoInfracao}: prazo de indicação vencido — multa sujeita a pagamento em dobro.`
-              : `Auto ${multa.autoInfracao}: ${diasRestantes} dia(s) para indicar o condutor.`,
+              : `Auto ${multa.autoInfracao}: ${plural(diasRestantes, "dia")} para indicar o condutor.`,
         });
       }
 
@@ -428,7 +429,7 @@ export const revisarVencimentos = internalMutation({
           destinatario: "motorista",
           motoristaId: contrato.motoristaId,
           severidade: diasAtraso > 7 ? "critico" : "atencao",
-          mensagem: `Check-in do comodato ${contrato.numero} atrasado há ${diasAtraso} dia(s).`,
+          mensagem: `Check-in do comodato ${contrato.numero} atrasado há ${plural(diasAtraso, "dia")}.`,
         });
       }
 
@@ -486,7 +487,7 @@ export const revisarVencimentos = internalMutation({
           referenciaId: manutencao._id,
           destinatario: "gestor",
           severidade: dias > 30 ? "critico" : "atencao",
-          mensagem: `${veiculo?.placa ?? "Veículo"}: ${manutencao.descricao} — ${dias} dia(s) sem comprovação.`,
+          mensagem: `${veiculo?.placa ?? "Veículo"}: ${manutencao.descricao} — ${plural(dias, "dia")} sem comprovação.`,
         });
       }
 
