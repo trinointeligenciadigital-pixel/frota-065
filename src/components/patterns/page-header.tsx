@@ -19,10 +19,14 @@ export function PageHeader({
     <div
       className={cn(
         "flex flex-wrap items-start justify-between gap-3",
+        // No celular o título já está no cabeçalho fixo do topo — repeti-lo
+        // aqui era a mesma palavra três vezes (aba, cabeçalho e h1). Sem
+        // ações, o bloco inteiro some; com ações, só elas ficam.
+        !actions && "max-md:hidden",
         className,
       )}
     >
-      <div>
+      <div className="max-md:hidden">
         <h1 className="text-2xl font-semibold tracking-tight text-ink">
           {title}
         </h1>
@@ -31,7 +35,9 @@ export function PageHeader({
         )}
       </div>
       {actions && (
-        <div className="flex shrink-0 items-center gap-2">{actions}</div>
+        <div className="flex shrink-0 items-center gap-2 max-md:ml-auto">
+          {actions}
+        </div>
       )}
     </div>
   );

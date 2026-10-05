@@ -46,7 +46,7 @@ export function Header({
           <Menu className="size-5" />
         </button>
         <div className="min-w-0">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-ink">
+        <nav aria-label="Breadcrumb" className="hidden items-center gap-1 text-xs text-muted-ink md:flex">
           <Link to="/" className="transition hover:text-ink">
             Painel
           </Link>
