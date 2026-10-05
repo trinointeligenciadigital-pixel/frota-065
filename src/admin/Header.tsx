@@ -1,4 +1,4 @@
-import { Bell, ChevronRight, Search } from "lucide-react";
+import { Bell, ChevronRight, Menu, Search } from "lucide-react";
 import { useQuery } from "convex/react";
 import { Link, useLocation } from "react-router-dom";
 import { UserButton } from "@clerk/clerk-react";
@@ -17,7 +17,13 @@ import { itemAtivo } from "./nav-itens";
 // lógica nova. O sino de notificação lê a mesma api.alertas.listar que o
 // painel "Precisa de atenção" do Dashboard já consulta; não é feature nova,
 // é a mesma contagem virando um atalho visível em toda tela.
-export function Header({ onAbrirPesquisa }: { onAbrirPesquisa: () => void }) {
+export function Header({
+  onAbrirPesquisa,
+  onAbrirMenu,
+}: {
+  onAbrirPesquisa: () => void;
+  onAbrirMenu: () => void;
+}) {
   const location = useLocation();
   const ehRaiz = location.pathname === "/";
   const ativo = itemAtivo(location.pathname);
@@ -27,7 +33,19 @@ export function Header({ onAbrirPesquisa }: { onAbrirPesquisa: () => void }) {
 
   return (
     <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-4 py-3 shadow-apoiado backdrop-blur md:px-8 print:hidden">
-      <div className="min-w-0">
+      <div className="flex min-w-0 items-center gap-2">
+        {/* Só no celular: é a porta do menu completo. No desktop o trilho já
+            está na tela. 44px de alvo de toque. */}
+        <button
+          type="button"
+          onClick={onAbrirMenu}
+          aria-label="Abrir menu"
+          aria-haspopup="dialog"
+          className="-ml-2 grid size-11 shrink-0 place-items-center rounded-lg text-ink transition hover:bg-ground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 md:hidden"
+        >
+          <Menu className="size-5" />
+        </button>
+        <div className="min-w-0">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-ink">
           <Link to="/" className="transition hover:text-ink">
             Painel
@@ -42,6 +60,7 @@ export function Header({ onAbrirPesquisa }: { onAbrirPesquisa: () => void }) {
         <h1 className="truncate text-lg font-semibold tracking-tight text-ink">
           {ehRaiz ? "Painel" : (ativo?.rotulo ?? "Frota 065")}
         </h1>
+        </div>
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5">

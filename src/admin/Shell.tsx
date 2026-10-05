@@ -1,5 +1,6 @@
-import { Fragment, lazy, Suspense, useState, type ComponentType } from "react";
-import { NavLink, Route, Routes } from "react-router-dom";
+import { Fragment, lazy, Suspense, useEffect, useState, type ComponentType } from "react";
+import { NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import type { Doc } from "../../convex/_generated/dataModel";
 import { cn } from "@/lib/utils";
 import { LoadingSkeleton, PageContainer, StatusBadge } from "@/components/patterns";
@@ -60,6 +61,23 @@ export function Shell({
   empresa: Doc<"empresas"> | null;
 }) {
   const [paletaAberta, setPaletaAberta] = useState(false);
+  const [menuAberto, setMenuAberto] = useState(false);
+
+  // Navegou por qualquer caminho (toque no item, voltar do navegador, atalho
+  // da paleta): a gaveta fecha.
+  const { pathname } = useLocation();
+  useEffect(() => setMenuAberto(false), [pathname]);
+
+  // Girou o celular ou alargou a janela até o desktop: a gaveta (e a trava de
+  // rolagem dela) não pode ficar aberta atrás do trilho que apareceu.
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const aoMudar = () => {
+      if (desktop.matches) setMenuAberto(false);
+    };
+    desktop.addEventListener("change", aoMudar);
+    return () => desktop.removeEventListener("change", aoMudar);
+  }, []);
 
   const iniciais = usuario.nome
     .trim()
@@ -75,59 +93,36 @@ export function Shell({
           lá embaixo. Com o limite aqui em cima, o trilho escuro flutuava no
           meio da página em telas largas, com faixa de fundo dos dois lados. */}
       <div className="flex min-h-screen flex-col md:flex-row">
-        {/* shadow-apoiado: é o "cabeçalho/topo do painel" da Elevação
-            (DESIGN.md §4) — a única chrome fixa que fica sobre o conteúdo
-            rolando, no celular (topo) e no desktop (trilho sticky). */}
-        <aside className="bg-rail text-rail-ink shadow-apoiado md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col print:hidden">
-          <div className="p-4 md:space-y-0.5">
-            <div className="text-lg font-semibold tracking-tight">
-              Frota <span className="text-primary">065</span>
-            </div>
-            <div className="truncate text-xs text-rail-muted">
-              {empresa?.nome ?? "—"}
-            </div>
-          </div>
-
-          <nav className="flex gap-1 overflow-x-auto px-2 pb-2 md:flex-1 md:flex-col md:gap-0.5 md:overflow-y-auto md:px-3 md:pb-3">
-            {navItens
-              .filter((item) => !item.categoria)
-              .map((item) => (
-                <ItemNav key={item.para} item={item} />
-              ))}
-
-            {categorias.map((categoria) => (
-              <Fragment key={categoria}>
-                <div className="hidden px-3 pt-4 pb-1 text-[11px] font-medium text-rail-muted/70 md:block">
-                  {categoria}
-                </div>
-                {navItens
-                  .filter((item) => item.categoria === categoria)
-                  .map((item) => (
-                    <ItemNav key={item.para} item={item} />
-                  ))}
-              </Fragment>
-            ))}
-          </nav>
-
-          {/* Identidade, não controle: o menu de conta (sair, gerenciar
-              perfil) mora só no Header agora, pra não ter dois UserButton
-              do Clerk vivos na mesma tela fazendo a mesma coisa. */}
-          <div className="hidden items-center gap-2.5 border-t border-rail-line p-4 md:flex">
-            <Avatar className="bg-rail-line">
-              <AvatarFallback className="bg-rail-line text-rail-ink">
-                {iniciais}
-              </AvatarFallback>
-            </Avatar>
-            <div className="min-w-0">
-              <div className="truncate text-sm text-rail-ink">
-                {usuario.nome}
-              </div>
-              <StatusBadge status={usuario.papel === "admin" ? "success" : "info"}>
-                {usuario.papel === "admin" ? "Administrador" : "Gestor"}
-              </StatusBadge>
-            </div>
-          </div>
+        {/* Desktop: o trilho fixo de sempre. shadow-apoiado: é o "topo do
+            painel" da Elevação (DESIGN.md §4) — chrome fixa sobre o conteúdo
+            rolando. No celular ele não existe: o mesmo menu abre numa gaveta. */}
+        <aside className="hidden bg-rail text-rail-ink shadow-apoiado md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col print:hidden">
+          <MenuDoPainel usuario={usuario} empresa={empresa} iniciais={iniciais} />
         </aside>
+
+        {/* Celular: o menu completo numa gaveta. Antes eram 14 destinos numa
+            faixa horizontal que rolava de lado, com metade escondida e sem
+            nada que dissesse que havia mais. O Dialog do Base UI traz de
+            graça o que a gaveta precisa: Esc fecha, toque fora fecha, o foco
+            fica preso dentro e a página atrás não rola. */}
+        <DialogPrimitive.Root open={menuAberto} onOpenChange={setMenuAberto}>
+          <DialogPrimitive.Portal>
+            <DialogPrimitive.Backdrop className="fixed inset-0 z-40 bg-ink/50 duration-200 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 md:hidden print:hidden" />
+            <DialogPrimitive.Popup
+              className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-rail text-rail-ink shadow-flutuante outline-none duration-200 data-open:animate-in data-open:slide-in-from-left data-closed:animate-out data-closed:slide-out-to-left md:hidden print:hidden"
+            >
+              <DialogPrimitive.Title className="sr-only">
+                Menu de navegação
+              </DialogPrimitive.Title>
+              <MenuDoPainel
+                usuario={usuario}
+                empresa={empresa}
+                iniciais={iniciais}
+                aoNavegar={() => setMenuAberto(false)}
+              />
+            </DialogPrimitive.Popup>
+          </DialogPrimitive.Portal>
+        </DialogPrimitive.Root>
 
         <PaletaComando aberto={paletaAberta} aoMudar={setPaletaAberta} />
 
@@ -135,7 +130,10 @@ export function Shell({
             e criar rolagem horizontal na página: item de flex não encolhe
             abaixo do conteúdo sem isso. */}
         <main className="min-w-0 flex-1">
-          <Header onAbrirPesquisa={() => setPaletaAberta(true)} />
+          <Header
+            onAbrirPesquisa={() => setPaletaAberta(true)}
+            onAbrirMenu={() => setMenuAberto(true)}
+          />
 
           <div className="p-4 md:p-8 print:p-0">
             <PageContainer className="print:max-w-none print:mx-0">
@@ -197,12 +195,88 @@ export function Shell({
   );
 }
 
-function ItemNav({ item }: { item: NavItem }) {
+// O conteúdo do menu, uma vez só: o trilho do desktop e a gaveta do celular
+// mostram exatamente a mesma coisa (marca, destinos por categoria, quem está
+// logado). Antes o celular tinha uma versão encolhida e sem as categorias.
+function MenuDoPainel({
+  usuario,
+  empresa,
+  iniciais,
+  aoNavegar,
+}: {
+  usuario: Doc<"usuarios">;
+  empresa: Doc<"empresas"> | null;
+  iniciais: string;
+  aoNavegar?: () => void;
+}) {
+  return (
+    <>
+      <div className="space-y-0.5 p-4">
+        <div className="text-lg font-semibold tracking-tight">
+          Frota <span className="text-primary">065</span>
+        </div>
+        <div className="truncate text-xs text-rail-muted">
+          {empresa?.nome ?? "—"}
+        </div>
+      </div>
+
+      <nav
+        aria-label="Navegação principal"
+        className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 pb-3"
+      >
+        {navItens
+          .filter((item) => !item.categoria)
+          .map((item) => (
+            <ItemNav key={item.para} item={item} aoNavegar={aoNavegar} />
+          ))}
+
+        {categorias.map((categoria) => (
+          <Fragment key={categoria}>
+            <div className="px-3 pt-4 pb-1 text-[11px] font-medium text-rail-muted/70">
+              {categoria}
+            </div>
+            {navItens
+              .filter((item) => item.categoria === categoria)
+              .map((item) => (
+                <ItemNav key={item.para} item={item} aoNavegar={aoNavegar} />
+              ))}
+          </Fragment>
+        ))}
+      </nav>
+
+      {/* Identidade, não controle: o menu de conta (sair, gerenciar perfil)
+          mora só no Header, pra não ter dois UserButton do Clerk vivos na
+          mesma tela fazendo a mesma coisa. */}
+      <div className="flex items-center gap-2.5 border-t border-rail-line p-4">
+        <Avatar className="bg-rail-line">
+          <AvatarFallback className="bg-rail-line text-rail-ink">
+            {iniciais}
+          </AvatarFallback>
+        </Avatar>
+        <div className="min-w-0">
+          <div className="truncate text-sm text-rail-ink">{usuario.nome}</div>
+          <StatusBadge status={usuario.papel === "admin" ? "success" : "info"}>
+            {usuario.papel === "admin" ? "Administrador" : "Gestor"}
+          </StatusBadge>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function ItemNav({
+  item,
+  aoNavegar,
+}: {
+  item: NavItem;
+  aoNavegar?: () => void;
+}) {
   const Icone = item.icone;
   return (
     <NavLink
       to={item.para}
       end={item.fim}
+      onClick={aoNavegar}
       className={({ isActive }) =>
         cn(
           "flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
