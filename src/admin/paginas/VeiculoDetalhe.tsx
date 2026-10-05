@@ -110,7 +110,10 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
 
       <ResumoRapido veiculoId={veiculo._id} hodometroAtual={veiculo.hodometroAtual} />
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      {/* items-start: cada cartão tem a altura do próprio conteúdo. Esticados
+          à altura do QR, o "Dados" ficava com um vazio embaixo quando os campos
+          sem valor saíram. */}
+      <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
         <SectionCard title="Dados" className="lg:col-span-2">
           {veiculo.fotoUrl && (
             <img
@@ -119,17 +122,33 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
               className="mb-4 max-h-56 w-full rounded-lg object-cover"
             />
           )}
+          {/* Campo sem valor não aparece: um "—" ocupa linha e diz que falta,
+              mas não deixa fazer nada a respeito. Em vez disso, um link
+              discreto leva ao formulário quando falta alguma coisa. */}
           <dl className="grid grid-cols-1 gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
             <Dado rotulo="Tipo" valor={rotuloTipoVeiculo[veiculo.tipo]} />
             <Dado
               rotulo="Combustível"
               valor={rotuloCombustivel[veiculo.combustivel]}
             />
-            <Dado rotulo="Cor" valor={veiculo.cor || "—"} />
-            <Dado rotulo="RENAVAM" valor={veiculo.renavam || "—"} />
-            <Dado rotulo="Chassi" valor={veiculo.chassi || "—"} />
-            <Dado rotulo="Cidade base" valor={veiculo.cidadeBase || "—"} />
+            {veiculo.cor && <Dado rotulo="Cor" valor={veiculo.cor} />}
+            {veiculo.renavam && <Dado rotulo="RENAVAM" valor={veiculo.renavam} />}
+            {veiculo.chassi && <Dado rotulo="Chassi" valor={veiculo.chassi} />}
+            {veiculo.cidadeBase && (
+              <Dado rotulo="Cidade base" valor={veiculo.cidadeBase} />
+            )}
           </dl>
+          {(!veiculo.cor ||
+            !veiculo.renavam ||
+            !veiculo.chassi ||
+            !veiculo.cidadeBase) && (
+            <Link
+              to={`/veiculos/${veiculo._id}/editar`}
+              className="mt-4 inline-block rounded text-xs font-medium text-muted-ink underline underline-offset-2 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-primary/50"
+            >
+              Completar dados
+            </Link>
+          )}
           {veiculo.observacoes && (
             <p className="mt-4 rounded-lg bg-chip p-3 text-sm text-ink">
               {veiculo.observacoes}
