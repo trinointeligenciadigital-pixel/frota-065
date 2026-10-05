@@ -32,6 +32,7 @@ import type * as lib_movimentacao from "../lib/movimentacao.js";
 import type * as lib_multas from "../lib/multas.js";
 import type * as lib_perfis from "../lib/perfis.js";
 import type * as lib_pin from "../lib/pin.js";
+import type * as lib_saida from "../lib/saida.js";
 import type * as lib_statusVeiculo from "../lib/statusVeiculo.js";
 import type * as lib_token from "../lib/token.js";
 import type * as manutencoes from "../manutencoes.js";
@@ -77,6 +78,7 @@ declare const fullApi: ApiFromModules<{
   "lib/multas": typeof lib_multas;
   "lib/perfis": typeof lib_perfis;
   "lib/pin": typeof lib_pin;
+  "lib/saida": typeof lib_saida;
   "lib/statusVeiculo": typeof lib_statusVeiculo;
   "lib/token": typeof lib_token;
   manutencoes: typeof manutencoes;
