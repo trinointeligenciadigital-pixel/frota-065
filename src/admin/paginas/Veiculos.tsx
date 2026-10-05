@@ -74,6 +74,41 @@ export function Veiculos() {
     `${termo}|${incluirInativos}|${soComPendencia}`,
   );
 
+  // A tabela (a partir de 640px) e os cards (abaixo disso) mostram o mesmo
+  // carro com as mesmas ações e as mesmas pílulas: definidas aqui, uma vez.
+  type Veiculo = NonNullable<typeof veiculos>[number];
+  const acoesDe = (v: Veiculo) => [
+    {
+      rotulo: "Ver detalhes",
+      icone: Eye,
+      aoClicar: () => navigate(`/veiculos/${v._id}`),
+    },
+    {
+      rotulo: "Editar",
+      icone: Pencil,
+      aoClicar: () => navigate(`/veiculos/${v._id}/editar`),
+    },
+    {
+      rotulo: "QR code",
+      icone: QrCode,
+      aoClicar: () => navigate(`/veiculos/${v._id}/qr`),
+    },
+  ];
+  const pilulasDe = (v: Veiculo) => (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <StatusBadge
+        status={v.ativo ? corParaTom(corStatusVeiculo(v.status)) : "neutral"}
+      >
+        {v.ativo ? rotuloStatusVeiculo[v.status] : "Inativo"}
+      </StatusBadge>
+      {(pendencias?.get(v._id) ?? 0) > 0 && (
+        <StatusBadge status="critical">
+          {plural(pendencias?.get(v._id) ?? 0, "pendência")}
+        </StatusBadge>
+      )}
+    </div>
+  );
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -131,6 +166,32 @@ export function Veiculos() {
         />
       ) : (
         <div className="space-y-3">
+          {/* Celular: um card por veículo. A tabela rolava de lado e escondia o
+              Status — justamente o que se procura numa lista de frota. Toque
+              no card abre o detalhe. */}
+          <ul className="space-y-2 sm:hidden">
+            {(pag.itens ?? []).map((v) => (
+              <li key={v._id}>
+                <div
+                  {...linhaClicavel(() => navigate(`/veiculos/${v._id}`))}
+                  className="flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-line bg-surface p-4 outline-none transition hover:bg-ground focus-visible:ring-2 focus-visible:ring-primary/50"
+                >
+                  <div className="min-w-0 space-y-1.5">
+                    <div className="font-mono text-base font-semibold tracking-wide text-ink">
+                      {v.placa}
+                    </div>
+                    <div className="truncate text-sm text-muted-ink">
+                      {v.marca} {v.modelo} · {v.ano}
+                    </div>
+                    {pilulasDe(v)}
+                  </div>
+                  <RowActions acoes={acoesDe(v)} />
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <div className="hidden sm:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -166,43 +227,15 @@ export function Veiculos() {
                   <TableCell className="tabular-nums text-muted-ink">
                     {v.hodometroAtual.toLocaleString("pt-BR")} km
                   </TableCell>
+                  <TableCell>{pilulasDe(v)}</TableCell>
                   <TableCell>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <StatusBadge status={v.ativo ? corParaTom(corStatusVeiculo(v.status)) : "neutral"}>
-                        {v.ativo ? rotuloStatusVeiculo[v.status] : "Inativo"}
-                      </StatusBadge>
-                      {(pendencias?.get(v._id) ?? 0) > 0 && (
-                        <StatusBadge status="critical">
-                          {plural(pendencias?.get(v._id) ?? 0, "pendência")}
-                        </StatusBadge>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <RowActions
-                      acoes={[
-                        {
-                          rotulo: "Ver detalhes",
-                          icone: Eye,
-                          aoClicar: () => navigate(`/veiculos/${v._id}`),
-                        },
-                        {
-                          rotulo: "Editar",
-                          icone: Pencil,
-                          aoClicar: () => navigate(`/veiculos/${v._id}/editar`),
-                        },
-                        {
-                          rotulo: "QR code",
-                          icone: QrCode,
-                          aoClicar: () => navigate(`/veiculos/${v._id}/qr`),
-                        },
-                      ]}
-                    />
+                    <RowActions acoes={acoesDe(v)} />
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
+          </div>
 
           <TablePagination
             pagina={pag.pagina}
