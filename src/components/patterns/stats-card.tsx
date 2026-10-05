@@ -20,7 +20,7 @@ export function StatsCard({
   return (
     <div
       className={cn(
-        "animate-in fade-in-0 duration-200 rounded-xl border border-line bg-surface p-4",
+        "min-w-0 animate-in fade-in-0 duration-200 rounded-xl border border-line bg-surface p-4",
         className,
       )}
     >
