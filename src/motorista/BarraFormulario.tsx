@@ -15,6 +15,7 @@ export function BarraFormulario({
   podeEnviar,
   temTrabalho,
   aoCancelar,
+  aoClicarEnviar,
 }: {
   rotuloEnviar: string;
   rotuloEnviando?: string;
@@ -23,6 +24,11 @@ export function BarraFormulario({
   /** Há algo preenchido ou alguma foto enviada? Decide se o descarte pergunta. */
   temTrabalho: boolean;
   aoCancelar: () => void;
+  /**
+   * Quando informado, o botão principal deixa de enviar o formulário e só
+   * chama isto — é o "Voltar" de uma recusa que preencher de novo não resolve.
+   */
+  aoClicarEnviar?: () => void;
 }) {
   const [confirmando, setConfirmando] = useState(false);
 
@@ -72,7 +78,8 @@ export function BarraFormulario({
           um amarelo com opacidade reduzida ainda lê como "o botão de sempre",
           e o ouro fica reservado pra quando a ação está mesmo liberada. */}
       <button
-        type="submit"
+        type={aoClicarEnviar ? "button" : "submit"}
+        onClick={aoClicarEnviar}
         disabled={enviando || !podeEnviar}
         className="min-h-12 flex-1 rounded-xl bg-primary px-4 text-base font-semibold text-on-primary transition hover:bg-primary-hover disabled:bg-chip disabled:text-chip-ink disabled:hover:bg-chip focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
       >

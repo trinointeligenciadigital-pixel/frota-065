@@ -2,7 +2,12 @@ import { useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import { mensagemErro, niveisCombustivel, opcoesCombustivel } from "../ui/labels";
+import {
+  ehSaidaBloqueada,
+  mensagemErro,
+  niveisCombustivel,
+  opcoesCombustivel,
+} from "../ui/labels";
 import { inputParaTimestamp } from "../ui/datas";
 import { FotoCampo } from "./FotoCampo";
 import { Segmentado } from "./Segmentado";
@@ -71,6 +76,10 @@ export function MotoristaSaida({
     rascunho.checklistIdPendente ?? null,
   );
   const [erro, setErro] = useState<string | null>(null);
+  // A recusa do servidor é algo que preencher de novo não resolve (veículo em
+  // comodato, na oficina, CNH vencida)? Aí o formulário não tem conserto: o
+  // botão de enviar vira "Voltar".
+  const [recusada, setRecusada] = useState(false);
   const [enviando, setEnviando] = useState(false);
   // Hodômetro batendo com o último registrado é normal em abastecimento ou
   // manutenção, mas na saída é o sinal de que o motorista não olhou o
@@ -90,8 +99,17 @@ export function MotoristaSaida({
     checklistIdPendente,
   });
 
+  // Sair de um formulário que o servidor não vai aceitar leva o rascunho junto:
+  // senão o próximo "Iniciar saída" reabre o mesmo formulário ("Retomamos o que
+  // você já tinha preenchido") com o aviso de retomada e o mesmo destino.
+  function sairDoFormulario() {
+    limparRascunho(chaveRascunho);
+    aoCancelar();
+  }
+
   async function enviarDeVerdade() {
     setErro(null);
+    setRecusada(false);
     setEnviando(true);
     try {
       await abrir({
@@ -112,6 +130,11 @@ export function MotoristaSaida({
       aoConcluir();
     } catch (err) {
       setErro(mensagemErro(err));
+      setRecusada(ehSaidaBloqueada(err));
+      // Qualquer erro do servidor fecha o painel de "hodômetro igual": ele
+      // escondia Cancelar e Iniciar saída, e "Confirmar e continuar" só
+      // reenviava o mesmo pedido para receber o mesmo erro.
+      setConfirmandoHodometroIgual(false);
       setEnviando(false);
     }
   }
@@ -238,11 +261,23 @@ export function MotoristaSaida({
         />
       </label>
 
-      {erro && (
-        <p role="alert" className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">
-          {erro}
-        </p>
-      )}
+      {erro &&
+        (recusada ? (
+          <div
+            role="alert"
+            className="rounded-xl border border-crit/30 bg-crit-soft px-4 py-3 text-crit"
+          >
+            <p className="text-sm font-semibold">A saída não foi aberta.</p>
+            <p className="mt-1 text-base font-medium">{erro}</p>
+          </div>
+        ) : (
+          <p
+            role="alert"
+            className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit"
+          >
+            {erro}
+          </p>
+        ))}
 
       {confirmandoHodometroIgual ? (
         <section className="rounded-xl border border-warn/40 bg-warn-soft p-3">
@@ -272,16 +307,21 @@ export function MotoristaSaida({
         </section>
       ) : (
         <BarraFormulario
-          rotuloEnviar={viagem ? "Abrir viagem" : "Iniciar saída"}
+          rotuloEnviar={
+            recusada ? "Voltar" : viagem ? "Abrir viagem" : "Iniciar saída"
+          }
+          aoClicarEnviar={recusada ? sairDoFormulario : undefined}
           enviando={enviando}
           podeEnviar={
-            Boolean(destino.trim()) && Boolean(hodometro) && fotoId !== null
+            recusada ||
+            (Boolean(destino.trim()) && Boolean(hodometro) && fotoId !== null)
           }
-          temTrabalho={Boolean(destino.trim()) || fotoId !== null}
-          aoCancelar={() => {
-            limparRascunho(chaveRascunho);
-            aoCancelar();
-          }}
+          // Recusado, não há trabalho a proteger: o formulário nunca será
+          // aceito, então Cancelar não pergunta se pode descartar.
+          temTrabalho={
+            !recusada && (Boolean(destino.trim()) || fotoId !== null)
+          }
+          aoCancelar={sairDoFormulario}
         />
       )}
     </form>
