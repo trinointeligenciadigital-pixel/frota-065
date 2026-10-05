@@ -3,6 +3,7 @@ import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import {
+  combustiveisCompativeis,
   combustivelSugerido,
   mensagemErro,
   opcoesCombustivelDeBomba,
@@ -77,8 +78,16 @@ export function MotoristaAbastecimento({
   );
   const [litros, setLitros] = useState(rascunho.litros ?? "");
   const [centavos, setCentavos] = useState(rascunho.centavos ?? 0);
-  const [combustivel, setCombustivel] = useState<CombustivelDeBomba>(
-    rascunho.combustivel ?? combustivelSugerido(combustivelDoVeiculo),
+  // Só o que o cadastro do veículo aceita. Um rascunho de antes (ou de outro
+  // veículo) com um combustível que não serve mais é descartado.
+  const compativeis = combustiveisCompativeis(combustivelDoVeiculo);
+  const opcoesDeCombustivel = opcoesCombustivelDeBomba.filter((o) =>
+    compativeis.includes(o.valor),
+  );
+  const [combustivel, setCombustivel] = useState<CombustivelDeBomba>(() =>
+    rascunho.combustivel && compativeis.includes(rascunho.combustivel)
+      ? rascunho.combustivel
+      : combustivelSugerido(combustivelDoVeiculo),
   );
   const [tanqueCheio, setTanqueCheio] = useState<boolean | null>(
     rascunho.tanqueCheio ?? null,
@@ -283,15 +292,26 @@ export function MotoristaAbastecimento({
         </button>
       </div>
 
-      <Segmentado
-        rotulo="Combustível"
-        opcoes={opcoesCombustivelDeBomba}
-        valor={combustivel}
-        aoMudar={(c) =>
-          setCombustivel((c || "gasolina") as CombustivelDeBomba)
-        }
-        colunas={3}
-      />
+      {/* Uma opção só não é escolha: vira informação, não um controle de um
+          botão que parece obrigar o toque. */}
+      {opcoesDeCombustivel.length > 1 ? (
+        <Segmentado
+          rotulo="Combustível"
+          opcoes={opcoesDeCombustivel}
+          valor={combustivel}
+          aoMudar={(c) => setCombustivel(c || combustivelSugerido(combustivelDoVeiculo))}
+          colunas={Math.min(3, opcoesDeCombustivel.length)}
+        />
+      ) : (
+        <div className="space-y-1.5">
+          <span className="block text-xs font-medium text-muted-ink">
+            Combustível
+          </span>
+          <p className="rounded-xl border border-line bg-surface px-4 py-3 text-sm font-medium text-ink">
+            {opcoesDeCombustivel[0]?.rotulo}
+          </p>
+        </div>
+      )}
 
       <label className="block space-y-1.5">
         <span className="text-xs font-medium text-muted-ink">Posto (opcional)</span>

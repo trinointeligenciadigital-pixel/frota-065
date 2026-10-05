@@ -36,12 +36,48 @@ export const opcoesCombustivelDeBomba = combustiveisDeBomba.map((c) => ({
   rotulo: rotuloCombustivel[c],
 }));
 
-// O que já vem escolhido na tela do motorista. Veículo flex não tem resposta
-// certa — abre em gasolina e ele troca com um toque se abasteceu etanol.
+// O que a bomba pode entregar a este veículo, a partir do combustível do
+// cadastro. A lista cheia (gasolina, etanol, diesel, diesel S10, gnv) para uma
+// van a diesel convidava o erro: o motorista toca no que está na bomba, e o
+// consumo passa a comparar combustíveis que o motor nem aceita.
+//
+// - flex: gasolina e etanol.
+// - diesel S10: só S10. O cadastro não tem um "aceita diesel comum" — quando
+//   tiver, é aqui que ele entra.
+// - diesel: diesel e S10 (o S10 serve em qualquer motor a diesel).
+// - gnv: gnv e gasolina (kit de conversão é bicombustível; sem a gasolina o
+//   motorista não teria como registrar a partida a frio).
+// - sem combustível de bomba cadastrado (vazio ou elétrico): todos.
+export function combustiveisCompativeis(
+  doVeiculo: string | undefined,
+): readonly CombustivelDeBomba[] {
+  switch (doVeiculo) {
+    case "flex":
+      return ["gasolina", "etanol"];
+    case "gasolina":
+      return ["gasolina"];
+    case "etanol":
+      return ["etanol"];
+    case "diesel":
+      return ["diesel", "diesel_s10"];
+    case "diesel_s10":
+      return ["diesel_s10"];
+    case "gnv":
+      return ["gnv", "gasolina"];
+    default:
+      return combustiveisDeBomba;
+  }
+}
+
+// O que já vem escolhido na tela do motorista: o combustível do próprio
+// cadastro quando ele é de bomba, senão o primeiro compatível. Veículo flex
+// não tem resposta certa — abre em gasolina e ele troca com um toque se
+// abasteceu etanol.
 export function combustivelSugerido(doVeiculo: string): CombustivelDeBomba {
-  return (combustiveisDeBomba as readonly string[]).includes(doVeiculo)
-    ? (doVeiculo as CombustivelDeBomba)
-    : "gasolina";
+  const compativeis = combustiveisCompativeis(doVeiculo);
+  return (
+    compativeis.find((c) => c === doVeiculo) ?? compativeis[0] ?? "gasolina"
+  );
 }
 
 export const rotuloStatusVeiculo: Record<string, string> = {
