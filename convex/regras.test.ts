@@ -13,6 +13,7 @@ import { situacaoDoPlano } from "./lib/manutencao";
 import { bloqueioDeSaida } from "./lib/saida";
 import { mensagemParaGestor } from "./lib/alertas";
 import { corrigirPluralNoTexto, dias, plural } from "./lib/plural";
+import { pendenciasPorVeiculo } from "../src/admin/pendencias";
 
 const modules = import.meta.glob("./**/*.ts");
 
@@ -454,6 +455,104 @@ describe("alertas na voz do gestor", () => {
     // O texto do motorista (push) continua exatamente como o cron gravou.
     const gravado = await t.run(async (ctx) => (await ctx.db.query("alertas").first())?.mensagem);
     expect(gravado).toContain("Sua CNH venceu");
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// Pendências por veículo — a lista de Veículos e a Fila do dia contam o mesmo
+// ─────────────────────────────────────────────────────────────────────────
+describe("pendências por veículo", () => {
+  test("alertas.listar diz de qual veículo é o alerta de documento e de comprovação", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("usuarios", {
+        clerkId: "clerk_admin",
+        empresaId: base.empresaId,
+        nome: "Gestora",
+        email: "gestora@065.com.br",
+        papel: "admin",
+        ativo: true,
+      });
+      const documentoId = await ctx.db.insert("documentos", {
+        empresaId: base.empresaId,
+        escopo: "veiculo",
+        veiculoId: base.veiculoId,
+        tipo: "ipva",
+        vencimentoEm: Date.now() - 10 * DIA,
+        responsavelFinanceiro: "empresa",
+        status: "vencido",
+      });
+      await ctx.db.insert("alertas", {
+        empresaId: base.empresaId,
+        tipo: "documento_vencido",
+        referenciaTabela: "documentos",
+        referenciaId: documentoId,
+        destinatario: "gestor",
+        severidade: "critico",
+        mensagem: "IPVA de ABC1D23 venceu há 10 dias.",
+        geradoEm: Date.now(),
+      });
+      // Alerta de motorista (CNH) não é de veículo nenhum.
+      await ctx.db.insert("alertas", {
+        empresaId: base.empresaId,
+        tipo: "cnh_vencendo",
+        referenciaTabela: "motoristas",
+        referenciaId: base.joao,
+        destinatario: "motorista",
+        motoristaId: base.joao,
+        severidade: "atencao",
+        mensagem: "Sua CNH vence em 5 dias.",
+        geradoEm: Date.now(),
+      });
+    });
+
+    const alertas = await t
+      .withIdentity({ subject: "clerk_admin" })
+      .query(api.alertas.listar, { agora: Date.now() });
+    const doDocumento = alertas.find((a) => a.tipo === "documento_vencido");
+    const daCnh = alertas.find((a) => a.tipo === "cnh_vencendo");
+    expect(doDocumento?.veiculoId).toBe(base.veiculoId);
+    expect(daCnh?.veiculoId).toBeUndefined();
+  });
+
+  test("conta revisão vencida e alertas de documento/comprovação; ignora o que está só vencendo", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    const outro = await t.run(async (ctx) =>
+      ctx.db.insert("veiculos", {
+        empresaId: base.empresaId,
+        placa: "ZZZ9Z99",
+        tipo: "van",
+        marca: "Renault",
+        modelo: "Master",
+        ano: 2021,
+        combustivel: "diesel_s10",
+        hodometroAtual: 1,
+        status: "disponivel",
+        tokenAcesso: "tok-2",
+        ativo: true,
+      }),
+    );
+
+    const contagem = pendenciasPorVeiculo(
+      [
+        { veiculoId: base.veiculoId, status: "vencida" },
+        { veiculoId: base.veiculoId, status: "proxima" }, // só aviso: não conta
+        { veiculoId: outro, status: "em_dia" },
+      ],
+      [
+        { tipo: "documento_vencido", veiculoId: base.veiculoId },
+        { tipo: "comprovacao_pendente", veiculoId: base.veiculoId },
+        { tipo: "documento_vencendo", veiculoId: outro }, // vence, não venceu
+        { tipo: "preventiva_vencida", veiculoId: base.veiculoId }, // já vem pelo plano
+        { tipo: "cnh_vencendo" }, // sem veículo
+      ],
+    );
+
+    // 1 revisão vencida + 1 documento vencido + 1 comprovação = 3.
+    expect(contagem.get(base.veiculoId)).toBe(3);
+    expect(contagem.has(outro)).toBe(false);
   });
 });
 

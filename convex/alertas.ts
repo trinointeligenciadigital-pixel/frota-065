@@ -51,10 +51,26 @@ async function enriquecer(
         }
       }
 
+      // De qual veículo é o alerta, quando é de um veículo: a lista de Veículos
+      // conta as pendências de cada carro a partir destas mesmas linhas, em vez
+      // de refazer a conta de "o que está vencido" por conta própria.
+      let veiculoId: Id<"veiculos"> | undefined;
+      if (a.referenciaTabela === "documentos") {
+        veiculoId = (await ctx.db.get(a.referenciaId as Id<"documentos">))
+          ?.veiculoId;
+      } else if (a.referenciaTabela === "manutencoes") {
+        veiculoId = (await ctx.db.get(a.referenciaId as Id<"manutencoes">))
+          ?.veiculoId;
+      } else if (a.referenciaTabela === "planosPreventivos") {
+        veiculoId = (await ctx.db.get(a.referenciaId as Id<"planosPreventivos">))
+          ?.veiculoId;
+      }
+
       return {
         _id: a._id,
         tipo: a.tipo,
         severidade: a.severidade,
+        veiculoId,
         // Na voz de quem lê a fila (o gestor). O texto gravado, na voz do
         // motorista, segue intacto no banco e no push.
         mensagem: mensagemParaGestor({

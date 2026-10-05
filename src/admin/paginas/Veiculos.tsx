@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "convex/react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, Pencil, Plus, QrCode } from "lucide-react";
@@ -27,6 +27,8 @@ import { Button } from "@/components/ui/button";
 import { usePaginacaoClient } from "@/lib/paginacao";
 import { linhaClicavel } from "@/lib/linha-clicavel";
 import { CampoCheckbox } from "../../ui/primitives";
+import { plural } from "../../../convex/lib/plural";
+import { pendenciasPorVeiculo } from "../pendencias";
 import {
   corStatusVeiculo,
   rotuloCombustivel,
@@ -36,23 +38,41 @@ import {
 
 export function Veiculos() {
   const [incluirInativos, setIncluirInativos] = useState(false);
+  const [soComPendencia, setSoComPendencia] = useState(false);
   const [busca, setBusca] = useState("");
   const navigate = useNavigate();
   const veiculos = useQuery(api.veiculos.listar, { incluirInativos });
+
+  // A saúde de cada carro vem das MESMAS fontes da Fila do dia do Painel —
+  // revisões vencidas e alertas de documento e comprovação — e da mesma
+  // definição (admin/pendencias.ts). Sem pílula enquanto carrega: um "0"
+  // piscando antes do número real diria que o carro está bem.
+  const [agora] = useState(() => Date.now());
+  const planos = useQuery(api.manutencoes.planos, { agora });
+  const alertas = useQuery(api.alertas.listar, { agora });
+  const pendencias = useMemo(
+    () => (planos && alertas ? pendenciasPorVeiculo(planos, alertas) : undefined),
+    [planos, alertas],
+  );
 
   // Busca client-side: a frota tem poucos veículos hoje, não vale infra de
   // busca no servidor por isto. Placa, marca e modelo — o que alguém digita
   // de cabeça, sem abrir cada cartão pra conferir.
   const termo = busca.trim().toLowerCase();
-  const filtrados = veiculos?.filter((v) =>
-    termo === ""
-      ? true
-      : v.placa.toLowerCase().includes(termo) ||
+  const filtrados = veiculos?.filter(
+    (v) =>
+      (termo === "" ||
+        v.placa.toLowerCase().includes(termo) ||
         v.marca.toLowerCase().includes(termo) ||
-        v.modelo.toLowerCase().includes(termo),
+        v.modelo.toLowerCase().includes(termo)) &&
+      (!soComPendencia || (pendencias?.get(v._id) ?? 0) > 0),
   );
 
-  const pag = usePaginacaoClient(filtrados, 10, `${termo}|${incluirInativos}`);
+  const pag = usePaginacaoClient(
+    filtrados,
+    10,
+    `${termo}|${incluirInativos}|${soComPendencia}`,
+  );
 
   return (
     <div className="space-y-6">
@@ -81,6 +101,11 @@ export function Veiculos() {
             checked={incluirInativos}
             onCheckedChange={setIncluirInativos}
           />
+          <CampoCheckbox
+            label="Com pendência"
+            checked={soComPendencia}
+            onCheckedChange={setSoComPendencia}
+          />
         </FilterBar>
       </ActionBar>
 
@@ -97,7 +122,13 @@ export function Veiculos() {
           }
         />
       ) : pag.itens && pag.itens.length === 0 ? (
-        <EmptyState title={`Nenhum veículo bate com "${busca}".`} />
+        <EmptyState
+          title={
+            termo === "" && soComPendencia
+              ? "Nenhum veículo com pendência."
+              : `Nenhum veículo bate com "${busca}".`
+          }
+        />
       ) : (
         <div className="space-y-3">
           <Table>
@@ -136,9 +167,16 @@ export function Veiculos() {
                     {v.hodometroAtual.toLocaleString("pt-BR")} km
                   </TableCell>
                   <TableCell>
-                    <StatusBadge status={v.ativo ? corParaTom(corStatusVeiculo(v.status)) : "neutral"}>
-                      {v.ativo ? rotuloStatusVeiculo[v.status] : "Inativo"}
-                    </StatusBadge>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <StatusBadge status={v.ativo ? corParaTom(corStatusVeiculo(v.status)) : "neutral"}>
+                        {v.ativo ? rotuloStatusVeiculo[v.status] : "Inativo"}
+                      </StatusBadge>
+                      {(pendencias?.get(v._id) ?? 0) > 0 && (
+                        <StatusBadge status="critical">
+                          {plural(pendencias?.get(v._id) ?? 0, "pendência")}
+                        </StatusBadge>
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell>
                     <RowActions

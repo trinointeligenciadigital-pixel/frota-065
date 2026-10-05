@@ -32,6 +32,7 @@ import {
 import { formatarData, janelaMeses } from "../../ui/datas";
 import { formatarMoeda } from "../../ui/moeda";
 import { dias, plural } from "../../../convex/lib/plural";
+import { revisoesVencidas as filtrarRevisoesVencidas } from "../pendencias";
 
 export function Dashboard() {
   const veiculos = useQuery(api.veiculos.listar, {});
@@ -58,9 +59,9 @@ export function Dashboard() {
 
   // Revisão vencida é o único item deste painel que custa dinheiro em silêncio:
   // não chega boleto, chega motor.
-  const revisoesVencidas = (planosPreventivos ?? []).filter(
-    (p) => p.status === "vencida",
-  );
+  // O mesmo recorte que a lista de Veículos usa para contar pendências
+  // (admin/pendencias.ts): uma definição de "revisão vencida", não duas.
+  const revisoesVencidas = filtrarRevisoesVencidas(planosPreventivos ?? []);
 
   // Prazo de indicação vencendo é a única coisa neste painel que custa dinheiro
   // por inação: sem indicar em 30 dias, a multa é paga em dobro.
