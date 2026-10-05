@@ -428,7 +428,30 @@ export function mensagemErro(erro: unknown): string {
   if (erro && typeof erro === "object" && "data" in erro) {
     const data = (erro as { data: unknown }).data;
     if (typeof data === "string") return data;
+    // Erro estruturado ({ codigo, mensagem }): o texto pronto para mostrar.
+    if (
+      data &&
+      typeof data === "object" &&
+      "mensagem" in data &&
+      typeof (data as { mensagem: unknown }).mensagem === "string"
+    ) {
+      return (data as { mensagem: string }).mensagem;
+    }
   }
   if (erro instanceof Error) return erro.message;
   return "Ocorreu um erro inesperado.";
+}
+
+// A saída foi recusada por algo que o motorista não resolve sozinho (veículo
+// em comodato, na oficina, CNH vencida) — ver convex/lib/saida.ts. Diferente de
+// um erro de preenchimento, preencher de novo não adianta: a tela troca o
+// botão de enviar por "Voltar".
+export function ehSaidaBloqueada(erro: unknown): boolean {
+  if (!erro || typeof erro !== "object" || !("data" in erro)) return false;
+  const data = (erro as { data: unknown }).data;
+  return (
+    !!data &&
+    typeof data === "object" &&
+    (data as { codigo?: unknown }).codigo === "SAIDA_BLOQUEADA"
+  );
 }

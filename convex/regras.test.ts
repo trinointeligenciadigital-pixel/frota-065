@@ -10,6 +10,7 @@ import {
   sugerirCondutor,
 } from "./lib/multas";
 import { situacaoDoPlano } from "./lib/manutencao";
+import { bloqueioDeSaida } from "./lib/saida";
 
 const modules = import.meta.glob("./**/*.ts");
 
@@ -203,6 +204,152 @@ describe("comodato", () => {
         hodometroSaida: 100_500,
       }),
     ).rejects.toThrow();
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// Saída bloqueada — UMA regra para a tela (botão desabilitado) e para a
+// mutation (recusa). Se um dia divergirem, estes testes quebram.
+// ─────────────────────────────────────────────────────────────────────────
+describe("saída bloqueada: regra única da tela e do servidor", () => {
+  async function comodatoDaAna(
+    t: ReturnType<typeof convexTest>,
+    base: Awaited<ReturnType<typeof cenario>>,
+  ) {
+    await t.run(async (ctx) => {
+      await ctx.db.insert("contratosComodato", {
+        empresaId: base.empresaId,
+        numero: "C-001",
+        veiculoId: base.veiculoId,
+        motoristaId: base.ana,
+        inicioEm: Date.now() - 10 * DIA,
+        hodometroEntrega: 100_000,
+        status: "ativo",
+        manutencaoPorConta: "comodatario",
+        combustivelPorConta: "comodatario",
+        multasPorConta: "comodatario",
+        seguroPorConta: "empresa",
+        documentacaoPorConta: "empresa",
+        avariasPorConta: "comodatario",
+        checkInCadaDias: 7,
+        abertoPor: "clerk_admin",
+      });
+    });
+  }
+
+  const tentarAbrir = (t: ReturnType<typeof convexTest>) =>
+    t.mutation(api.movimentacoes.abrir, {
+      token: "sessao-joao",
+      tipoUso: "interno",
+      destino: "Centro",
+      hodometroSaida: 100_500,
+    });
+
+  test("comodato com outra pessoa: a tela e a mutation dizem a mesma coisa, com o nome", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+    await comodatoDaAna(t, base);
+
+    const bloqueio = await t.query(api.movimentacoes.bloqueioDeSaidaDaSessao, {
+      token: "sessao-joao",
+      agora: Date.now(),
+    });
+    expect(bloqueio).toEqual({
+      motivo: "comodato",
+      mensagem: "Veículo em comodato com Ana.",
+    });
+
+    // A recusa é a mesma mensagem e carrega o código que a tela usa para
+    // trocar "Iniciar saída" por "Voltar".
+    await expect(tentarAbrir(t)).rejects.toMatchObject({
+      data: {
+        codigo: "SAIDA_BLOQUEADA",
+        motivo: "comodato",
+        mensagem: bloqueio?.mensagem,
+      },
+    });
+  });
+
+  test("veículo parado para manutenção: bloqueia na tela e recusa na mutation", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+    await t.run(async (ctx) => {
+      await ctx.db.patch(base.veiculoId, { status: "manutencao" });
+    });
+
+    const bloqueio = await t.query(api.movimentacoes.bloqueioDeSaidaDaSessao, {
+      token: "sessao-joao",
+      agora: Date.now(),
+    });
+    expect(bloqueio?.motivo).toBe("manutencao");
+
+    await expect(tentarAbrir(t)).rejects.toMatchObject({
+      data: { codigo: "SAIDA_BLOQUEADA", mensagem: bloqueio?.mensagem },
+    });
+  });
+
+  test("veículo livre e motorista regular: nada bloqueia, e a saída abre", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+
+    const bloqueio = await t.query(api.movimentacoes.bloqueioDeSaidaDaSessao, {
+      token: "sessao-joao",
+      agora: Date.now(),
+    });
+    expect(bloqueio).toBeNull();
+    await tentarAbrir(t);
+  });
+
+  test("CNH vencida, SOZINHA, hoje NÃO recusa a saída (a regra está desligada de propósito)", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+    await t.run(async (ctx) => {
+      await ctx.db.patch(base.joao, { cnhValidade: Date.now() - 40 * DIA });
+    });
+
+    const bloqueio = await t.query(api.movimentacoes.bloqueioDeSaidaDaSessao, {
+      token: "sessao-joao",
+      agora: Date.now(),
+    });
+    expect(bloqueio).toBeNull();
+    await tentarAbrir(t); // não lança
+  });
+
+  test("com a chave de CNH ligada: CNH vencida bloqueia, com a data; vencendo hoje ainda vale", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+
+    // 16/09 ao meio-dia em Cuiabá (UTC−4) — como o formulário grava a data.
+    const validade = Date.UTC(2026, 8, 16, 16, 0, 0);
+
+    const resultado = await t.run(async (ctx) => {
+      await ctx.db.patch(base.joao, { cnhValidade: validade });
+      const joao = (await ctx.db.get(base.joao))!;
+      const veiculo = (await ctx.db.get(base.veiculoId))!;
+      const consulta = (agora: number) =>
+        bloqueioDeSaida(ctx, {
+          motorista: joao,
+          veiculo,
+          agora,
+          bloquearCnhVencida: true,
+        });
+      return {
+        // 17/09 às 17h Cuiabá (21h UTC): já passou o dia seguinte ao meio-dia.
+        vencida: await consulta(Date.UTC(2026, 8, 17, 21, 0, 0)),
+        // 16/09 às 15h Cuiabá: a CNH vence hoje e ainda vale hoje.
+        venceHoje: await consulta(Date.UTC(2026, 8, 16, 19, 0, 0)),
+      };
+    });
+
+    expect(resultado.vencida).toEqual({
+      motivo: "cnh_vencida",
+      mensagem: "CNH vencida em 16/09. Procure o gestor.",
+    });
+    expect(resultado.venceHoje).toBeNull();
   });
 });
 

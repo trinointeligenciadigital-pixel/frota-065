@@ -121,6 +121,13 @@ export function MotoristaPainel({
   // passou — quem entrega a hora é o cliente, uma vez, na montagem.
   const [agora] = useState(() => Date.now());
   const aberta = useQuery(api.movimentacoes.minhaAberta, { token: tokenSessao });
+  // Por que a saída está (ou não) liberada. É a MESMA função que a mutation
+  // `abrir` usa para recusar (convex/lib/saida.ts) — o botão nunca promete o
+  // que o servidor vai negar no último clique. undefined = ainda verificando.
+  const bloqueioSaida = useQuery(api.movimentacoes.bloqueioDeSaidaDaSessao, {
+    token: tokenSessao,
+    agora,
+  });
   const comodato = useQuery(api.comodatos.meuAtivo, {
     token: tokenSessao,
     agora,
@@ -159,6 +166,9 @@ export function MotoristaPainel({
   // tentativa anterior interrompida). Ver decisão no plano: o escopo é a
   // sessão de login, não "o dia" — fechar a sessão limpa o rascunho.
   function iniciarSaida() {
+    // Verificando (undefined) ou bloqueada (objeto): o botão já está
+    // desabilitado, isto só fecha a porta caso o clique chegue por outro caminho.
+    if (bloqueioSaida !== null) return;
     const draft = lerRascunho<{ checklistIdPendente?: Id<"checklists"> | null }>(
       chaveRascunhoSaida,
     );
@@ -611,12 +621,30 @@ export function MotoristaPainel({
             ) : (
               <section className="space-y-2">
                 {permissoes.podeIniciarSaida || permissoes.podeAbrirViagem ? (
-                  <button
-                    onClick={iniciarSaida}
-                    className="w-full rounded-xl bg-primary px-4 py-4 text-base font-semibold text-on-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                  >
-                    Iniciar saída
-                  </button>
+                  <>
+                    {/* Desabilitado vira cinza neutro, não amarelo apagado —
+                        o mesmo tratamento da BarraFormulario: o ouro fica
+                        para quando a ação está mesmo liberada. */}
+                    <button
+                      onClick={iniciarSaida}
+                      disabled={bloqueioSaida !== null}
+                      aria-describedby={
+                        bloqueioSaida ? "motivo-saida-bloqueada" : undefined
+                      }
+                      className="w-full rounded-xl bg-primary px-4 py-4 text-base font-semibold text-on-primary disabled:cursor-not-allowed disabled:bg-chip disabled:text-chip-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                    >
+                      Iniciar saída
+                    </button>
+                    {bloqueioSaida && (
+                      <p
+                        id="motivo-saida-bloqueada"
+                        role="status"
+                        className="rounded-xl bg-crit-soft px-4 py-3 text-sm font-medium text-crit"
+                      >
+                        {bloqueioSaida.mensagem}
+                      </p>
+                    )}
+                  </>
                 ) : (
                   <div className="rounded-2xl border border-info/40 bg-info-soft p-4 text-sm text-info">
                     Seu acesso a este veículo não inclui abrir saída. Fale com

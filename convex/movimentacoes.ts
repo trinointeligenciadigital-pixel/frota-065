@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import type { MutationCtx, QueryCtx } from "./_generated/server";
-import type { Doc, Id } from "./_generated/dataModel";
+import type { QueryCtx } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
 import {
   requirePermissao,
   requireRole,
@@ -9,6 +9,7 @@ import {
 } from "./lib/auth";
 import { registrarLog } from "./lib/auditoria";
 import { avancarHodometro } from "./lib/hodometro";
+import { bloqueioDeSaida, exigirSaidaLiberada } from "./lib/saida";
 import {
   movimentacaoAbertaDoMotorista,
   movimentacaoAbertaDoVeiculo,
@@ -23,27 +24,6 @@ const nivelCombustivel = v.union(
 );
 
 const tipoUso = v.union(v.literal("interno"), v.literal("viagem"));
-
-// Regra 2 — veículo com contrato de comodato ATIVO não abre movimentação.
-// É a separação dos dois fluxos: quem está sob comodato faz check-in periódico,
-// não saída e retorno. A tabela de contratos ainda não tem CRUD (próxima fatia),
-// mas a checagem entra agora: ligar a validação depois do fluxo já rodando é
-// como se descobre que existiam movimentações abertas em carro comodatado.
-async function recusarSeComodatoAtivo(
-  ctx: QueryCtx | MutationCtx,
-  veiculoId: Id<"veiculos">,
-): Promise<void> {
-  const contratos = await ctx.db
-    .query("contratosComodato")
-    .withIndex("by_veiculo_inicio", (q) => q.eq("veiculoId", veiculoId))
-    .collect();
-  const ativo = contratos.find((c) => c.status === "ativo");
-  if (ativo) {
-    throw new ConvexError(
-      "Este veículo está em comodato. Movimentação de uso comum não se abre — o fluxo é o check-in periódico.",
-    );
-  }
-}
 
 // ─────────────────────────────────────────────────────────────────────────
 // Fluxo do motorista — veiculoId SEMPRE da sessão, nunca do cliente (regra 4)
@@ -83,18 +63,18 @@ export const abrir = mutation({
     if (!veiculo || !veiculo.ativo) {
       throw new ConvexError("Veículo indisponível.");
     }
-    if (veiculo.status === "manutencao") {
-      throw new ConvexError(
-        "Veículo em manutenção. Fale com o gestor antes de sair.",
-      );
-    }
+
+    // A mesma função que a tela usa para desabilitar o botão (ver
+    // lib/saida.ts): manutenção, comodato e — quando a chave estiver ligada —
+    // CNH vencida.
+    exigirSaidaLiberada(
+      await bloqueioDeSaida(ctx, { motorista, veiculo, agora: Date.now() }),
+    );
 
     const destino = args.destino.trim();
     if (!destino) {
       throw new ConvexError("Informe o destino.");
     }
-
-    await recusarSeComodatoAtivo(ctx, veiculoId);
 
     const jaAberta = await movimentacaoAbertaDoVeiculo(
       ctx,
@@ -262,6 +242,29 @@ export const encerrar = mutation({
     return {
       kmPercorridos: args.hodometroRetorno - aberta.hodometroSaida,
     };
+  },
+});
+
+// Por que o botão "Iniciar saída" está (ou não) liberado. Roda a MESMA função
+// que `abrir` usa para recusar, então o que a tela promete é o que a mutation
+// cumpre. `agora` vem do cliente: query não lê relógio (o resultado ficaria
+// preso em cache com a hora de quando foi calculado).
+export const bloqueioDeSaidaDaSessao = query({
+  args: { token: v.string(), agora: v.number() },
+  handler: async (ctx, args) => {
+    let contexto;
+    try {
+      contexto = await requireSessaoMotorista(ctx, args.token);
+    } catch {
+      return null;
+    }
+    const veiculo = await ctx.db.get(contexto.veiculoId);
+    if (!veiculo) return null;
+    return await bloqueioDeSaida(ctx, {
+      motorista: contexto.motorista,
+      veiculo,
+      agora: args.agora,
+    });
   },
 });
 
