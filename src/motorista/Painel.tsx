@@ -20,7 +20,6 @@ import { MotoristaDespesa } from "./Despesa";
 import { MotoristaAbastecimento } from "./Abastecimento";
 import { MotoristaManutencao } from "./Manutencao";
 import { MotoristaAvaria } from "./Avaria";
-import { MotoristaDocumentos } from "./Documentos";
 import { MotoristaMultas } from "./Multas";
 import { AvisoPush } from "./AvisoPush";
 import { formatarMoeda } from "../ui/moeda";
@@ -143,7 +142,6 @@ export function MotoristaPainel({
     token: tokenSessao,
     agora,
   });
-  const documentos = useQuery(api.documentos.meus, { token: tokenSessao, agora });
   const minhasMultas = useQuery(api.multas.minhas, { token: tokenSessao });
   const meuResumo = useQuery(api.movimentacoes.meuResumo, {
     token: tokenSessao,
@@ -432,24 +430,50 @@ export function MotoristaPainel({
               </div>
             </section>
 
-            {diasCnh !== null && diasCnh <= 60 && (
+            {/* A CNH é do motorista, então é o documento que fica: sempre à
+                vista, não só quando já virou problema. Os documentos do
+                veículo (revisão, IPVA, seguro) são do gestor e saíram daqui. */}
+            {motorista.cnhValidade !== undefined && diasCnh !== null && (
               <section
                 className={`rounded-2xl px-4 py-3 text-sm ${
                   diasCnh < 0
                     ? "bg-crit-soft text-crit"
                     : diasCnh <= 30
                       ? "bg-warn-soft text-warn"
-                      : "bg-info-soft text-info"
+                      : diasCnh <= 60
+                        ? "bg-info-soft text-info"
+                        : "border border-line bg-surface text-ink"
                 }`}
               >
                 <strong className="font-semibold">
                   {diasCnh < 0
                     ? "Sua CNH está vencida."
-                    : `Sua CNH vence em ${diasCnh} dia${diasCnh === 1 ? "" : "s"}.`}
+                    : diasCnh === 0
+                      ? "Sua CNH vence hoje."
+                      : diasCnh <= 60
+                        ? `Sua CNH vence em ${diasCnh} dia${diasCnh === 1 ? "" : "s"}.`
+                        : "CNH em dia."}
                 </strong>{" "}
                 Validade: {formatarData(motorista.cnhValidade)}.
               </section>
             )}
+
+            {/* Comprovante rejeitado é do motorista resolver: o dinheiro é
+                dele e ninguém mais vai avisar. É o único resto do antigo card
+                de revisões — a lista de revisões em si é do gestor. */}
+            {manutencao?.itens
+              .filter((m) => m.minha && m.statusComprovacao === "rejeitada")
+              .slice(0, 2)
+              .map((m) => (
+                <section
+                  key={m._id}
+                  className="rounded-2xl bg-crit-soft px-4 py-3 text-sm text-crit"
+                >
+                  <strong className="font-semibold">Comprovante rejeitado:</strong>{" "}
+                  {m.descricao} ({formatarData(m.dataEm)}) —{" "}
+                  {m.motivoRejeicao ?? "fale com o gestor"}.
+                </section>
+              ))}
 
             {aberta === undefined ? (
               <section className="rounded-2xl border border-line bg-surface p-4 text-sm text-muted-ink">
@@ -727,79 +751,6 @@ export function MotoristaPainel({
               </dl>
             </section>
 
-            {/* A revisão que vence é informação de quem dirige, não só do
-                gestor: quem leva o carro na oficina é ele. E a comprovação
-                rejeitada precisa chegar com o motivo — senão o revendedor
-                descobre que não foi aceita só na hora do acerto. */}
-            {manutencao &&
-              (manutencao.planos.length > 0 ||
-                manutencao.itens.some(
-                  (m) =>
-                    m.minha &&
-                    (m.statusComprovacao === "pendente" ||
-                      m.statusComprovacao === "rejeitada"),
-                )) && (
-                <section className="rounded-2xl border border-line bg-surface p-4">
-                  <h2 className="text-sm font-semibold">Revisões do veículo</h2>
-
-                  {manutencao.planos.length > 0 ? (
-                    <ul className="mt-3 space-y-1.5">
-                      {manutencao.planos.slice(0, 4).map((p) => (
-                        <li
-                          key={p._id}
-                          className="flex items-baseline justify-between gap-3 text-xs"
-                        >
-                          <span className="min-w-0 truncate text-ink">
-                            {p.tipoServico}
-                          </span>
-                          <span
-                            className={`shrink-0 ${
-                              p.status === "vencida"
-                                ? "font-semibold text-crit"
-                                : p.status === "proxima"
-                                  ? "font-semibold text-warn"
-                                  : "text-muted-ink"
-                            }`}
-                          >
-                            {p.texto}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="mt-2 text-xs text-muted-ink">
-                      Nenhuma revisão programada para este veículo.
-                    </p>
-                  )}
-
-                  {manutencao.itens
-                    .filter(
-                      (m) =>
-                        m.minha &&
-                        (m.statusComprovacao === "pendente" ||
-                          m.statusComprovacao === "rejeitada"),
-                    )
-                    .slice(0, 2)
-                    .map((m) => (
-                      <p
-                        key={m._id}
-                        className={`mt-3 rounded-lg px-3 py-2 text-xs ${
-                          m.statusComprovacao === "rejeitada"
-                            ? "bg-crit-soft text-crit"
-                            : "bg-warn-soft text-warn"
-                        }`}
-                      >
-                        <strong className="font-semibold">
-                          {m.descricao} ({formatarData(m.dataEm)})
-                        </strong>{" "}
-                        {m.statusComprovacao === "rejeitada"
-                          ? `— comprovante rejeitado: ${m.motivoRejeicao ?? "fale com o gestor"}.`
-                          : "— aguardando a empresa conferir a nota."}
-                      </p>
-                    ))}
-                </section>
-              )}
-
             {/* O km/l é o único número que o abastecimento devolve para quem
                 abastece. Sem ele a tela de combustível seria só digitação. */}
             {permissoes.podeAbastecer &&
@@ -845,79 +796,50 @@ export function MotoristaPainel({
                 </section>
               )}
 
-            {/* O trabalho dele, devolvido em números que são dele. Sem isto o
-                painel é só cobrança — e o risco nº 1 do projeto é o revendedor
-                largar uma ferramenta que só pede. */}
-            <section className="rounded-2xl border border-line bg-surface p-4">
-              <h2 className="text-sm font-semibold">Seu mês</h2>
+            {/* O trabalho dele, devolvido em números que são dele. Só existe
+                depois da primeira saída: antes disso o cartão só dizia "assim
+                que você registrar...", ocupando lugar sem entregar nada. */}
+            {meuResumo && meuResumo.totalRegistrado > 0 && (
+              <section className="rounded-2xl border border-line bg-surface p-4">
+                <h2 className="text-sm font-semibold">Seu mês</h2>
 
-              {meuResumo === undefined ? (
-                <div className="mt-3 grid grid-cols-2 gap-3">
-                  <div className="h-12 animate-pulse rounded-lg bg-ground" />
-                  <div className="h-12 animate-pulse rounded-lg bg-ground" />
-                </div>
-              ) : !meuResumo || meuResumo.totalRegistrado === 0 ? (
-                <p className="mt-2 text-sm text-muted-ink">
-                  Assim que você registrar a primeira saída, os seus km
-                  aparecem aqui.
-                </p>
-              ) : (
-                <>
-                  <dl className="mt-3 grid grid-cols-2 gap-3">
-                    <div>
-                      <dt className="text-xs text-muted-ink">Saídas no mês</dt>
-                      <dd className="font-mono text-xl font-semibold">
-                        {meuResumo.saidasNoPeriodo}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-muted-ink">Km rodados</dt>
-                      <dd className="font-mono text-xl font-semibold">
-                        {meuResumo.kmNoPeriodo.toLocaleString("pt-BR")}
-                      </dd>
-                    </div>
-                  </dl>
+                <dl className="mt-3 grid grid-cols-2 gap-3">
+                  <div>
+                    <dt className="text-xs text-muted-ink">Saídas no mês</dt>
+                    <dd className="font-mono text-xl font-semibold">
+                      {meuResumo.saidasNoPeriodo}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-ink">Km rodados</dt>
+                    <dd className="font-mono text-xl font-semibold">
+                      {meuResumo.kmNoPeriodo.toLocaleString("pt-BR")}
+                    </dd>
+                  </div>
+                </dl>
 
-                  {meuResumo.ultimas.length > 0 && (
-                    <ul className="mt-3 space-y-1.5 border-t border-line pt-3">
-                      {meuResumo.ultimas.map((m) => (
-                        <li
-                          key={m._id}
-                          className="flex items-baseline justify-between gap-3 text-xs"
-                        >
-                          <span className="min-w-0 truncate">
-                            <span className="font-mono">{m.placa}</span> ·{" "}
-                            {m.destino}
-                          </span>
-                          <span className="shrink-0 text-muted-ink">
-                            {formatarData(m.iniciadaEm)}
-                            {m.km !== undefined
-                              ? ` · ${m.km.toLocaleString("pt-BR")} km`
-                              : " · em aberto"}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </>
-              )}
-
-              {/* CNH em dia também é informação dele. Antes só aparecia quando
-                  já era problema. */}
-              {motorista.cnhValidade !== undefined &&
-                diasCnh !== null &&
-                diasCnh > 60 && (
-                  <p className="mt-3 border-t border-line pt-3 text-xs text-muted-ink">
-                    Sua CNH está válida até{" "}
-                    {formatarData(motorista.cnhValidade)}.
-                  </p>
+                {meuResumo.ultimas.length > 0 && (
+                  <ul className="mt-3 space-y-1.5 border-t border-line pt-3">
+                    {meuResumo.ultimas.map((m) => (
+                      <li
+                        key={m._id}
+                        className="flex items-baseline justify-between gap-3 text-xs"
+                      >
+                        <span className="min-w-0 truncate">
+                          <span className="font-mono">{m.placa}</span> ·{" "}
+                          {m.destino}
+                        </span>
+                        <span className="shrink-0 text-muted-ink">
+                          {formatarData(m.iniciadaEm)}
+                          {m.km !== undefined
+                            ? ` · ${m.km.toLocaleString("pt-BR")} km`
+                            : " · em aberto"}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 )}
-            </section>
-
-            {/* Documentos do veículo e a própria CNH. Quem para na blitz com
-                o CRLV vencido é ele, não o gestor. */}
-            {permissoes.podeVerDocumentos && documentos && (
-              <MotoristaDocumentos documentos={documentos} />
+              </section>
             )}
 
             {/* Multas dele. Vem antes da lista de "em breve" porque é

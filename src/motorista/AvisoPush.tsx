@@ -6,54 +6,115 @@ import { VAPID_PUBLIC_KEY } from "../env";
 // Aviso proativo — documento vencendo, CNH vencendo, check-in de comodato
 // atrasado — sem o motorista precisar abrir o painel pra descobrir. A
 // permissão do navegador é dele, não do sistema: o cartão só aparece se o
-// aparelho sabe fazer push e ninguém decidiu ainda (concedida ou negada, o
-// cartão some — insistir depois de "não" é o tipo de nagging que este
-// produto rejeita por escrito).
+// aparelho sabe fazer push e as notificações AINDA NÃO ESTÃO ATIVAS. Negada,
+// o cartão some — insistir depois de "não" é o tipo de nagging que este
+// produto rejeita por escrito.
+//
+// "Ativa" é mais que permissão concedida. A inscrição precisa existir no
+// aparelho e estar gravada no servidor para o motorista que está logado:
+// - permissão concedida com a gravação falhando deixava o cartão sumir e o
+//   aviso nunca chegar;
+// - a inscrição segue o aparelho (salvarInscricao troca o dono no mesmo
+//   endpoint), então um celular que mudou de mãos continuava avisando o
+//   motorista anterior.
+// Por isso, com a permissão concedida, a tela regrava a inscrição (é um
+// upsert) uma vez por sessão e só então esconde o cartão.
+
+// Sessões que já confirmaram a inscrição nesta aba — o painel remonta a cada
+// volta de um formulário, e regravar a cada vez seria uma escrita à toa.
+const sessoesSincronizadas = new Set<string>();
+
+type Estado = "verificando" | "oculto" | "ativar";
+
 export function AvisoPush({ token }: { token: string }) {
-  const [suportado, setSuportado] = useState(false);
-  const [permissao, setPermissao] = useState<NotificationPermission | null>(
-    null,
-  );
+  const [estado, setEstado] = useState<Estado>("verificando");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const salvarInscricao = useMutation(api.push.salvarInscricao);
 
-  useEffect(() => {
-    const ok =
-      VAPID_PUBLIC_KEY !== undefined &&
-      "serviceWorker" in navigator &&
-      "PushManager" in window &&
-      "Notification" in window;
-    setSuportado(ok);
-    if (ok) setPermissao(Notification.permission);
-  }, []);
+  async function gravar(inscricao: PushSubscription) {
+    const chaves = inscricao.toJSON().keys;
+    if (!chaves?.p256dh || !chaves.auth) {
+      throw new Error("Inscrição sem as chaves esperadas.");
+    }
+    await salvarInscricao({
+      token,
+      endpoint: inscricao.endpoint,
+      p256dh: chaves.p256dh,
+      auth: chaves.auth,
+    });
+    sessoesSincronizadas.add(token);
+  }
 
-  if (!suportado || permissao !== "default") return null;
+  useEffect(() => {
+    let cancelado = false;
+    const definir = (e: Estado) => {
+      if (!cancelado) setEstado(e);
+    };
+
+    async function verificar() {
+      const suportado =
+        VAPID_PUBLIC_KEY !== undefined &&
+        "serviceWorker" in navigator &&
+        "PushManager" in window &&
+        "Notification" in window;
+      if (!suportado || Notification.permission === "denied") {
+        definir("oculto");
+        return;
+      }
+      if (Notification.permission === "default") {
+        definir("ativar");
+        return;
+      }
+
+      // Concedida: ativa só se há inscrição de verdade. getRegistration, não
+      // .ready — este resolve com "nada" quando não há service worker (dev),
+      // aquele ficaria pendurado para sempre.
+      try {
+        const registro = await navigator.serviceWorker.getRegistration();
+        const inscricao = await registro?.pushManager.getSubscription();
+        if (!inscricao) {
+          definir("ativar");
+          return;
+        }
+        if (!sessoesSincronizadas.has(token)) await gravar(inscricao);
+        definir("oculto");
+      } catch {
+        definir("ativar");
+      }
+    }
+
+    void verificar();
+    return () => {
+      cancelado = true;
+    };
+    // gravar depende só de token e da mutation estável.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
+  if (estado !== "ativar") return null;
 
   async function ativar() {
     setErro(null);
     setOcupado(true);
     try {
       const resultado = await Notification.requestPermission();
-      setPermissao(resultado);
+      if (resultado === "denied") {
+        setEstado("oculto");
+        return;
+      }
       if (resultado !== "granted") return;
 
       const registro = await navigator.serviceWorker.ready;
-      const inscricao = await registro.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: paraChaveAplicacao(VAPID_PUBLIC_KEY!),
-      });
-      const chaves = inscricao.toJSON().keys;
-      if (!chaves?.p256dh || !chaves.auth) {
-        throw new Error("Inscrição sem as chaves esperadas.");
-      }
-
-      await salvarInscricao({
-        token,
-        endpoint: inscricao.endpoint,
-        p256dh: chaves.p256dh,
-        auth: chaves.auth,
-      });
+      const existente = await registro.pushManager.getSubscription();
+      const inscricao =
+        existente ??
+        (await registro.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: paraChaveAplicacao(VAPID_PUBLIC_KEY!),
+        }));
+      await gravar(inscricao);
+      setEstado("oculto");
     } catch {
       setErro("Não foi possível ativar. Tente de novo em instantes.");
     } finally {
