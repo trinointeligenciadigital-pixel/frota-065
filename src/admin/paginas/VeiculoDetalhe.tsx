@@ -125,10 +125,6 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
               rotulo="Combustível"
               valor={rotuloCombustivel[veiculo.combustivel]}
             />
-            <Dado
-              rotulo="Hodômetro"
-              valor={`${veiculo.hodometroAtual.toLocaleString("pt-BR")} km`}
-            />
             <Dado rotulo="Cor" valor={veiculo.cor || "—"} />
             <Dado rotulo="RENAVAM" valor={veiculo.renavam || "—"} />
             <Dado rotulo="Chassi" valor={veiculo.chassi || "—"} />

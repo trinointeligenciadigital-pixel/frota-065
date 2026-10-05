@@ -138,6 +138,15 @@ export const rotuloResponsavel: Record<string, string> = {
   motorista: "Motorista",
 };
 
+// A tag de "quem pagou" num serviço ou lançamento. Frase completa, e não só
+// "Empresa": sozinha, a palavra não diz se a empresa pagou ou se é a quem a
+// nota é dirigida.
+export const rotuloQuemPagou: Record<string, string> = {
+  empresa: "Pago pela empresa",
+  comodatario: "Pago pelo comodatário",
+  motorista: "Pago pelo motorista",
+};
+
 export const responsaveisFinanceiros = [
   "empresa",
   "comodatario",

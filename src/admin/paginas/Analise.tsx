@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { responsaveisFinanceiros, rotuloResponsavel } from "../../ui/labels";
 import { janelaMeses } from "../../ui/datas";
 import { formatarMoeda, formatarMoedaCompacta } from "../../ui/moeda";
+import { plural } from "../../../convex/lib/plural";
 import {
   BarrasHorizontais,
   ColunasEmpilhadas,
@@ -53,6 +54,15 @@ export function Analise() {
 
   const bruto = useQuery(api.relatorios.painel, { ...janela, ...filtro });
   const { dados, carregando } = useDadosEstaveis(bruto);
+
+  // O período imediatamente anterior, de mesma duração: é com ele que cada KPI
+  // diz se subiu ou desceu. Mesma query, recorte deslocado — nenhuma tabela
+  // nova.
+  const anteriorJanela = useMemo(() => {
+    const duracao = janela.ateEm - janela.desdeEm;
+    return { desdeEm: janela.desdeEm - duracao, ateEm: janela.desdeEm - 1 };
+  }, [janela.desdeEm, janela.ateEm]);
+  const anterior = useQuery(api.relatorios.painel, { ...anteriorJanela, ...filtro });
 
   const pontosCusto = (dados?.serie ?? []).map((m) => ({
     rotulo: m.rotulo,
@@ -145,10 +155,24 @@ export function Analise() {
             </>
           }
           value={dados ? formatarMoeda(dados.totais.geral) : undefined}
+          hint={
+            <Variacao
+              atual={dados?.totais.geral}
+              anterior={anterior?.totais.geral}
+              contexto="custo"
+            />
+          }
         />
         <StatsCard
           label="Km rodados"
           value={dados ? (dados.kmTotal ?? 0).toLocaleString("pt-BR") : undefined}
+          hint={
+            <Variacao
+              atual={dados?.kmTotal}
+              anterior={anterior?.kmTotal}
+              contexto="neutro"
+            />
+          }
           mono
         />
         <StatsCard
@@ -159,6 +183,13 @@ export function Analise() {
                 ? formatarMoeda(dados.custoPorKm)
                 : "—"
               : undefined
+          }
+          hint={
+            <Variacao
+              atual={dados?.custoPorKm}
+              anterior={anterior?.custoPorKm}
+              contexto="custo"
+            />
           }
           mono
         />
@@ -171,20 +202,14 @@ export function Analise() {
                 ? "—"
                 : undefined
           }
-          hint={veiculosAtivos > 0 ? `${veiculosAtivos} veículos ativos` : undefined}
+          hint={
+            veiculosAtivos > 0
+              ? plural(veiculosAtivos, "veículo ativo", "veículos ativos")
+              : undefined
+          }
           mono
         />
       </div>
-
-      {/* Comparativos — mesma query, janela anterior de igual duração.
-          Nenhuma tabela nova: é o mesmo relatorios.painel comparado consigo
-          mesmo num recorte deslocado. */}
-      <SectionCard
-        title="Comparativos"
-        description="Este período contra o anterior, de mesma duração."
-      >
-        <Comparativos janela={janela} filtro={filtro} />
-      </SectionCard>
 
       {/* Custos */}
       <SectionCard title="Custos" description="Empilhado por categoria, por mês.">
@@ -315,83 +340,29 @@ function useDadosEstaveis<T>(dados: T | undefined) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// Comparativos — o período atual contra o imediatamente anterior, de mesma
-// duração. Responde "estamos gastando mais ou menos que antes?", que nenhum
-// gráfico de série temporal isolado responde de cabeça.
+// Variação contra o período anterior, dentro do próprio KPI. Responde "estamos
+// gastando mais ou menos que antes?" sem repetir o número num bloco à parte.
+// Sem período anterior comparável (sem dado, ou base zero) não mostra nada: um
+// "—" ou um aviso ali só ocuparia lugar dizendo que não há o que dizer.
 // ─────────────────────────────────────────────────────────────────────────
 
-function Comparativos({
-  janela,
-  filtro,
-}: {
-  janela: { desdeEm: number; ateEm: number };
-  filtro: { veiculoId?: Id<"veiculos">; responsavel?: Responsavel };
-}) {
-  const duracao = janela.ateEm - janela.desdeEm;
-  const anterior = useMemo(
-    () => ({ desdeEm: janela.desdeEm - duracao, ateEm: janela.desdeEm - 1 }),
-    [janela.desdeEm, duracao],
-  );
-
-  const atual = useQuery(api.relatorios.painel, { ...janela, ...filtro });
-  const passado = useQuery(api.relatorios.painel, { ...anterior, ...filtro });
-
-  if (atual === undefined || passado === undefined) {
-    return <div className="grid gap-3 sm:grid-cols-3">
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="h-20 animate-pulse rounded-xl bg-chip" />
-      ))}
-    </div>;
-  }
-
-  return (
-    <div className="grid gap-3 sm:grid-cols-3">
-      <ComparativoCard
-        label="Custo total"
-        atual={atual.totais.geral}
-        anterior={passado.totais.geral}
-        formatar={formatarMoeda}
-        contexto="custo"
-      />
-      <ComparativoCard
-        label="Km rodados"
-        atual={atual.kmTotal}
-        anterior={passado.kmTotal}
-        formatar={(v) => `${v.toLocaleString("pt-BR")} km`}
-        contexto="neutro"
-      />
-      <ComparativoCard
-        label="Custo por km"
-        atual={atual.custoPorKm}
-        anterior={passado.custoPorKm}
-        formatar={(v) => formatarMoeda(v)}
-        contexto="custo"
-      />
-    </div>
-  );
-}
-
-function ComparativoCard({
-  label,
+function Variacao({
   atual,
   anterior,
-  formatar,
   contexto,
 }: {
-  label: string;
-  atual: number | null;
-  anterior: number | null;
-  formatar: (valor: number) => string;
+  atual: number | null | undefined;
+  anterior: number | null | undefined;
   contexto: "custo" | "neutro";
 }) {
-  if (atual === null || anterior === null || anterior === 0) {
-    return (
-      <StatsCard
-        label={label}
-        value={atual !== null ? formatar(atual) : "—"}
-        hint="Sem período anterior comparável."
-      />
-    );
+  if (
+    atual === null ||
+    atual === undefined ||
+    anterior === null ||
+    anterior === undefined ||
+    anterior === 0
+  ) {
+    return null;
   }
 
   const delta = ((atual - anterior) / anterior) * 100;
@@ -407,15 +378,10 @@ function ComparativoCard({
         : "text-crit";
 
   return (
-    <StatsCard
-      label={label}
-      value={formatar(atual)}
-      hint={
-        <span className={cn("inline-flex items-center gap-1", cor)}>
-          <Icone className="size-3" />
-          {Math.abs(delta).toFixed(0)}% vs período anterior
-        </span>
-      }
-    />
+    <span className={cn("inline-flex items-center gap-1", cor)}>
+      <Icone className="size-3" aria-hidden="true" />
+      {subiu ? "+" : desceu ? "−" : ""}
+      {Math.abs(delta).toFixed(0)}% vs período anterior
+    </span>
   );
 }

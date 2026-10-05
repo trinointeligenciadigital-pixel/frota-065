@@ -28,6 +28,7 @@ import {
   mensagemErro,
   responsaveisFinanceiros,
   rotuloResponsavel,
+  rotuloQuemPagou,
   rotuloSituacaoPlano,
   rotuloStatusComprovacao,
   rotuloTipoManutencao,
@@ -944,6 +945,11 @@ function LinhaManutencao({
               <Selo cor={m.tipo === "preventiva" ? "azul" : "amarelo"}>
                 {rotuloTipoManutencao[m.tipo] ?? m.tipo}
               </Selo>
+              {/* Uma tag só para quem pagou. "Dispensada" (nada a comprovar,
+                  porque a empresa pagou) diria "Pago pela empresa" uma segunda
+                  vez ao lado de "Empresa" — por isso essa tag só aparece
+                  quando traz informação própria: aguardando, comprovada ou
+                  rejeitada. */}
               <Selo
                 cor={
                   m.responsavelFinanceiro === "empresa"
@@ -953,22 +959,25 @@ function LinhaManutencao({
                       : "cinza"
                 }
               >
-                {rotuloResponsavel[m.responsavelFinanceiro]}
+                {rotuloQuemPagou[m.responsavelFinanceiro] ??
+                  rotuloResponsavel[m.responsavelFinanceiro]}
               </Selo>
-              <Selo
-                cor={
-                  m.statusComprovacao === "comprovada"
-                    ? "verde"
-                    : m.statusComprovacao === "rejeitada"
-                      ? "vermelho"
-                      : m.statusComprovacao === "pendente"
-                        ? "amarelo"
-                        : "cinza"
-                }
-              >
-                {rotuloStatusComprovacao[m.statusComprovacao] ??
-                  m.statusComprovacao}
-              </Selo>
+              {m.statusComprovacao !== "dispensada" && (
+                <Selo
+                  cor={
+                    m.statusComprovacao === "comprovada"
+                      ? "verde"
+                      : m.statusComprovacao === "rejeitada"
+                        ? "vermelho"
+                        : m.statusComprovacao === "pendente"
+                          ? "amarelo"
+                          : "cinza"
+                  }
+                >
+                  {rotuloStatusComprovacao[m.statusComprovacao] ??
+                    m.statusComprovacao}
+                </Selo>
+              )}
             </div>
             <p className="mt-1 text-sm text-ink">{m.descricao}</p>
             <p className="mt-0.5 text-xs text-muted-ink">

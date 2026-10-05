@@ -31,7 +31,7 @@ import {
 } from "../../ui/labels";
 import { formatarData, janelaMeses } from "../../ui/datas";
 import { formatarMoeda } from "../../ui/moeda";
-import { plural } from "../../../convex/lib/plural";
+import { dias, plural } from "../../../convex/lib/plural";
 
 export function Dashboard() {
   const veiculos = useQuery(api.veiculos.listar, {});
@@ -457,7 +457,12 @@ function UltimasMovimentacoes() {
 // (documentos, plano preventivo, prazo de indicação de multa) numa lista só.
 // Cada fonte mantém seu próprio texto e ordenação, já calculados no backend;
 // isto não inventa data nem urgência nova, só mostra as três juntas.
+//
+// Só o que AINDA NÃO venceu, nos próximos 30 dias. O que já passou do prazo é
+// a Fila do dia (acima) — repetir aqui era o mesmo fato com dois pesos.
 // ─────────────────────────────────────────────────────────────────────────
+
+const JANELA_VENCIMENTOS_DIAS = 30;
 
 function ProximosVencimentos() {
   const [agora] = useState(() => Date.now());
@@ -469,18 +474,35 @@ function ProximosVencimentos() {
     return <LoadingSkeleton variant="row" count={4} />;
   }
 
+  const naJanela = (diasRestantes: number | undefined) =>
+    diasRestantes !== undefined &&
+    diasRestantes >= 0 &&
+    diasRestantes <= JANELA_VENCIMENTOS_DIAS;
+
   const itensDocs = documentos
-    .filter((d) => d.situacao === "vencido" || d.situacao === "vencendo")
+    .filter((d) => d.situacao === "vencendo" && naJanela(d.diasRestantes))
+    .sort((a, b) => a.diasRestantes - b.diasRestantes)
     .slice(0, 3);
-  const itensPlanos = planos.filter((p) => p.status !== "em_dia").slice(0, 3);
-  const itensMultas = multas.filter((m) => m.severidade !== "normal").slice(0, 3);
+  // "proxima" já é o aviso do próprio plano (por km ou por data); um plano
+  // ainda em dia mas com a data dentro de 30 dias também entra. Vencido, não.
+  const itensPlanos = planos
+    .filter(
+      (p) =>
+        p.status === "proxima" ||
+        (p.status !== "vencida" && naJanela(p.diasRestantes)),
+    )
+    .slice(0, 3);
+  const itensMultas = multas
+    .filter((m) => m.severidade !== "expirado" && naJanela(m.diasRestantes))
+    .sort((a, b) => a.diasRestantes - b.diasRestantes)
+    .slice(0, 3);
 
   if (itensDocs.length === 0 && itensPlanos.length === 0 && itensMultas.length === 0) {
     return (
       <EmptyState
         variant="inline"
         icon={CalendarClock}
-        title="Nada vencendo nos próximos dias."
+        title={`Nada vence nos próximos ${JANELA_VENCIMENTOS_DIAS} dias.`}
       />
     );
   }
@@ -492,10 +514,8 @@ function ProximosVencimentos() {
           <Link to="/documentos" className="min-w-0 truncate rounded text-ink outline-none hover:text-muted-ink focus-visible:ring-2 focus-visible:ring-primary/50">
             {rotuloTipoDocumento[d.tipo] ?? d.tipo} · {d.de}
           </Link>
-          <StatusBadge status={d.situacao === "vencido" ? "critical" : "warning"}>
-            {d.situacao === "vencido"
-              ? `venceu há ${Math.abs(d.diasRestantes)}d`
-              : `em ${d.diasRestantes}d`}
+          <StatusBadge status="warning">
+            {d.diasRestantes === 0 ? "vence hoje" : `em ${dias(d.diasRestantes)}`}
           </StatusBadge>
         </li>
       ))}
@@ -504,9 +524,7 @@ function ProximosVencimentos() {
           <Link to="/manutencao" className="min-w-0 truncate rounded text-ink outline-none hover:text-muted-ink focus-visible:ring-2 focus-visible:ring-primary/50">
             {p.tipoServico} · {p.placa}
           </Link>
-          <StatusBadge status={p.status === "vencida" ? "critical" : "warning"}>
-            {p.texto}
-          </StatusBadge>
+          <StatusBadge status="warning">{p.texto}</StatusBadge>
         </li>
       ))}
       {itensMultas.map((m) => (
@@ -514,13 +532,7 @@ function ProximosVencimentos() {
           <Link to="/multas" className="min-w-0 truncate rounded text-ink outline-none hover:text-muted-ink focus-visible:ring-2 focus-visible:ring-primary/50">
             Indicar condutor · {m.placa}
           </Link>
-          <StatusBadge
-            status={
-              m.severidade === "critico" || m.severidade === "expirado"
-                ? "critical"
-                : "warning"
-            }
-          >
+          <StatusBadge status={m.severidade === "critico" ? "critical" : "warning"}>
             {formatarData(m.prazoIndicacaoEm)}
           </StatusBadge>
         </li>
