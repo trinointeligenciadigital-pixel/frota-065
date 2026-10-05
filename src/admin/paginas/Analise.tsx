@@ -146,7 +146,9 @@ export function Analise() {
       </ActionBar>
 
       {/* KPIs */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* 2×2 desde o celular: empilhados em largura total, os quatro KPIs
+          empurravam os gráficos para três telas abaixo. */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatsCard
           label={
             <>

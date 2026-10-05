@@ -20,7 +20,9 @@ export function StatsCard({
   return (
     <div
       className={cn(
-        "min-w-0 animate-in fade-in-0 duration-200 rounded-xl border border-line bg-surface p-4",
+        // Compacto no celular (grade 2×2 de ~165px por cartão): menos
+        // padding e número menor; a partir de 640px, o tamanho de sempre.
+        "min-w-0 animate-in fade-in-0 duration-200 rounded-xl border border-line bg-surface p-3 sm:p-4",
         className,
       )}
     >
@@ -29,7 +31,7 @@ export function StatsCard({
         className={cn(
           // Sans do projeto com algarismos tabulares: os números alinham sem
           // trocar de fonte. A monoespaçada é só da placa e dos códigos.
-          "mt-1 text-2xl font-semibold tabular-nums",
+          "mt-1 text-xl font-semibold tabular-nums sm:text-2xl",
           // Destaque é atenção, e atenção tem cor semântica própria. O âmbar da
           // marca é só da ação principal da tela (o botão primário): um número
           // em âmbar lia como "clique aqui".
@@ -38,7 +40,11 @@ export function StatsCard({
       >
         {value === undefined ? "—" : value}
       </div>
-      {hint && <div className="mt-1 text-xs text-muted-ink">{hint}</div>}
+      {hint && (
+        <div className="mt-1 line-clamp-2 text-[11px] leading-snug text-muted-ink sm:line-clamp-none sm:text-xs">
+          {hint}
+        </div>
+      )}
     </div>
   );
 }
