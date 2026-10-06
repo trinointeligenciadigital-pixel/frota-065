@@ -372,6 +372,14 @@ export const popular = internalMutation({
         )
         .first();
       if (jaExiste) {
+        // O PIN do demo é o mesmo para todos, em toda execução (quem já existia
+        // antes da troca do PIN ficava com um que ninguém lembra) e o bloqueio
+        // por tentativas errôneas é zerado.
+        await ctx.db.patch(jaExiste._id, {
+          pinHash,
+          tentativasPin: 0,
+          bloqueadoAte: undefined,
+        });
         motoristaIds.push(jaExiste._id);
         continue;
       }
@@ -608,6 +616,7 @@ export const removerResiduosDeTeste = internalMutation({
     movimentacoes: v.optional(v.array(v.id("movimentacoes"))),
     checklists: v.optional(v.array(v.id("checklists"))),
     avarias: v.optional(v.array(v.id("avarias"))),
+    abastecimentos: v.optional(v.array(v.id("abastecimentos"))),
     motoristas: v.optional(v.array(v.id("motoristas"))),
     arquivos: v.optional(v.array(v.id("_storage"))),
   },
@@ -621,17 +630,17 @@ export const removerResiduosDeTeste = internalMutation({
     };
 
     const idsMovimentacao = new Set<string>(args.movimentacoes ?? []);
-    const removidos = { movimentacoes: 0, checklists: 0, avarias: 0, motoristas: 0, sessoes: 0, acessos: 0, arquivos: 0 };
+    const removidos = { movimentacoes: 0, checklists: 0, avarias: 0, abastecimentos: 0, motoristas: 0, sessoes: 0, acessos: 0, arquivos: 0 };
     let empresaId: Id<"empresas"> | null = null;
 
     // 1. Conferência de TUDO antes de apagar qualquer coisa.
     for (const id of args.movimentacoes ?? []) {
       const m = await ctx.db.get(id);
       if (!m) recusar(`a movimentação ${id} (já não existe)`);
-      const motorista = await ctx.db.get(m!.motoristaId);
-      if (!EH_TESTE.test(m!.destino) || !EH_TESTE.test(motorista?.nome ?? "")) {
-        recusar(`a movimentação ${id}`);
-      }
+      // A assinatura é o DESTINO, digitado pelo próprio teste ("Teste
+      // automatizado — …"). O motorista pode ser real: o teste de ponta a ponta
+      // usa um motorista de verdade num veículo de verdade.
+      if (!EH_TESTE.test(m!.destino)) recusar(`a movimentação ${id}`);
       empresaId = m!.empresaId;
     }
     for (const id of args.checklists ?? []) {
@@ -649,6 +658,12 @@ export const removerResiduosDeTeste = internalMutation({
       const a = await ctx.db.get(id);
       if (!a) recusar(`a avaria ${id} (já não existe)`);
       if (!EH_TESTE.test(a!.descricao)) recusar(`a avaria ${id}`);
+      empresaId = a!.empresaId;
+    }
+    for (const id of args.abastecimentos ?? []) {
+      const a = await ctx.db.get(id);
+      if (!a) recusar(`o abastecimento ${id} (já não existe)`);
+      if (!EH_TESTE.test(a!.posto ?? "")) recusar(`o abastecimento ${id}`);
       empresaId = a!.empresaId;
     }
     for (const id of args.motoristas ?? []) {
@@ -680,6 +695,12 @@ export const removerResiduosDeTeste = internalMutation({
       await ctx.storage.delete(a.fotoId).catch(() => {});
       await ctx.db.delete(id);
       removidos.avarias++;
+    }
+    for (const id of args.abastecimentos ?? []) {
+      const a = (await ctx.db.get(id))!;
+      if (a.notaFiscalId) await ctx.storage.delete(a.notaFiscalId).catch(() => {});
+      await ctx.db.delete(id);
+      removidos.abastecimentos++;
     }
     for (const id of args.motoristas ?? []) {
       const sessoes = await ctx.db
