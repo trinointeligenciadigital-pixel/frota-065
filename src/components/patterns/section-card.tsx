@@ -11,7 +11,7 @@ import { SectionHeader } from "./section-header";
 // padding segue DESIGN.md §5 "Internal Padding": 20px no painel (default),
 // 16px de toque (compact), 12px em cartão aninhado numa lista (nested).
 const PADDING = {
-  default: "p-5",
+  default: "p-5 sm:p-6",
   compact: "p-4",
   nested: "p-3",
 } as const;

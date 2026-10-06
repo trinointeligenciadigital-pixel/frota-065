@@ -21,7 +21,7 @@ export function Auditoria() {
   const tabelas = useQuery(api.auditoria.tabelasComRegistro);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
         title="Auditoria"
         description="Tudo que foi criado, alterado ou encerrado, com autor e hora. O registro não pode ser editado nem apagado por ninguém — nem por administrador."

@@ -31,7 +31,7 @@ export function Movimentacoes({ papel }: { papel: "admin" | "gestor" }) {
   const agora = Date.now();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
         title="Movimentações"
         description="Saídas, retornos e viagens longas da frota."

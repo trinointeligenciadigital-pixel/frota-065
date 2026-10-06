@@ -29,7 +29,7 @@ export function Avarias() {
   const avarias = useQuery(api.avarias.listar, { apenasAbertas });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
         title="Avarias"
         description="O que o motorista comunicou na hora — não o checklist de rotina."

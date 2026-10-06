@@ -74,7 +74,7 @@ export function Header({
         >
           <Search className="size-4" />
           Pesquisar…
-          <kbd className="ml-2 rounded-md border border-line px-1.5 py-0.5 font-mono text-[11px] text-muted-ink">
+          <kbd className="ml-2 rounded-md border border-line px-1.5 py-0.5 font-mono text-legenda text-muted-ink">
             Ctrl K
           </kbd>
         </button>
@@ -108,7 +108,7 @@ export function Header({
         >
           <Bell className="size-4" />
           {totalAlertas > 0 && (
-            <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-crit text-[10px] font-semibold text-white">
+            <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-crit text-legenda font-semibold text-white">
               {totalAlertas > 9 ? "9+" : totalAlertas}
             </span>
           )}

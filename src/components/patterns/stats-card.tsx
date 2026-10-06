@@ -31,7 +31,7 @@ export function StatsCard({
         className={cn(
           // Sans do projeto com algarismos tabulares: os números alinham sem
           // trocar de fonte. A monoespaçada é só da placa e dos códigos.
-          "mt-1 text-xl font-semibold tabular-nums sm:text-2xl",
+          "mt-1 text-kpi font-semibold tabular-nums sm:text-kpi-grande",
           // Destaque é atenção, e atenção tem cor semântica própria. O âmbar da
           // marca é só da ação principal da tela (o botão primário): um número
           // em âmbar lia como "clique aqui".
@@ -41,7 +41,7 @@ export function StatsCard({
         {value === undefined ? "—" : value}
       </div>
       {hint && (
-        <div className="mt-1 line-clamp-2 text-[11px] leading-snug text-muted-ink sm:line-clamp-none sm:text-xs">
+        <div className="mt-1 line-clamp-2 text-legenda leading-snug text-muted-ink sm:line-clamp-none sm:text-xs">
           {hint}
         </div>
       )}

@@ -232,7 +232,7 @@ function MenuDoPainel({
 
         {categorias.map((categoria) => (
           <Fragment key={categoria}>
-            <div className="px-3 pt-4 pb-1 text-[11px] font-medium text-rail-muted/70">
+            <div className="px-3 pt-4 pb-1 text-legenda font-medium text-rail-muted">
               {categoria}
             </div>
             {navItens

@@ -136,7 +136,7 @@ export function Empresa({ papel }: { papel: "admin" | "gestor" }) {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-2xl space-y-8">
       <PageHeader
         title="Empresa"
         description="Estes dados imprimem no termo de comodato e na etiqueta do QR."

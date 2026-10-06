@@ -224,7 +224,7 @@ export function ColunasEmpilhadas({
                   y={y(t)}
                   textAnchor="end"
                   dominantBaseline="middle"
-                  className="fill-muted-ink text-[10px] [font-variant-numeric:tabular-nums]"
+                  className="fill-muted-ink text-legenda [font-variant-numeric:tabular-nums]"
                 >
                   {formatarValor(t)}
                 </text>
@@ -286,7 +286,7 @@ export function ColunasEmpilhadas({
                     x={i * banda + banda / 2}
                     y={alturaPlot + 15}
                     textAnchor="middle"
-                    className="fill-muted-ink text-[10px]"
+                    className="fill-muted-ink text-legenda"
                   >
                     {ponto.rotulo}
                   </text>
@@ -401,7 +401,7 @@ export function LinhaTemporal({
                   y={y(t)}
                   textAnchor="end"
                   dominantBaseline="middle"
-                  className="fill-muted-ink text-[10px] [font-variant-numeric:tabular-nums]"
+                  className="fill-muted-ink text-legenda [font-variant-numeric:tabular-nums]"
                 >
                   {formatarValor(t)}
                 </text>
@@ -478,7 +478,7 @@ export function LinhaTemporal({
                 textAnchor={
                   i === 0 ? "start" : i === pontos.length - 1 ? "end" : "middle"
                 }
-                className="fill-muted-ink text-[10px]"
+                className="fill-muted-ink text-legenda"
               >
                 {p.rotulo}
               </text>

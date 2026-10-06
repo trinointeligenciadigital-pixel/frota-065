@@ -44,7 +44,7 @@ export function Comodatos() {
   const pag = usePaginacaoClient(contratos, 10, apenasAtivos);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
         title="Comodatos"
         description="Veículos entregues a revendedores. Quem está em comodato não abre saída — presta check-in periódico."

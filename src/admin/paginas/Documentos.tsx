@@ -40,7 +40,7 @@ export function Documentos() {
   const vencendo = (documentos ?? []).filter((d) => d.situacao === "vencendo");
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
         title="Documentos"
         description="CRLV, IPVA, licenciamento, seguro e CNH. Documento vencido é veículo que não roda."

@@ -33,7 +33,7 @@ export function Usuarios({
   const [erro, setErro] = useState<string | null>(null);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
         title="Usuários"
         description="Administradores e gestores do painel. O motorista não entra por aqui — ele usa o QR do veículo com CPF e PIN."

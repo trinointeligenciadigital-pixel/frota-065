@@ -133,7 +133,7 @@ export function VeiculoForm() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-2xl space-y-8">
       <PageHeader title={editando ? "Editar veículo" : "Novo veículo"} />
 
       <Cartao className="p-6">

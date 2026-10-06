@@ -27,7 +27,7 @@ export function PageHeader({
       )}
     >
       <div className="max-md:hidden">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">
+        <h1 className="text-titulo-pagina font-semibold text-ink">
           {title}
         </h1>
         {description && (

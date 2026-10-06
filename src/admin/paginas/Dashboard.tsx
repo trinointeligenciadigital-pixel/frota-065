@@ -21,7 +21,7 @@ export function Dashboard() {
   ).length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader title="Painel" description="Visão geral da frota." />
 
       {/* Quatro números que decidem o dia. 2×2 no celular e no tablet; quatro

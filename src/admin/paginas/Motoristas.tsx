@@ -50,7 +50,7 @@ export function Motoristas() {
   const pag = usePaginacaoClient(filtrados, 10, `${termo}|${incluirInativos}`);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
         title="Motoristas"
         description="Quem entra pelo QR do veículo, com CPF e PIN."

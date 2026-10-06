@@ -26,7 +26,7 @@ export function SectionHeader({
       )}
     >
       <div>
-        <h2 className="text-sm font-semibold text-ink">{title}</h2>
+        <h2 className="text-titulo-card font-semibold text-ink">{title}</h2>
         {description && (
           <p className="text-xs text-muted-ink">{description}</p>
         )}

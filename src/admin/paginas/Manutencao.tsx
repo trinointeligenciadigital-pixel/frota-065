@@ -116,7 +116,7 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
         title="Manutenção"
         description="A preventiva vence por km ou por tempo — o que vier primeiro. O corretivo só registra o que já custou."
@@ -152,7 +152,7 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
       )}
 
       {dados && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <StatsCard
             label="Manutenção da empresa"
             value={formatarMoeda(dados.totais.empresa)}

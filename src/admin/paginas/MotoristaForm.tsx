@@ -134,7 +134,7 @@ export function MotoristaForm() {
 
   if (criado) {
     return (
-      <div className="mx-auto max-w-2xl space-y-6">
+      <div className="mx-auto max-w-2xl space-y-8">
         <PageHeader title="Motorista cadastrado" />
         <PinProvisorio
           pin={criado.pin}
@@ -154,7 +154,7 @@ export function MotoristaForm() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-2xl space-y-8">
       <PageHeader title={editando ? "Editar motorista" : "Novo motorista"} />
 
       <Cartao className="p-6">

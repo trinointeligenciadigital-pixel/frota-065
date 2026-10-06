@@ -76,7 +76,7 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <Link
@@ -87,7 +87,7 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
           </Link>
           <div className="mt-1 flex items-center gap-3">
             {/* Token Plate exato (DESIGN.md §3): mono, 600, 1,5rem, tracking 0,05em. */}
-            <h1 className="font-mono text-2xl font-semibold tracking-[0.05em]">
+            <h1 className="font-mono text-titulo-pagina font-semibold tracking-[0.05em]">
               {veiculo.placa}
             </h1>
             <StatusBadge status={veiculo.ativo ? corParaTom(corStatusVeiculo(veiculo.status)) : "neutral"}>
@@ -161,7 +161,7 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
           <div className="rounded-lg bg-white p-3">
             <QRCodeImg texto={linkAcesso} tamanho={180} />
           </div>
-          <p className="break-all text-center font-mono text-[11px] text-muted-ink">
+          <p className="break-all text-center font-mono text-legenda text-muted-ink">
             {linkAcesso}
           </p>
           {/* A etiqueta impressa é o que vai para o para-brisa. Sai daqui com
@@ -180,7 +180,7 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
           >
             Rotacionar QR
           </Botao>
-          <p className="text-center text-[11px] text-muted-ink">
+          <p className="text-center text-legenda text-muted-ink">
             Rotacionar invalida o adesivo antigo.
           </p>
         </SectionCard>
@@ -291,7 +291,7 @@ function ResumoRapido({
     .sort((a, b) => a.ordem - b.ordem)[0];
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
       <StatsCard label="Hodômetro" value={`${hodometroAtual.toLocaleString("pt-BR")} km`} />
       <StatsCard
         label="Avarias abertas"

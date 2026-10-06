@@ -100,7 +100,7 @@ export function VeiculoQR() {
               {rotuloTipoVeiculo[veiculo.tipo]}
             </div>
 
-            <div className="mt-3 border-t border-line pt-2 text-[11px] leading-snug text-muted-ink">
+            <div className="mt-3 border-t border-line pt-2 text-legenda leading-snug text-muted-ink">
               Aponte a câmera para registrar saída, retorno, abastecimento e
               manutenção deste veículo.
             </div>

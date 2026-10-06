@@ -91,7 +91,7 @@ export function Analise() {
     dados && veiculosAtivos > 0 ? dados.totais.geral / veiculosAtivos : undefined;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
         title="Análise"
         description="Custos, consumo e quilometragem da frota ao longo do tempo."
@@ -148,7 +148,7 @@ export function Analise() {
       {/* KPIs */}
       {/* 2×2 desde o celular: empilhados em largura total, os quatro KPIs
           empurravam os gráficos para três telas abaixo. */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatsCard
           label={
             <>

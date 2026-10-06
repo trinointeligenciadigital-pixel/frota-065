@@ -83,6 +83,26 @@
   --shadow-sobreposto: var(--shadow-md);
   --shadow-flutuante: var(--shadow-lg);
 
+  /* Escala tipográfica — fixa, em rem (nunca clamp). Nada abaixo de 12px.
+       titulo-pagina  28px semibold  — h1 da página
+       titulo-card    16px semibold  — título de cartão e de seção
+       corpo          14px           — texto do painel
+       legenda        12px           — rótulo, legenda, metadado (o PISO)
+       kpi            28px / 32px    — número de KPI, semibold, tabular-nums */
+  --text-titulo-pagina: 1.75rem;
+  --text-titulo-pagina--line-height: 1.2;
+  --text-titulo-pagina--letter-spacing: -0.02em;
+  --text-titulo-card: 1rem;
+  --text-titulo-card--line-height: 1.4;
+  --text-corpo: 0.875rem;
+  --text-corpo--line-height: 1.5;
+  --text-legenda: 0.75rem;
+  --text-legenda--line-height: 1.4;
+  --text-kpi: 1.75rem;
+  --text-kpi--line-height: 1.15;
+  --text-kpi-grande: 2rem;
+  --text-kpi-grande--line-height: 1.1;
+
   /* Raios — SÓ três: cartão 12px, controle 8px, pílula inteira. A escala
      padrão do Tailwind (sm, md, lg, xl, 2xl, 3xl) é colapsada neles mais abaixo,
      para nenhum rounded-* do app sair deste conjunto. */

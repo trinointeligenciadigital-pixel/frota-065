@@ -63,7 +63,7 @@ export function Multas() {
   const pag = usePaginacaoClient(multas, 10, apenasPendentes);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
         title="Multas"
         description="Indicação de condutor em até 30 dias da notificação (CTB art. 257 §8º). Sem indicar, a multa é paga em dobro."
