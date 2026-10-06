@@ -49,7 +49,7 @@ export function StatusBadge({
     <Badge
       variant="outline"
       className={cn(
-        "h-auto border-transparent py-0.5",
+        "border-transparent",
         TONE_CLASSES[status],
         className,
       )}

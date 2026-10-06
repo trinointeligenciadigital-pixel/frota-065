@@ -277,7 +277,7 @@ export function Selo({
   return (
     <Badge
       variant="outline"
-      className={cn("h-auto border-transparent py-0.5", coresSelo[cor])}
+      className={cn("border-transparent", coresSelo[cor])}
     >
       {children}
     </Badge>
