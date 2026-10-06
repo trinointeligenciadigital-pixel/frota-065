@@ -22,7 +22,7 @@ export function TableSearch({
   return (
     <InputGroup className={cn("h-9 max-w-xs border-line bg-surface", className)}>
       <InputGroupAddon>
-        <Search className="size-4" />
+        <Search className="size-4.5" />
       </InputGroupAddon>
       <InputGroupInput
         value={value}

@@ -44,13 +44,17 @@ export function TimelineItem({
 }) {
   return (
     <li className="relative">
+      {/* Com ícone, o marcador é um círculo de 28px que comporta os 18px do
+          conjunto de ícones (a 8px o desenho não se reconhecia); sem ícone, é o
+          ponto de 12px. Os dois ficam centrados na linha vertical. */}
       <span
         className={cn(
-          "absolute top-1 -left-[1.4rem] flex size-3 items-center justify-center rounded-full ring-4 ring-surface",
+          "absolute flex items-center justify-center rounded-full ring-4 ring-surface",
+          Icon ? "-top-1 -left-[2.16rem] size-7" : "top-1.5 -left-[1.66rem] size-3",
           DOT_TONE[tone],
         )}
       >
-        {Icon && <Icon className="size-2 text-surface" />}
+        {Icon && <Icon className="size-4.5 text-surface" />}
       </span>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 text-sm text-ink">{title}</div>

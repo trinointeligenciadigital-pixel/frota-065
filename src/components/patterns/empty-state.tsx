@@ -44,7 +44,7 @@ export function EmptyState({
           className,
         )}
       >
-        {Icon && <Icon className="size-5 text-muted-ink" />}
+        {Icon && <Icon className="size-4.5 text-muted-ink" />}
         <p className="text-sm text-muted-ink">{title}</p>
         {description && (
           <p className="text-xs text-muted-ink">{description}</p>

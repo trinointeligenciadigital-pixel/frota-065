@@ -1,5 +1,6 @@
 import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
+import { LucideProvider } from "lucide-react";
 import "./index.css";
 import { NotConfigured } from "./NotConfigured";
 import { backendConfigurado } from "./env";
@@ -25,13 +26,17 @@ const root = createRoot(document.getElementById("root")!);
 // a própria tela avisa o que falta.
 root.render(
   <StrictMode>
-    {backendConfigurado ? (
-      <Suspense fallback={<Abrindo escuro={ehRotaDoMotorista} />}>
-        {ehRotaDoMotorista ? <RaizMotorista /> : <RaizAdmin />}
-      </Suspense>
-    ) : (
-      <NotConfigured />
-    )}
+    {/* Um só conjunto de ícones (Lucide): 18px, traço 1,75. Quem precisar de
+        outro tamanho o diz na própria classe. */}
+    <LucideProvider size={18} strokeWidth={1.75}>
+      {backendConfigurado ? (
+        <Suspense fallback={<Abrindo escuro={ehRotaDoMotorista} />}>
+          {ehRotaDoMotorista ? <RaizMotorista /> : <RaizAdmin />}
+        </Suspense>
+      ) : (
+        <NotConfigured />
+      )}
+    </LucideProvider>
   </StrictMode>,
 );
 

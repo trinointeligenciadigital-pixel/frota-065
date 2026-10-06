@@ -46,7 +46,7 @@ export function Header({
           aria-haspopup="dialog"
           className="-ml-2 grid size-11 shrink-0 place-items-center rounded-lg text-ink transition hover:bg-ground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 md:hidden"
         >
-          <Menu className="size-5" />
+          <Menu className="size-4.5" />
         </button>
         <div className="min-w-0">
         <nav aria-label="Breadcrumb" className="hidden items-center gap-1 text-xs text-muted-ink md:flex">
@@ -72,7 +72,7 @@ export function Header({
           onClick={onAbrirPesquisa}
           className="hidden items-center gap-2 rounded-lg border border-line bg-ground px-3 py-2 text-sm text-muted-ink transition hover:text-ink sm:flex"
         >
-          <Search className="size-4" />
+          <Search className="size-4.5" />
           Pesquisar…
           <kbd className="ml-2 rounded-md border border-line px-1.5 py-0.5 font-mono text-legenda text-muted-ink">
             Ctrl K
@@ -89,7 +89,7 @@ export function Header({
             />
           }
         >
-          <Search className="size-4" />
+          <Search className="size-4.5" />
         </TooltipHint>
 
         <TooltipHint
@@ -106,7 +106,7 @@ export function Header({
             />
           }
         >
-          <Bell className="size-4" />
+          <Bell className="size-4.5" />
           {totalAlertas > 0 && (
             <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-crit text-legenda font-semibold text-white">
               {totalAlertas > 9 ? "9+" : totalAlertas}
