@@ -35,14 +35,15 @@ const DIA = 24 * 60 * 60 * 1000;
 //                  esconde um problema.
 // ─────────────────────────────────────────────────────────────────────────
 
-// CNH vencida recusa a saída? HOJE NÃO — e esta chave existe para isso ficar
-// explícito em vez de escondido. Até aqui o servidor só avisava da CNH (alerta
-// por rotina e cartão no painel do motorista), nunca recusava. Transformar o
-// aviso em recusa muda quem pode dirigir, então é decisão do gestor do
-// produto, não de quem refatora: ligue esta chave (um valor, nenhum outro
-// arquivo) e a mutation passa a recusar e o botão a desabilitar, juntos, com
-// "CNH vencida em dd/mm. Procure o gestor.".
-export const BLOQUEAR_SAIDA_COM_CNH_VENCIDA = false;
+// CNH vencida recusa a saída? SIM — ligada em 06/10/2026 por decisão do Alisson.
+// Até então o servidor só avisava da CNH (alerta por rotina e cartão no painel do
+// motorista), nunca recusava. Esta chave existe para que a decisão fique
+// explícita e reversível: um valor, nenhum outro arquivo. Ligada, a mutation
+// recusa e o botão desabilita, juntos, com "CNH vencida em dd/mm. Procure o
+// gestor.". Vale só para SAIR com o carro (e para o checklist de saída, que é a
+// mesma pergunta): abastecer, lançar manutenção e comunicar avaria não são
+// dirigir, e não são bloqueados pela CNH.
+export const BLOQUEAR_SAIDA_COM_CNH_VENCIDA = true;
 
 export type AcaoDoMotorista =
   | "saida"

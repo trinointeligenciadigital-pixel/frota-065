@@ -345,7 +345,43 @@ describe("saída bloqueada: regra única da tela e do servidor", () => {
     await tentarAbrir(t);
   });
 
-  test("CNH vencida, SOZINHA, hoje NÃO recusa a saída (a regra está desligada de propósito)", async () => {
+  test("CNH vencida, SOZINHA, recusa a saída com a data: a tela e o servidor dizem o mesmo e nada é gravado", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+    const validade = Date.now() - 40 * DIA;
+    await t.run(async (ctx) => {
+      await ctx.db.patch(base.joao, { cnhValidade: validade });
+    });
+    // dd/mm no fuso de Cuiabá (UTC−4), como o resto do app mostra.
+    const d = new Date(validade - 4 * 60 * 60 * 1000);
+    const dataEsperada = `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+
+    const bloqueios = await t.query(api.acoesMotorista.bloqueios, {
+      token: "sessao-joao",
+      agora: Date.now(),
+    });
+    expect(bloqueios?.saida).toEqual([
+      {
+        motivo: "cnh_vencida",
+        mensagem: `CNH vencida em ${dataEsperada}. Procure o gestor.`,
+      },
+    ]);
+
+    await expect(tentarAbrir(t)).rejects.toMatchObject({
+      data: {
+        codigo: "SAIDA_BLOQUEADA",
+        motivo: "cnh_vencida",
+        mensagem: bloqueios?.saida[0].mensagem,
+      },
+    });
+    const movimentacoes = await t.run(
+      async (ctx) => (await ctx.db.query("movimentacoes").collect()).length,
+    );
+    expect(movimentacoes).toBe(0);
+  });
+
+  test("CNH vencida não impede abastecer, lançar manutenção nem comunicar avaria (não é dirigir)", async () => {
     const t = convexTest(schema, modules);
     const base = await cenario(t);
     await abrirSessao(t, base, base.joao, "sessao-joao");
@@ -357,11 +393,13 @@ describe("saída bloqueada: regra única da tela e do servidor", () => {
       token: "sessao-joao",
       agora: Date.now(),
     });
-    expect(bloqueios?.saida).toEqual([]);
-    await tentarAbrir(t); // não lança
+    expect(bloqueios?.saida.map((b) => b.motivo)).toEqual(["cnh_vencida"]);
+    expect(bloqueios?.abastecimento).toEqual([]);
+    expect(bloqueios?.manutencao).toEqual([]);
+    expect(bloqueios?.avaria).toEqual([]);
   });
 
-  test("com a chave de CNH ligada: CNH vencida bloqueia, com a data; vencendo hoje ainda vale", async () => {
+  test("CNH vencida bloqueia, com a data; vencendo hoje ainda vale", async () => {
     const t = convexTest(schema, modules);
     const base = await cenario(t);
 
@@ -659,7 +697,7 @@ describe("ações do motorista em veículo em comodato", () => {
     });
   });
 
-  test("com a chave de CNH ligada, os três motivos da saída aparecem juntos", async () => {
+  test("os três motivos da saída (CNH, oficina, comodato) aparecem juntos, nessa ordem", async () => {
     const t = convexTest(schema, modules);
     const base = await cenario(t);
     await comodatoDaAna(t, base);
@@ -750,7 +788,12 @@ describe("checklist de saída só existe junto com a saída", () => {
         ...checklistDeSaida(),
       }),
     ).rejects.toMatchObject({
-      data: { codigo: "SAIDA_BLOQUEADA", motivo: "comodato" },
+      // O caso real, completo: a CNH vencida E o comodato de outra pessoa.
+      data: {
+        codigo: "SAIDA_BLOQUEADA",
+        motivo: "cnh_vencida",
+        motivos: ["cnh_vencida", "comodato"],
+      },
     });
 
     expect(await contagens(t)).toEqual({ checklists: 0, movimentacoes: 0 });
@@ -897,7 +940,7 @@ describe("checklist de saída só existe junto com a saída", () => {
     ).rejects.toMatchObject({ data: { codigo: "SAIDA_BLOQUEADA" } });
   });
 
-  test("CNH vencida SOZINHA, com o veículo disponível, hoje NÃO recusa o checklist (mesma regra da saída, chave desligada)", async () => {
+  test("CNH vencida SOZINHA, com o veículo disponível, recusa o checklist de saída (mesma regra da saída) e nada é gravado", async () => {
     const t = convexTest(schema, modules);
     const base = await cenario(t);
     await abrirSessao(t, base, base.joao, "sessao-joao");
@@ -910,7 +953,10 @@ describe("checklist de saída só existe junto com a saída", () => {
         token: "sessao-joao",
         ...checklistDeSaida(),
       }),
-    ).resolves.toBeDefined();
+    ).rejects.toMatchObject({
+      data: { codigo: "SAIDA_BLOQUEADA", motivo: "cnh_vencida" },
+    });
+    expect(await contagens(t)).toEqual({ checklists: 0, movimentacoes: 0 });
   });
 });
 
