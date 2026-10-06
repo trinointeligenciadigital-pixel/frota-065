@@ -3,7 +3,7 @@ import { useQuery } from "convex/react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { Botao } from "../../ui/primitives";
+import { Botao, classesControleSolto } from "../../ui/primitives";
 import { QRCodeImg } from "../../ui/QRCode";
 import { rotuloTipoVeiculo } from "../../ui/labels";
 
@@ -45,7 +45,7 @@ export function VeiculoQR() {
             <select
               value={copias}
               onChange={(e) => setCopias(Number(e.target.value))}
-              className="ml-2 rounded-lg border border-line bg-surface px-2 py-1.5 text-xs text-ink"
+              className={`${classesControleSolto} ml-2`}
             >
               {[1, 2, 4].map((n) => (
                 <option key={n} value={n}>

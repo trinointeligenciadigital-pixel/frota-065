@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { Minus, TrendingDown, TrendingUp } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { Botao } from "../../ui/primitives";
+import { Botao, classesControleSolto } from "../../ui/primitives";
 import {
   ActionBar,
   FilterBar,
@@ -119,7 +119,7 @@ export function Analise() {
             aria-label="Veículo"
             value={veiculoId}
             onChange={(e) => setVeiculoId(e.target.value)}
-            className="rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink focus:border-primary focus:outline-none"
+            className={classesControleSolto}
           >
             <option value="">Toda a frota</option>
             {(veiculos ?? []).map((v) => (
@@ -133,7 +133,7 @@ export function Analise() {
             aria-label="Quem paga"
             value={responsavel}
             onChange={(e) => setResponsavel(e.target.value as Responsavel | "")}
-            className="rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink focus:border-primary focus:outline-none"
+            className={classesControleSolto}
           >
             <option value="">Todos os responsáveis</option>
             {responsaveisFinanceiros.map((r) => (

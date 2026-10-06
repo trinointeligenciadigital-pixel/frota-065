@@ -103,7 +103,7 @@ export function ChecklistComodato({
             }
             inputMode="numeric"
             required
-            className="w-full rounded-lg border border-line bg-surface px-3 py-2 tabular-nums text-lg text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+            className="h-11 w-full rounded-controle border border-line bg-surface px-3 tabular-nums text-lg md:h-10 text-ink outline-none focus-visible:border-ink focus-visible:ring-2 focus-visible:ring-primary"
           />
           <span className="text-xs text-muted-ink">
             Atual do veículo: {hodometroAtual.toLocaleString("pt-BR")} km
@@ -191,7 +191,7 @@ export function ChecklistComodato({
                       definirItem(item.chave, { observacao: e.target.value })
                     }
                     placeholder="O que houve?"
-                    className="w-full rounded-lg border border-line bg-ground px-3 py-2 text-sm text-ink placeholder:text-muted-ink/40 focus:border-primary focus:outline-none"
+                    className="w-full rounded-lg border border-line bg-ground px-3 py-2 text-sm text-ink placeholder:text-muted-ink/40 outline-none focus-visible:border-ink focus-visible:ring-2 focus-visible:ring-primary"
                   />
                 </div>
               )}

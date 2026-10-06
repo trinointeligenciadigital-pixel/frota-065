@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import { Botao, Campo, Selecao } from "../ui/primitives";
+import { Botao, Campo, Selecao, classesControleSolto } from "../ui/primitives";
 import { formatarData, inputParaTimestamp, timestampParaInput } from "../ui/datas";
 import { centavosParaTexto, digitosParaCentavos, formatarMoeda } from "../ui/moeda";
 import {
@@ -152,7 +152,7 @@ function LinhaDespesa({
             onChange={(e) =>
               void trocarResponsavel(e.target.value as Responsavel)
             }
-            className="rounded-lg border border-line bg-surface px-2 py-1 text-xs text-ink focus:border-primary focus:outline-none"
+            className={classesControleSolto}
           >
             {responsaveisFinanceiros.map((r) => (
               <option key={r} value={r}>

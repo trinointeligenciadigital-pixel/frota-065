@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { Botao, Campo, Cartao, Selecao } from "../../ui/primitives";
+import { Botao, Campo, Cartao, Selecao, classesControleSolto } from "../../ui/primitives";
 import {
   PageHeader,
   ActionBar,
@@ -123,7 +123,7 @@ export function Abastecimentos({ papel }: { papel: "admin" | "gestor" }) {
           aria-label="Veículo"
           value={veiculoId}
           onChange={(e) => setVeiculoId(e.target.value)}
-          className="rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink focus:border-primary focus:outline-none"
+          className={classesControleSolto}
         >
           <option value="">Toda a frota</option>
           {(veiculos ?? []).map((v) => (
@@ -137,7 +137,7 @@ export function Abastecimentos({ papel }: { papel: "admin" | "gestor" }) {
           aria-label="Motorista"
           value={motoristaId}
           onChange={(e) => setMotoristaId(e.target.value)}
-          className="rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink focus:border-primary focus:outline-none"
+          className={classesControleSolto}
         >
           <option value="">Todos os motoristas</option>
           {(motoristas ?? []).map((m) => (
@@ -151,7 +151,7 @@ export function Abastecimentos({ papel }: { papel: "admin" | "gestor" }) {
           aria-label="Quem paga"
           value={responsavel}
           onChange={(e) => setResponsavel(e.target.value as Responsavel | "")}
-          className="rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink focus:border-primary focus:outline-none"
+          className={classesControleSolto}
         >
           <option value="">Todos os responsáveis</option>
           {responsaveisFinanceiros.map((r) => (

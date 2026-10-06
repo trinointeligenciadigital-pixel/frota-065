@@ -3,7 +3,7 @@ import { useAction, useMutation, useQuery } from "convex/react";
 import { toast } from "sonner";
 import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
-import { Botao, Campo } from "../../ui/primitives";
+import { Botao, Campo, classesControleSolto } from "../../ui/primitives";
 import {
   PageHeader,
   SectionCard,
@@ -255,7 +255,7 @@ function LinhaUsuario({
             ) : (
               <>
                 <select
-                  className="rounded-lg border border-line bg-surface px-2 py-1.5 text-xs text-ink"
+                  className={classesControleSolto}
                   value={usuario.papel}
                   disabled={ocupado || ehVoce}
                   onChange={(e) =>
