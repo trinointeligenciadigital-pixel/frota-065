@@ -116,20 +116,20 @@ export function RelatorioMensal() {
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-line text-muted-ink">
-                    <th className="py-1.5 pr-2 font-normal">Mês</th>
-                    <th className="py-1.5 pr-2 text-right font-normal">
+                    <th className="py-1.5 pr-2 font-semibold uppercase tracking-[0.04em]">Mês</th>
+                    <th className="py-1.5 pr-2 text-right font-semibold uppercase tracking-[0.04em]">
                       Combustível
                     </th>
-                    <th className="py-1.5 pr-2 text-right font-normal">
+                    <th className="py-1.5 pr-2 text-right font-semibold uppercase tracking-[0.04em]">
                       Manutenção
                     </th>
-                    <th className="py-1.5 pr-2 text-right font-normal">
+                    <th className="py-1.5 pr-2 text-right font-semibold uppercase tracking-[0.04em]">
                       Despesas
                     </th>
-                    <th className="py-1.5 pr-2 text-right font-normal">
+                    <th className="py-1.5 pr-2 text-right font-semibold uppercase tracking-[0.04em]">
                       Multas
                     </th>
-                    <th className="py-1.5 text-right font-normal">Total</th>
+                    <th className="py-1.5 text-right font-semibold uppercase tracking-[0.04em]">Total</th>
                   </tr>
                 </thead>
                 <tbody>

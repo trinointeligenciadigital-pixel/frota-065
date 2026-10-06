@@ -200,9 +200,9 @@ export function Veiculos() {
                 <TableHead>Veículo</TableHead>
                 <TableHead>Tipo</TableHead>
                 <TableHead>Combustível</TableHead>
-                <TableHead>Hodômetro</TableHead>
+                <TableHead numero>Hodômetro</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="w-10" />
+                <TableHead className="w-10"><span className="sr-only">Ações</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -225,7 +225,7 @@ export function Veiculos() {
                   <TableCell className="text-muted-ink">
                     {rotuloCombustivel[v.combustivel]}
                   </TableCell>
-                  <TableCell className="tabular-nums text-muted-ink">
+                  <TableCell numero className="text-muted-ink">
                     {v.hodometroAtual.toLocaleString("pt-BR")} km
                   </TableCell>
                   <TableCell>{pilulasDe(v)}</TableCell>

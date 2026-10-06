@@ -100,7 +100,7 @@ export function Motoristas() {
                 <TableHead>Perfil</TableHead>
                 <TableHead>Veículos</TableHead>
                 <TableHead>Situação</TableHead>
-                <TableHead className="w-10" />
+                <TableHead className="w-10"><span className="sr-only">Ações</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

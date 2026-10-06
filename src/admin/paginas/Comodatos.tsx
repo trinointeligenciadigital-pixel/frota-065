@@ -92,8 +92,8 @@ export function Comodatos() {
                 <TableHead>Check-in</TableHead>
                 <TableHead>Entrega</TableHead>
                 <TableHead>{"Fim previsto / devolução"}</TableHead>
-                <TableHead>Km rodados</TableHead>
-                <TableHead className="w-10" />
+                <TableHead numero>Km rodados</TableHead>
+                <TableHead className="w-10"><span className="sr-only">Ações</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -152,7 +152,7 @@ export function Comodatos() {
                       ? formatarData(c.fimPrevistoEm)
                       : formatarData(c.encerradoEm)}
                   </TableCell>
-                  <TableCell className="tabular-nums text-muted-ink">
+                  <TableCell numero className="text-muted-ink">
                     {c.kmRodados !== undefined ? `${c.kmRodados.toLocaleString("pt-BR")} km` : "—"}
                   </TableCell>
                   <TableCell>

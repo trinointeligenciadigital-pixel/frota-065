@@ -276,6 +276,24 @@ body {
   }
 }
 
+/* O ⋯ da linha de tabela. Com mouse (hover real + ponteiro fino) fica oculto até
+   a linha receber o ponteiro ou o foco — a tabela respira. Sem mouse, no celular
+   ou no tablet, não existe hover: o botão fica sempre visível. Oculto é só
+   opacidade, então o teclado continua alcançando o botão e, ao focá-lo, ele
+   aparece. Aberto o menu, permanece visível. */
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="table-row"] [data-acoes-da-linha] {
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+  [data-slot="table-row"]:hover [data-acoes-da-linha],
+  [data-slot="table-row"]:focus-within [data-acoes-da-linha],
+  [data-slot="table-row"] [data-acoes-da-linha]:focus-visible,
+  [data-slot="table-row"] [data-acoes-da-linha][data-popup-open] {
+    opacity: 1;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

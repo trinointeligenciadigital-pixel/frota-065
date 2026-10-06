@@ -583,7 +583,7 @@ export function TabelaDoGrafico({
                 <th
                   key={c}
                   scope="col"
-                  className={`py-1.5 pr-3 font-medium ${i > 0 ? "text-right" : ""}`}
+                  className={`py-1.5 pr-3 font-semibold uppercase tracking-[0.04em] ${i > 0 ? "text-right" : ""}`}
                 >
                   {c}
                 </th>

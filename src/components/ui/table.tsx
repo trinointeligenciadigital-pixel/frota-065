@@ -21,7 +21,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      className={cn("[&_tr]:border-b", className)}
+      className={cn("[&_tr]:border-b [&_tr]:hover:bg-transparent", className)}
       {...props}
     />
   )
@@ -55,7 +55,8 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "border-b border-line transition-colors hover:bg-ground has-aria-expanded:bg-ground data-[state=selected]:bg-chip focus-visible:bg-ground focus-visible:outline-none focus-visible:ring-2 focus-visible:-ring-offset-2 focus-visible:ring-primary/50",
+        // 52px por linha: respiro para a pílula de 22px e alvo de toque para o ⋯.
+        "h-[52px] border-b border-line transition-colors hover:bg-ground has-aria-expanded:bg-ground data-[state=selected]:bg-chip focus-visible:bg-ground focus-visible:outline-none focus-visible:ring-2 focus-visible:-ring-offset-2 focus-visible:ring-primary/50",
         className
       )}
       {...props}
@@ -63,12 +64,20 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   )
 }
 
-function TableHead({ className, ...props }: React.ComponentProps<"th">) {
+// `numero`: coluna de números (km, valores). Alinha à direita, junto do fim do
+// algarismo, e usa dígitos de largura fixa para as casas ficarem uma sob a
+// outra. O cabeçalho da coluna precisa receber o mesmo `numero`.
+function TableHead({
+  className,
+  numero = false,
+  ...props
+}: React.ComponentProps<"th"> & { numero?: boolean }) {
   return (
     <th
       data-slot="table-head"
       className={cn(
-        "h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0",
+        "h-10 px-3 align-middle text-legenda font-semibold tracking-[0.04em] whitespace-nowrap text-muted-ink uppercase [&:has([role=checkbox])]:pr-0",
+        numero ? "text-right" : "text-left",
         className
       )}
       {...props}
@@ -76,12 +85,17 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   )
 }
 
-function TableCell({ className, ...props }: React.ComponentProps<"td">) {
+function TableCell({
+  className,
+  numero = false,
+  ...props
+}: React.ComponentProps<"td"> & { numero?: boolean }) {
   return (
     <td
       data-slot="table-cell"
       className={cn(
-        "p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0",
+        "px-3 py-1 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0",
+        numero && "text-right tabular-nums",
         className
       )}
       {...props}

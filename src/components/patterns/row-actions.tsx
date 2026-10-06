@@ -17,7 +17,10 @@ export type RowAction = {
 };
 
 // "Ações agrupadas": o "…" no fim da linha, em vez de dois ou três links
-// soltos competindo por atenção com o resto da tabela. onClick, não Link —
+// soltos competindo por atenção com o resto da tabela. No celular e em qualquer
+// tela de toque ele fica sempre visível; com mouse, só aparece quando a linha
+// recebe o ponteiro ou o foco (a regra está em index.css, por [data-acoes-da-linha]).
+// onClick, não Link —
 // cada página passa navigate()/mutation como aoClicar, mantém a lógica de
 // negócio exatamente onde já estava.
 export function RowActions({ acoes }: { acoes: RowAction[] }) {
@@ -31,6 +34,7 @@ export function RowActions({ acoes }: { acoes: RowAction[] }) {
             variant="ghost"
             size="icon-sm"
             aria-label="Ações"
+            data-acoes-da-linha=""
             onClick={(e: React.MouseEvent) => e.stopPropagation()}
           />
         }

@@ -135,8 +135,8 @@ export function Multas() {
                 <TableHead>Gravidade</TableHead>
                 <TableHead>Indicação</TableHead>
                 <TableHead>Prazo</TableHead>
-                <TableHead>Valor</TableHead>
-                <TableHead className="w-10" />
+                <TableHead numero>Valor</TableHead>
+                <TableHead className="w-10"><span className="sr-only">Ações</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -191,7 +191,7 @@ export function Multas() {
                         prazoEm={m.prazoIndicacaoEm}
                       />
                     </TableCell>
-                    <TableCell className="tabular-nums font-medium text-ink">
+                    <TableCell numero className="font-medium text-ink">
                       {formatarMoeda(m.valor)}
                     </TableCell>
                     <TableCell>
