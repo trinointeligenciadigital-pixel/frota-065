@@ -89,7 +89,7 @@ export function MotoristaAvaria({
           required
           rows={4}
           placeholder="Ex.: bati o para-choque traseiro estacionando, arranhão de uns 20cm"
-          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
       </label>
 

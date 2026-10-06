@@ -22,7 +22,7 @@ export function StatsCard({
       className={cn(
         // Compacto no celular (grade 2×2 de ~165px por cartão): menos
         // padding e número menor; a partir de 640px, o tamanho de sempre.
-        "min-w-0 animate-in fade-in-0 duration-200 rounded-xl border border-line bg-surface p-3 sm:p-4",
+        "min-w-0 animate-in fade-in-0 duration-200 rounded-card border border-line/70 bg-surface p-3 shadow-sm sm:p-4",
         className,
       )}
     >

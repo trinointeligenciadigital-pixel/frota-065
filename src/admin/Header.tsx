@@ -74,7 +74,7 @@ export function Header({
         >
           <Search className="size-4" />
           Pesquisar…
-          <kbd className="ml-2 rounded border border-line px-1.5 py-0.5 font-mono text-[11px] text-muted-ink">
+          <kbd className="ml-2 rounded-md border border-line px-1.5 py-0.5 font-mono text-[11px] text-muted-ink">
             Ctrl K
           </kbd>
         </button>

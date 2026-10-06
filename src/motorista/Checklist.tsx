@@ -225,7 +225,7 @@ export function MotoristaChecklist({
           onChange={(e) => setHodometro(e.target.value.replace(/\D/g, ""))}
           inputMode="numeric"
           required
-          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
       </label>
 
@@ -243,7 +243,7 @@ export function MotoristaChecklist({
       <button
         type="button"
         onClick={marcarTudoOk}
-        className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+        className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
       >
         Marcar tudo OK
       </button>
@@ -308,7 +308,7 @@ export function MotoristaChecklist({
                         placeholder="O que houve?"
                         aria-label={`O que houve com ${item.rotulo}?`}
                         rows={3}
-                        className="min-h-20 w-full rounded-xl border border-line bg-surface px-4 py-3 text-base text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+                        className="min-h-20 w-full rounded-lg border border-line bg-surface px-4 py-3 text-base text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
                       />
                     </div>
                   )}

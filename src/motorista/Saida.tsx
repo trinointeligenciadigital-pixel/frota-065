@@ -165,7 +165,7 @@ export function MotoristaSaida({
           type="checkbox"
           checked={viagem}
           onChange={(e) => setViagem(e.target.checked)}
-          className="size-5 rounded border-line"
+          className="size-5 rounded-md border-line"
         />
         <span>
           <span className="block text-sm font-medium text-ink">
@@ -186,7 +186,7 @@ export function MotoristaSaida({
           onChange={(e) => setDestino(e.target.value)}
           required
           placeholder="Ex.: entrega rota centro"
-          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-base text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-base text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
       </label>
 
@@ -199,7 +199,7 @@ export function MotoristaSaida({
             <input
               value={cidadeDestino}
               onChange={(e) => setCidadeDestino(e.target.value)}
-              className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-base text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+              className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-base text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
             />
           </label>
           <label className="block space-y-1.5">
@@ -210,7 +210,7 @@ export function MotoristaSaida({
               type="date"
               value={retornoPrevisto}
               onChange={(e) => setRetornoPrevisto(e.target.value)}
-              className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-base text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+              className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-base text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
             />
           </label>
         </>
@@ -228,7 +228,7 @@ export function MotoristaSaida({
           }}
           inputMode="numeric"
           required
-          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
         <span className="text-xs text-muted-ink">
           Último registrado: {hodometroAtual.toLocaleString("pt-BR")} km. Não
@@ -262,7 +262,7 @@ export function MotoristaSaida({
           value={observacoes}
           onChange={(e) => setObservacoes(e.target.value)}
           rows={2}
-          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
       </label>
 
@@ -296,7 +296,7 @@ export function MotoristaSaida({
             <button
               type="button"
               onClick={() => setConfirmandoHodometroIgual(false)}
-              className="min-h-12 flex-1 rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              className="min-h-12 flex-1 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             >
               Corrigir hodômetro
             </button>
@@ -304,7 +304,7 @@ export function MotoristaSaida({
               type="button"
               disabled={enviando}
               onClick={enviarDeVerdade}
-              className="min-h-12 flex-1 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary disabled:bg-chip disabled:text-chip-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              className="min-h-12 flex-1 rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary disabled:bg-chip disabled:text-chip-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             >
               {enviando ? "Registrando…" : "Confirmar e continuar"}
             </button>

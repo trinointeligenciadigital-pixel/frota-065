@@ -98,7 +98,7 @@ export function MotoristaRetorno({
           required
           autoFocus
           placeholder={String(Math.max(hodometroSaida, hodometroAtual))}
-          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
         <span className="text-xs text-muted-ink">
           Saída: {hodometroSaida.toLocaleString("pt-BR")} km.
@@ -134,7 +134,7 @@ export function MotoristaRetorno({
           onChange={(e) => setObservacoes(e.target.value)}
           rows={2}
           placeholder="Avaria, barulho, pneu, multa…"
-          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
       </label>
 

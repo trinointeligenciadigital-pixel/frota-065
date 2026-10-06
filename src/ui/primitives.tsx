@@ -248,7 +248,12 @@ export function Cartao({
   // que eu não revisei uma a uma — risco real sem ganho, já que nenhum call
   // site usa a composição CardHeader/CardContent/CardFooter mesmo.
   return (
-    <div className={cn("rounded-xl border border-line bg-surface", className)}>
+    <div
+      className={cn(
+        "rounded-card border border-line/70 bg-surface shadow-sm",
+        className,
+      )}
+    >
       {children}
     </div>
   );

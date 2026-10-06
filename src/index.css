@@ -58,14 +58,37 @@
   --color-barra-atencao: var(--color-primary-hover);
   --color-barra-informativo: color-mix(in oklab, var(--color-muted-ink) 55%, white);
 
-  /* Elevação — DESIGN.md §4. Rente (sem sombra) é o padrão de tudo que faz
-     parte da página; estas três existem só pra dizer que um elemento está
-     SOBRE o conteúdo, nunca como decoração de cartão parado. Sempre
-     tingidas de carvão (#101820), nunca preto puro. Geram shadow-apoiado /
-     shadow-sobreposto / shadow-flutuante como utilitários do Tailwind. */
-  --shadow-apoiado: 0 1px 2px rgba(16, 24, 32, 0.06);
-  --shadow-sobreposto: 0 8px 24px -8px rgba(16, 24, 32, 0.18);
-  --shadow-flutuante: 0 24px 48px -12px rgba(16, 24, 32, 0.28);
+  /* Elevação — três níveis, cada um com DUAS camadas: uma de contato (curta e
+     nítida, ancora o objeto na superfície) e uma de ambiente (longa e suave,
+     diz a que altura ele está). Tingidas do azul-marinho do tema (--color-rail)
+     em baixa opacidade — nunca preto, nunca sombra dura.
+
+       sm  cartões em repouso
+       md  cartões clicáveis em hover, menus, popovers, tooltips
+       lg  gaveta do celular, diálogos
+
+     Substituem o par "tudo rente, três sombras avulsas" das rodadas anteriores;
+     os nomes antigos (apoiado, sobreposto, flutuante) seguem existindo como
+     apelidos, para o que já os usa herdar a escala nova. */
+  --shadow-sm:
+    0 1px 2px color-mix(in srgb, var(--color-rail) 8%, transparent),
+    0 1px 3px color-mix(in srgb, var(--color-rail) 5%, transparent);
+  --shadow-md:
+    0 2px 4px -1px color-mix(in srgb, var(--color-rail) 8%, transparent),
+    0 8px 16px -4px color-mix(in srgb, var(--color-rail) 12%, transparent);
+  --shadow-lg:
+    0 4px 8px -2px color-mix(in srgb, var(--color-rail) 10%, transparent),
+    0 24px 48px -12px color-mix(in srgb, var(--color-rail) 22%, transparent);
+  --shadow-apoiado: var(--shadow-sm);
+  --shadow-sobreposto: var(--shadow-md);
+  --shadow-flutuante: var(--shadow-lg);
+
+  /* Raios — SÓ três: cartão 12px, controle 8px, pílula inteira. A escala
+     padrão do Tailwind (sm, md, lg, xl, 2xl, 3xl) é colapsada neles mais abaixo,
+     para nenhum rounded-* do app sair deste conjunto. */
+  --radius-card: 12px;
+  --radius-controle: 8px;
+  --radius-pilula: 999px;
 }
 
 :root {
@@ -96,7 +119,7 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
+  --radius: 0.5rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -157,20 +180,18 @@ body {
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  /* xl e 2xl saem da cadeia de multiplicador do shadcn (14px/18px) e viram
-     literais: são os raios de CARTÃO — rounded-xl no Card/Cartao compacto,
-     rounded-2xl em todo cartão de toque do motorista (34 usos só em
-     Painel.tsx). DESIGN.md §4/§5 fixa 12px compacto / 16px de toque, com
-     teto absoluto de 16px em qualquer cartão — 18px (o valor antigo de
-     rounded-2xl) estourava esse teto silenciosamente em toda tela do
-     motorista. */
-  --radius-xl: 12px;
-  --radius-2xl: 16px;
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* A escala do shadcn/Tailwind colapsada em dois valores: do menor ao lg é
+     CONTROLE (8px: botão, campo, item de menu, bloco interno); de xl para cima
+     é CARTÃO (12px). Antes eram seis valores (6, 8, 10, 12, 16, 22px) e cada
+     tela escolhia o seu. A pílula é rounded-full (ou rounded-pilula). */
+  --radius-xs: var(--radius-controle);
+  --radius-sm: var(--radius-controle);
+  --radius-md: var(--radius-controle);
+  --radius-lg: var(--radius-controle);
+  --radius-xl: var(--radius-card);
+  --radius-2xl: var(--radius-card);
+  --radius-3xl: var(--radius-card);
+  --radius-4xl: var(--radius-card);
 }
 
 .dark {
@@ -205,6 +226,24 @@ body {
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+}
+
+/* Cartão ou linha que leva a algum lugar. Com mouse, o hover o ergue de sm
+   para md (150ms); no toque não existe hover de verdade, então só escurece de
+   leve enquanto o dedo está em cima, sem sombra. */
+@utility cartao-clicavel {
+  cursor: pointer;
+  transition:
+    box-shadow 150ms ease,
+    background-color 150ms ease;
+  &:active {
+    background-color: color-mix(in srgb, var(--color-ink) 5%, var(--color-surface));
+  }
+  @media (hover: hover) {
+    &:hover {
+      box-shadow: var(--shadow-md);
+    }
+  }
 }
 
 @layer base {

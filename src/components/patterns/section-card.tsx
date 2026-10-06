@@ -38,7 +38,7 @@ export function SectionCard({
         // encolhe abaixo do conteúdo mínimo. Uma linha com truncate (placa ·
         // descrição · valor) esticava o cartão — e a página inteira — para
         // 600px num celular de 366px.
-        "min-w-0 animate-in fade-in-0 duration-200 rounded-xl border border-line bg-surface",
+        "min-w-0 animate-in fade-in-0 duration-200 rounded-card border border-line/70 bg-surface shadow-sm",
         PADDING[padding],
         className,
       )}

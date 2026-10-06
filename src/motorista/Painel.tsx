@@ -264,13 +264,13 @@ export function MotoristaPainel({
             <div className="mt-3 flex gap-2">
               <button
                 onClick={() => setConfirmandoSaida(false)}
-                className="min-h-12 flex-1 rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                className="min-h-12 flex-1 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
                 Continuar aqui
               </button>
               <button
                 onClick={encerrarSessao}
-                className="min-h-12 flex-1 rounded-xl border border-crit/30 bg-crit-soft px-4 text-sm font-semibold text-crit focus:outline-none focus-visible:ring-2 focus-visible:ring-crit/50"
+                className="min-h-12 flex-1 rounded-lg border border-crit/30 bg-crit-soft px-4 text-sm font-semibold text-crit focus:outline-none focus-visible:ring-2 focus-visible:ring-crit/50"
               >
                 Sair mesmo assim
               </button>
@@ -512,7 +512,7 @@ export function MotoristaPainel({
                 ) : permissoes.podeFinalizarRetorno ? (
                   <button
                     onClick={() => setTela("retorno")}
-                    className="mt-4 w-full rounded-xl bg-primary px-4 py-3.5 text-base font-semibold text-on-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                    className="mt-4 w-full rounded-lg bg-primary px-4 py-3.5 text-base font-semibold text-on-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                   >
                     Finalizar retorno
                   </button>
@@ -564,7 +564,7 @@ export function MotoristaPainel({
 
                     <button
                       onClick={() => setTela("despesa")}
-                      className="mt-3 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                      className="mt-3 w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                     >
                       Lançar despesa
                     </button>
@@ -629,7 +629,7 @@ export function MotoristaPainel({
                 {permissoes.podeFazerCheckIn ? (
                   <button
                     onClick={() => setTela("checkin")}
-                    className="mt-4 w-full rounded-xl bg-primary px-4 py-3.5 text-base font-semibold text-on-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                    className="mt-4 w-full rounded-lg bg-primary px-4 py-3.5 text-base font-semibold text-on-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                   >
                     Fazer check-in
                   </button>
@@ -653,7 +653,7 @@ export function MotoristaPainel({
                       aria-describedby={
                         bloqueioSaida ? "motivo-saida-bloqueada" : undefined
                       }
-                      className="w-full rounded-xl bg-primary px-4 py-4 text-base font-semibold text-on-primary disabled:cursor-not-allowed disabled:bg-chip disabled:text-chip-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                      className="w-full rounded-lg bg-primary px-4 py-4 text-base font-semibold text-on-primary disabled:cursor-not-allowed disabled:bg-chip disabled:text-chip-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                     >
                       Iniciar saída
                     </button>
@@ -685,7 +685,7 @@ export function MotoristaPainel({
             {permissoes.podePreencherChecklist && (aberta || comodato) && (
               <button
                 onClick={preencherChecklistAvulso}
-                className="w-full rounded-xl border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
                 Preencher checklist {aberta ? "de retorno" : "de saída"}
               </button>
@@ -696,7 +696,7 @@ export function MotoristaPainel({
             {permissoes.podeAbastecer && (
               <button
                 onClick={() => setTela("abastecimento")}
-                className="w-full rounded-xl border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
                 Registrar abastecimento
               </button>
@@ -707,7 +707,7 @@ export function MotoristaPainel({
             {permissoes.podeSolicitarManutencao && (
               <button
                 onClick={() => setTela("manutencao")}
-                className="w-full rounded-xl border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
                 Registrar manutenção
               </button>
@@ -718,7 +718,7 @@ export function MotoristaPainel({
             {permissoes.podeComunicarAvaria && (
               <button
                 onClick={() => setTela("avaria")}
-                className="w-full rounded-xl border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
                 Comunicar avaria
               </button>

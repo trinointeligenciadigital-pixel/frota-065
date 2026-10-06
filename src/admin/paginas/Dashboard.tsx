@@ -50,7 +50,7 @@ export function Dashboard() {
       <p className="text-right">
         <Link
           to="/analise"
-          className="rounded text-sm font-medium text-muted-ink outline-none transition hover:text-ink focus-visible:ring-2 focus-visible:ring-primary/50"
+          className="rounded-md text-sm font-medium text-muted-ink outline-none transition hover:text-ink focus-visible:ring-2 focus-visible:ring-primary/50"
         >
           Ver análise completa →
         </Link>

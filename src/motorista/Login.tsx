@@ -132,7 +132,7 @@ export function MotoristaLogin({
               inputMode="numeric"
               autoComplete="username"
               placeholder="000.000.000-00"
-              className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-lg tracking-wide text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+              className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-lg tracking-wide text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
             />
           </label>
 
@@ -143,7 +143,7 @@ export function MotoristaLogin({
                 type="button"
                 onClick={() => setMostrarPin((v) => !v)}
                 aria-pressed={mostrarPin}
-                className="-my-2 min-h-11 rounded px-2 font-semibold text-muted-ink underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                className="-my-2 min-h-11 rounded-md px-2 font-semibold text-muted-ink underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
                 {mostrarPin ? "ocultar" : "mostrar"}
               </button>
@@ -155,7 +155,7 @@ export function MotoristaLogin({
               inputMode="numeric"
               autoComplete="off"
               placeholder="······"
-              className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-center font-mono text-2xl tracking-[0.5em] text-ink placeholder:tracking-[0.4em] placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+              className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl tracking-[0.5em] text-ink placeholder:tracking-[0.4em] placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
             />
           </label>
 
@@ -167,7 +167,7 @@ export function MotoristaLogin({
               type="checkbox"
               checked={lembrar}
               onChange={(e) => setLembrar(e.target.checked)}
-              className="size-5 shrink-0 rounded border-line accent-primary focus:outline-none"
+              className="size-5 shrink-0 rounded-md border-line accent-primary focus:outline-none"
             />
             Lembrar meu CPF neste celular
           </label>
@@ -184,7 +184,7 @@ export function MotoristaLogin({
             // Desabilitado vira cinza neutro com texto legível (≈5,5:1), não
             // o ouro com 50% de opacidade, que ficava amarelo-claro quase
             // invisível sob sol forte — mesmo tratamento da BarraFormulario.
-            className="w-full rounded-xl border border-transparent bg-primary px-4 py-3.5 text-base font-semibold text-on-primary transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:border-line disabled:bg-chip disabled:text-chip-ink disabled:hover:bg-chip focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+            className="w-full rounded-lg border border-transparent bg-primary px-4 py-3.5 text-base font-semibold text-on-primary transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:border-line disabled:bg-chip disabled:text-chip-ink disabled:hover:bg-chip focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
           >
             {enviando ? "Verificando…" : "Entrar"}
           </button>

@@ -215,7 +215,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
                           href={`https://www.google.com/maps?q=${s.latitude},${s.longitude}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="rounded font-medium text-ink outline-none hover:text-muted-ink focus-visible:ring-2 focus-visible:ring-primary/50"
+                          className="rounded-md font-medium text-ink outline-none hover:text-muted-ink focus-visible:ring-2 focus-visible:ring-primary/50"
                         >
                           mapa →
                         </a>

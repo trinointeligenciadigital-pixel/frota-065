@@ -127,7 +127,7 @@ export function FotoCampo({
             <button
               type="button"
               onClick={() => void enviar(arquivoPendente)}
-              className="ml-2 rounded font-semibold underline focus:outline-none focus-visible:ring-2 focus-visible:ring-crit/50"
+              className="ml-2 rounded-md font-semibold underline focus:outline-none focus-visible:ring-2 focus-visible:ring-crit/50"
             >
               tentar de novo
             </button>

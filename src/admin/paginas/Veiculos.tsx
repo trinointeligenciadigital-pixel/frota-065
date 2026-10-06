@@ -175,7 +175,7 @@ export function Veiculos() {
               <li key={v._id}>
                 <div
                   {...linhaClicavel(() => navigate(`/veiculos/${v._id}`))}
-                  className="flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-line bg-surface p-4 outline-none transition hover:bg-ground focus-visible:ring-2 focus-visible:ring-primary/50"
+                  className="cartao-clicavel flex items-start justify-between gap-3 rounded-card border border-line/70 bg-surface p-4 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                 >
                   <div className="min-w-0 space-y-1.5">
                     <div className="font-mono text-base font-semibold tracking-wide text-ink">

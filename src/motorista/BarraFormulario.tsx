@@ -45,14 +45,14 @@ export function BarraFormulario({
           <button
             type="button"
             onClick={() => setConfirmando(false)}
-            className="min-h-12 flex-1 rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+            className="min-h-12 flex-1 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
           >
             Voltar ao formulário
           </button>
           <button
             type="button"
             onClick={aoCancelar}
-            className="min-h-12 flex-1 rounded-xl border border-crit/30 bg-crit-soft px-4 text-sm font-semibold text-crit focus:outline-none focus-visible:ring-2 focus-visible:ring-crit/50"
+            className="min-h-12 flex-1 rounded-lg border border-crit/30 bg-crit-soft px-4 text-sm font-semibold text-crit focus:outline-none focus-visible:ring-2 focus-visible:ring-crit/50"
           >
             Descartar
           </button>
@@ -70,7 +70,7 @@ export function BarraFormulario({
       <button
         type="button"
         onClick={() => (temTrabalho ? setConfirmando(true) : aoCancelar())}
-        className="min-h-12 rounded-xl border border-line px-4 text-sm font-medium text-muted-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+        className="min-h-12 rounded-lg border border-line px-4 text-sm font-medium text-muted-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
       >
         Cancelar
       </button>
@@ -81,7 +81,7 @@ export function BarraFormulario({
         type={aoClicarEnviar ? "button" : "submit"}
         onClick={aoClicarEnviar}
         disabled={enviando || !podeEnviar}
-        className="min-h-12 flex-1 rounded-xl bg-primary px-4 text-base font-semibold text-on-primary transition hover:bg-primary-hover disabled:bg-chip disabled:text-chip-ink disabled:hover:bg-chip focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+        className="min-h-12 flex-1 rounded-lg bg-primary px-4 text-base font-semibold text-on-primary transition hover:bg-primary-hover disabled:bg-chip disabled:text-chip-ink disabled:hover:bg-chip focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
       >
         {enviando ? rotuloEnviando : rotuloEnviar}
       </button>

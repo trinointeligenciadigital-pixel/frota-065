@@ -166,7 +166,7 @@ export function MotoristaAbastecimento({
           onChange={(e) => setHodometro(e.target.value.replace(/\D/g, ""))}
           inputMode="numeric"
           required
-          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
         <span className="text-xs text-muted-ink">
           Último registrado: {hodometroAtual.toLocaleString("pt-BR")} km. Não
@@ -191,7 +191,7 @@ export function MotoristaAbastecimento({
             // sob sol forte — a única diferença era a cor, que é exatamente o
             // que o piso de contraste do sistema existe para não deixar sumir.
             placeholder="00,00"
-            className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+            className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
           />
         </label>
 
@@ -237,7 +237,7 @@ export function MotoristaAbastecimento({
           type="button"
           onClick={() => setTanqueCheio(true)}
           aria-pressed={tanqueCheio === true}
-          className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+          className={`flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
             tanqueCheio === true
               ? "border-primary/40 bg-primary/5"
               : "border-line bg-surface"
@@ -265,7 +265,7 @@ export function MotoristaAbastecimento({
           type="button"
           onClick={() => setTanqueCheio(false)}
           aria-pressed={tanqueCheio === false}
-          className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+          className={`flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
             tanqueCheio === false
               ? "border-primary/40 bg-primary/5"
               : "border-line bg-surface"
@@ -319,7 +319,7 @@ export function MotoristaAbastecimento({
           value={posto}
           onChange={(e) => setPosto(e.target.value)}
           placeholder="Ex.: Posto Ipiranga, BR-070"
-          className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
         />
       </label>
 
@@ -351,7 +351,7 @@ export function MotoristaAbastecimento({
             type="button"
             onClick={() => setPorMinhaConta(false)}
             aria-pressed={porMinhaConta === false}
-            className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+            className={`flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
               porMinhaConta === false
                 ? "border-primary/40 bg-primary/5 text-ink"
                 : "border-line bg-surface text-ink"
@@ -377,7 +377,7 @@ export function MotoristaAbastecimento({
             type="button"
             onClick={() => setPorMinhaConta(true)}
             aria-pressed={porMinhaConta === true}
-            className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+            className={`flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
               porMinhaConta === true
                 ? "border-primary/40 bg-primary/5 text-ink"
                 : "border-line bg-surface text-ink"

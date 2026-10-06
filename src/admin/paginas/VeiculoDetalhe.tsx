@@ -145,7 +145,7 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
             !veiculo.cidadeBase) && (
             <Link
               to={`/veiculos/${veiculo._id}/editar`}
-              className="mt-4 inline-block rounded text-xs font-medium text-muted-ink underline underline-offset-2 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-primary/50"
+              className="mt-4 inline-block rounded-md text-xs font-medium text-muted-ink underline underline-offset-2 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-primary/50"
             >
               Completar dados
             </Link>
