@@ -145,6 +145,10 @@ export function Shell({
               {/* Menu e topo ficam fixos; só a área de conteúdo mostra
                   skeleton enquanto o chunk da página chega — nunca tela
                   cheia. */}
+              {/* key por rota: a página nova entra com um fade de 120ms (ver
+                  .entrada-de-pagina em index.css). Troca sem animação de
+                  slide — o conteúdo aparece, não viaja. */}
+              <div key={pathname} className="entrada-de-pagina">
               <Suspense fallback={<LoadingSkeleton variant="pagina" />}>
               <Routes>
                 <Route path="/" element={<Dashboard />} />
@@ -192,6 +196,7 @@ export function Shell({
                 <Route path="/empresa" element={<Empresa papel={usuario.papel} />} />
               </Routes>
               </Suspense>
+              </div>
             </PageContainer>
           </div>
         </main>

@@ -1,3 +1,4 @@
+import { rolarAoTopo } from "@/lib/movimento";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { useAgora } from "@/lib/agora";
@@ -215,7 +216,7 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
                 onClick={() => {
                   setNovoPlano(true);
                   setNovoServico(null);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
+                  rolarAoTopo();
                 }}
               >
                 <Plus data-icon="inline-start" />
@@ -286,7 +287,7 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
                 onClick={() => {
                   setNovoServico({});
                   setNovoPlano(false);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
+                  rolarAoTopo();
                 }}
               >
                 <Plus data-icon="inline-start" />
