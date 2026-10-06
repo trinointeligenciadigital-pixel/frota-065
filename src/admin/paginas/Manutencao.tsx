@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useAgora } from "@/lib/agora";
 import { useMutation, useQuery } from "convex/react";
 import { Link, useLocation } from "react-router-dom";
+import { Plus, Wrench } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, Cartao, Selecao, Selo } from "../../ui/primitives";
@@ -130,7 +131,8 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
             setNovoServico(null);
           }}
         >
-          {novoPlano ? "Cancelar" : "+ Plano preventivo"}
+          {!novoPlano && <Plus data-icon="inline-start" />}
+          {novoPlano ? "Cancelar" : "Plano preventivo"}
         </Botao>
         <Botao
           onClick={() => {
@@ -138,7 +140,8 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
             setNovoPlano(false);
           }}
         >
-          {novoServico ? "Cancelar" : "+ Registrar serviço"}
+          {!novoServico && <Wrench data-icon="inline-start" />}
+          {novoServico ? "Cancelar" : "Registrar serviço"}
         </Botao>
       </ActionBar>
 
@@ -337,7 +340,12 @@ function LinhaPlano({
         </div>
 
         <div className="flex flex-wrap items-start gap-2">
-          <Botao onClick={aoRegistrarServico}>Registrar serviço</Botao>
+          {/* Secundário: o âmbar é da ação principal da tela (o botão de cima);
+            repetido em cada linha, deixaria de apontar para qualquer uma. */}
+          <Botao variante="secundario" onClick={aoRegistrarServico}>
+            <Wrench data-icon="inline-start" />
+            Registrar serviço
+          </Botao>
           <Botao variante="secundario" onClick={() => setEditando((v) => !v)}>
             {editando ? "Fechar" : "Editar"}
           </Botao>

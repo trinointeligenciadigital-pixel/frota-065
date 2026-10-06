@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { Link } from "react-router-dom";
+import { Plus } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, CampoCheckbox, Cartao, Selo } from "../../ui/primitives";
@@ -35,7 +36,10 @@ export function Perfis() {
       />
 
       <ActionBar>
-        <Botao onClick={() => setCriando(true)}>+ Novo perfil</Botao>
+        <Botao onClick={() => setCriando(true)}>
+          <Plus data-icon="inline-start" />
+          Novo perfil
+        </Botao>
       </ActionBar>
 
       <FormDialog aberto={criando} aoMudar={setCriando} titulo="Novo perfil de permissão">

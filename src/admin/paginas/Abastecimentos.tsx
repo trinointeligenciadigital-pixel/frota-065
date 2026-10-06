@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useAgora } from "@/lib/agora";
 import { useMutation, useQuery } from "convex/react";
 import { Link } from "react-router-dom";
+import { Plus } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, Cartao, Selecao } from "../../ui/primitives";
@@ -101,7 +102,10 @@ export function Abastecimentos({ papel }: { papel: "admin" | "gestor" }) {
       />
 
       <ActionBar>
-        <Botao onClick={() => setCriando(true)}>+ Lançar abastecimento</Botao>
+        <Botao onClick={() => setCriando(true)}>
+          <Plus data-icon="inline-start" />
+          Lançar abastecimento
+        </Botao>
       </ActionBar>
 
       <FormDialog aberto={criando} aoMudar={setCriando} titulo="Lançar abastecimento">

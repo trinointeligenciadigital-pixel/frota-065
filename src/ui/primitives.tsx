@@ -42,9 +42,13 @@ const classesBotao = {
   // primario É o default do shadcn (bg-primary/text-primary-foreground já
   // apontam pro dourado em index.css) — nenhuma sobrescrita de cor precisa.
   primario: "",
-  secundario: "border-line bg-surface text-ink hover:bg-ground",
-  perigo: "border-crit/30 bg-crit-soft text-crit hover:bg-crit/15",
-  fantasma: "text-muted-ink hover:bg-ground",
+  // Secundário: contorno, para não competir com o primário. Pressionado
+  // escurece um degrau além do hover.
+  secundario:
+    "border-line bg-surface text-ink hover:bg-ground active:bg-chip",
+  perigo:
+    "border-crit/30 bg-crit-soft text-crit hover:bg-crit/15 active:bg-crit/20 disabled:border-line disabled:bg-chip disabled:text-chip-ink",
+  fantasma: "text-muted-ink hover:bg-ground hover:text-ink active:bg-chip",
 } as const;
 
 export function Botao({
@@ -57,11 +61,7 @@ export function Botao({
   return (
     <ButtonShadcn
       variant={varianteBotao[variante]}
-      className={cn(
-        "h-auto rounded-lg px-3.5 py-2 text-sm font-semibold",
-        classesBotao[variante],
-        className,
-      )}
+      className={cn(classesBotao[variante], className)}
       {...props}
     />
   );

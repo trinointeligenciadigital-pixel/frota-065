@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { Link, useNavigate } from "react-router-dom";
-import { ClipboardList } from "lucide-react";
+import { ClipboardList, Wrench, type LucideIcon } from "lucide-react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import {
@@ -63,7 +63,7 @@ const corDoRotulo: Record<Severidade, string> = {
 
 type AcaoDoItem =
   | { tipo: "resolver"; alertaId: Id<"alertas"> }
-  | { tipo: "ir"; rotulo: string; para: string; estado?: unknown };
+  | { tipo: "ir"; rotulo: string; para: string; estado?: unknown; icone?: LucideIcon };
 
 type ItemFila = {
   id: string;
@@ -120,6 +120,7 @@ export function FilaDoDia() {
     const registrarServico = (p: (typeof todosOsPlanos)[number]): AcaoDoItem => ({
       tipo: "ir",
       rotulo: "Registrar serviço",
+      icone: Wrench,
       para: "/manutencao",
       estado: {
         registrarServico: {
@@ -403,6 +404,7 @@ function ItemDaFila({
           className="w-full shrink-0 px-3 py-2 text-xs sm:w-auto sm:py-1.5"
           onClick={() => navigate(acao.para, { state: acao.estado })}
         >
+          {acao.icone && <acao.icone data-icon="inline-start" />}
           {acao.rotulo}
         </Botao>
       ) : confirmando ? (

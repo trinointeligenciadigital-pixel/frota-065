@@ -85,7 +85,7 @@ export function Header({
               type="button"
               onClick={onAbrirPesquisa}
               aria-label="Pesquisar"
-              className="grid size-9 place-items-center rounded-lg text-muted-ink transition hover:bg-ground hover:text-ink sm:hidden"
+              className="grid size-11 place-items-center rounded-controle text-muted-ink transition hover:bg-ground hover:text-ink active:bg-chip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:hidden"
             />
           }
         >
@@ -102,7 +102,7 @@ export function Header({
                   ? `Notificações, ${totalAlertas} pendentes`
                   : "Notificações"
               }
-              className="relative grid size-9 place-items-center rounded-lg text-muted-ink transition hover:bg-ground hover:text-ink"
+              className="relative grid size-11 place-items-center rounded-controle text-muted-ink transition hover:bg-ground hover:text-ink active:bg-chip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:size-10"
             />
           }
         >
