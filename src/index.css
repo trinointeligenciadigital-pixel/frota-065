@@ -83,6 +83,12 @@
   --shadow-sobreposto: var(--shadow-md);
   --shadow-flutuante: var(--shadow-lg);
 
+  /* Larguras de conteúdo. ampla: Painel, Análise e listas (tabelas pedem
+     espaço); leitura: formulários e telas de detalhe, onde uma linha longa
+     demais cansa. Abaixo de 1100px o conteúdo ocupa a largura toda. */
+  --container-ampla: 75rem; /* 1200px */
+  --container-leitura: 55rem; /* 880px */
+
   /* Escala tipográfica — fixa, em rem (nunca clamp). Nada abaixo de 12px.
        titulo-pagina  28px semibold  — h1 da página
        titulo-card    16px semibold  — título de cartão e de seção

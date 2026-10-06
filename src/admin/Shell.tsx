@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { LoadingSkeleton, PageContainer, StatusBadge } from "@/components/patterns";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Header } from "./Header";
-import { navItens, categorias, type NavItem } from "./nav-itens";
+import { navItens, categorias, larguraDaRota, type NavItem } from "./nav-itens";
 import { PaletaComando } from "./PaletaComando";
 // Dashboard fica fora do code-split: é a rota "/", a primeira coisa que
 // qualquer sessão carrega — adiar ela só trocaria "baixa tudo de uma vez" por
@@ -135,8 +135,13 @@ export function Shell({
             onAbrirMenu={() => setMenuAberto(true)}
           />
 
-          <div className="p-4 md:p-8 print:p-0">
-            <PageContainer className="print:max-w-none print:mx-0">
+          {/* Margem de 16px no celular, 24px no tablet e 32px quando a tela
+              passa de 1100px — daí em diante quem limita é o PageContainer. */}
+          <div className="p-4 md:p-6 min-[1100px]:p-8 print:p-0">
+            <PageContainer
+              largura={larguraDaRota(pathname)}
+              className="print:max-w-none print:mx-0"
+            >
               {/* Menu e topo ficam fixos; só a área de conteúdo mostra
                   skeleton enquanto o chunk da página chega — nunca tela
                   cheia. */}

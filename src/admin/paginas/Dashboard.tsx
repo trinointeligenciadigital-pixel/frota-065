@@ -38,8 +38,8 @@ export function Dashboard() {
 
       {/* Fila (2/3) ao lado do que está em andamento (1/3); empilhados no
           celular. grid-cols-1 + min-w-0: a coluna precisa poder encolher. */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-start">
-        <div className="min-w-0 lg:col-span-2">
+      <div className="grid grid-cols-1 gap-6 min-[1100px]:grid-cols-3 min-[1100px]:items-start">
+        <div className="min-w-0 min-[1100px]:col-span-2">
           <FilaDoDia />
         </div>
         <div className="min-w-0">

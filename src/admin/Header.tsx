@@ -35,7 +35,7 @@ export function Header({
   const totalAlertas = contagem?.total ?? 0;
 
   return (
-    <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-4 py-3 shadow-apoiado backdrop-blur md:px-8 print:hidden">
+    <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-4 py-3 shadow-apoiado backdrop-blur md:px-6 min-[1100px]:px-8 print:hidden">
       <div className="flex min-w-0 items-center gap-2">
         {/* Só no celular: é a porta do menu completo. No desktop o trilho já
             está na tela. 44px de alvo de toque. */}

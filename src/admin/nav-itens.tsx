@@ -51,6 +51,32 @@ export const navItens: NavItem[] = [
   { para: "/empresa", rotulo: "Empresa", fim: false, icone: Building2, categoria: "Sistema" },
 ];
 
+// Listas, Painel e Análise ganham a largura ampla; formulários, detalhes,
+// QR e a tela da empresa ficam na de leitura. A regra é por rota (e não por
+// página) para o Shell decidir sem cada tela precisar saber.
+const ROTAS_AMPLAS = new Set([
+  "/",
+  "/analise",
+  "/veiculos",
+  "/movimentacoes",
+  "/comodatos",
+  "/abastecimentos",
+  "/manutencao",
+  "/avarias",
+  "/multas",
+  "/documentos",
+  "/motoristas",
+  "/perfis",
+  "/usuarios",
+  "/auditoria",
+  "/relatorios/mensal",
+]);
+
+export function larguraDaRota(pathname: string): "ampla" | "leitura" {
+  const limpo = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  return ROTAS_AMPLAS.has(limpo) ? "ampla" : "leitura";
+}
+
 // Categorias na ordem em que devem aparecer no trilho — derivada da ordem
 // de primeira aparição em navItens, não alfabética.
 export const categorias: string[] = Array.from(
