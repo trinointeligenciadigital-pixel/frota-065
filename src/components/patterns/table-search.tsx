@@ -20,7 +20,12 @@ export function TableSearch({
   className?: string;
 }) {
   return (
-    <InputGroup className={cn("h-9 max-w-xs border-line bg-surface", className)}>
+    <InputGroup
+      className={cn(
+        "h-11 max-w-xs rounded-controle border-line bg-surface md:h-10",
+        className,
+      )}
+    >
       <InputGroupAddon>
         <Search className="size-4.5" />
       </InputGroupAddon>
@@ -28,7 +33,7 @@ export function TableSearch({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="text-ink placeholder:text-muted-ink"
+        className="text-base text-ink placeholder:text-muted-ink md:text-sm"
       />
     </InputGroup>
   );

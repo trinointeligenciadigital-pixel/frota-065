@@ -278,7 +278,7 @@ export function CampoCheckbox({
     <label
       htmlFor={checkboxId}
       className={cn(
-        "inline-flex cursor-pointer items-center gap-2 text-sm text-muted-ink",
+        "inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-muted-ink md:min-h-10",
         className,
       )}
     >

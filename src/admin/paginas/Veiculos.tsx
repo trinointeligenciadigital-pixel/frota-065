@@ -126,11 +126,14 @@ export function Veiculos() {
       />
 
       <ActionBar align="between">
-        <FilterBar>
+        {/* Busca e os dois filtros numa linha só no desktop. No celular a busca
+            ocupa a linha inteira e os filtros descem juntos para a de baixo. */}
+        <FilterBar className="w-full gap-x-4">
           <TableSearch
             value={busca}
             onChange={setBusca}
             placeholder="Placa, marca ou modelo"
+            className="max-w-none sm:w-80 sm:max-w-xs"
           />
           <CampoCheckbox
             label="Mostrar inativos"
