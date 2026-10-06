@@ -218,6 +218,20 @@ export function Analise() {
           series={SERIES_CUSTO}
           carregando={carregando}
           vazio={semCusto ? "Nenhum custo lançado neste período." : undefined}
+          mesesComDado={dados?.serie.filter((m) => m.total > 0).length}
+          tabela={
+            <TabelaDoGrafico
+              colunas={["Mês", "Combustível", "Manutenção", "Despesas", "Multas", "Total"]}
+              linhas={(dados?.serie ?? []).map((m) => [
+                m.rotulo,
+                formatarMoeda(m.combustivel),
+                formatarMoeda(m.manutencao),
+                formatarMoeda(m.despesas),
+                formatarMoeda(m.multas),
+                formatarMoeda(m.total),
+              ])}
+            />
+          }
         >
           <ColunasEmpilhadas
             series={SERIES_CUSTO}
@@ -225,17 +239,6 @@ export function Analise() {
             formatarValor={formatarMoedaCompacta}
             formatarDetalhe={formatarMoeda}
             rotuloEixo="Custo por mês, por categoria"
-          />
-          <TabelaDoGrafico
-            colunas={["Mês", "Combustível", "Manutenção", "Despesas", "Multas", "Total"]}
-            linhas={(dados?.serie ?? []).map((m) => [
-              m.rotulo,
-              formatarMoeda(m.combustivel),
-              formatarMoeda(m.manutencao),
-              formatarMoeda(m.despesas),
-              formatarMoeda(m.multas),
-              formatarMoeda(m.total),
-            ])}
           />
         </Grafico>
       </SectionCard>
@@ -252,19 +255,23 @@ export function Analise() {
                 ? "Sem medição no período: o km/l precisa de dois abastecimentos com tanque cheio."
                 : undefined
             }
+            mesesComDado={dados?.serie.filter((m) => m.consumoKmL !== null).length}
+            somenteAviso
+            tabela={
+              <TabelaDoGrafico
+                colunas={["Mês", "Km/l", "Km rodados"]}
+                linhas={(dados?.serie ?? []).map((m) => [
+                  m.rotulo,
+                  m.consumoKmL === null ? "—" : m.consumoKmL.toLocaleString("pt-BR"),
+                  m.km.toLocaleString("pt-BR"),
+                ])}
+              />
+            }
           >
             <LinhaTemporal
               pontos={pontosConsumo}
               rotuloSerie="Consumo"
               formatarValor={(v) => `${v.toLocaleString("pt-BR")} km/l`}
-            />
-            <TabelaDoGrafico
-              colunas={["Mês", "Km/l", "Km rodados"]}
-              linhas={(dados?.serie ?? []).map((m) => [
-                m.rotulo,
-                m.consumoKmL === null ? "—" : m.consumoKmL.toLocaleString("pt-BR"),
-                m.km.toLocaleString("pt-BR"),
-              ])}
             />
           </Grafico>
         </SectionCard>
@@ -276,16 +283,20 @@ export function Analise() {
             descricao="Soma de todas as saídas encerradas no mês."
             carregando={carregando}
             vazio={semKm ? "Nenhuma saída com retorno registrado neste período." : undefined}
+            mesesComDado={dados?.serie.filter((m) => m.km > 0).length}
+            somenteAviso
+            tabela={
+              <TabelaDoGrafico
+                colunas={["Mês", "Km rodados"]}
+                linhas={(dados?.serie ?? []).map((m) => [m.rotulo, m.km.toLocaleString("pt-BR")])}
+              />
+            }
           >
             <LinhaTemporal
               pontos={pontosKm}
               cor={CORES_SERIE[1]}
               rotuloSerie="Km rodados"
               formatarValor={(v) => `${v.toLocaleString("pt-BR")} km`}
-            />
-            <TabelaDoGrafico
-              colunas={["Mês", "Km rodados"]}
-              linhas={(dados?.serie ?? []).map((m) => [m.rotulo, m.km.toLocaleString("pt-BR")])}
             />
           </Grafico>
         </SectionCard>
