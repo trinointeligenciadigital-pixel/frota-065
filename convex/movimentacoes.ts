@@ -202,7 +202,9 @@ export const abrir = mutation({
       },
     });
 
-    return { movimentacaoId };
+    // `iniciadaEm` volta para a tela mostrar o comprovante com a hora que o
+    // SERVIDOR carimbou (o relógio do celular pode estar errado).
+    return { movimentacaoId, iniciadaEm: agora };
   },
 });
 
@@ -283,6 +285,8 @@ export const encerrar = mutation({
 
     return {
       kmPercorridos: args.hodometroRetorno - aberta.hodometroSaida,
+      // A hora que o servidor carimbou, para o comprovante na tela.
+      encerradaEm: agora,
     };
   },
 });

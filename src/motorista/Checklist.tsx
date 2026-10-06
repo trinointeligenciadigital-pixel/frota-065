@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { AlertaCard } from "@/components/patterns";
 import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
@@ -136,6 +137,17 @@ export function MotoristaChecklist({
   const obrigatorias: readonly (typeof angulosObrigatorios)[number][] =
     exigeSeisAngulos ? angulosObrigatorios : angulosObrigatoriosUsoComum;
   const faltando = obrigatorias.filter((a) => !fotos[a]);
+
+  // Em saída e retorno de uso comum só Frente e Hodômetro ficam à vista; as
+  // outras quatro esperam atrás de um toque. Seis cartões de foto numa tela de
+  // ~2.250px faziam do que é opcional o que mais pesa na pressa. Quem já tirou
+  // alguma delas (rascunho retomado) vê todas abertas.
+  const extras = exigeSeisAngulos
+    ? []
+    : angulosObrigatorios.filter(
+        (a) => !(obrigatorias as readonly string[]).includes(a),
+      );
+  const extrasJaTiradas = extras.some((a) => Boolean(rascunho.fotos?.[a]));
 
   // Item marcado como Avaria ou Falta precisa de prova do problema, além das
   // fotos fixas: a foto da frente não mostra o farol quebrado.
@@ -325,10 +337,10 @@ export function MotoristaChecklist({
           <span className="font-normal text-muted-ink">
             {exigeSeisAngulos
               ? "(as 6 são obrigatórias)"
-              : "(frente e hodômetro são obrigatórias; as outras 4 são opcionais)"}
+              : "(frente e hodômetro são obrigatórias)"}
           </span>
         </h2>
-        {angulosObrigatorios.map((angulo) => (
+        {(exigeSeisAngulos ? angulosObrigatorios : obrigatorias).map((angulo) => (
           <FotoCampo
             key={angulo}
             token={token}
@@ -338,6 +350,32 @@ export function MotoristaChecklist({
             aoEnviar={(id) => setFotos((f) => ({ ...f, [angulo]: id }))}
           />
         ))}
+        {/* <details> nativo: o foco fica no resumo ao abrir (um botão que
+            some depois do toque deixa o foco no vazio), o teclado e o leitor de
+            tela já sabem abrir e fechar, e o rascunho retomado abre sozinho. */}
+        {extras.length > 0 && (
+          <details open={extrasJaTiradas} className="group space-y-2">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 [&::-webkit-details-marker]:hidden">
+              Mais {extras.length} fotos (opcional)
+              <ChevronDown
+                aria-hidden="true"
+                className="size-[18px] shrink-0 text-muted-ink transition-transform group-open:rotate-180"
+              />
+            </summary>
+            <div className="space-y-2 pt-2">
+              {extras.map((angulo) => (
+                <FotoCampo
+                  key={angulo}
+                  token={token}
+                  rotulo={rotuloAngulo[angulo]}
+                  obrigatoria={false}
+                  storageId={fotos[angulo] ?? null}
+                  aoEnviar={(id) => setFotos((f) => ({ ...f, [angulo]: id }))}
+                />
+              ))}
+            </div>
+          </details>
+        )}
         {temProblema && (
           <FotoCampo
             token={token}
@@ -367,7 +405,9 @@ export function MotoristaChecklist({
       )}
 
       <BarraFormulario
-        rotuloEnviar="Registrar checklist"
+        // Antes da saída o checklist não grava nada: entrega os dados ao passo 2.
+        // "Registrar" prometia um registro que ainda não existe.
+        rotuloEnviar={adiarGravacao ? "Continuar" : "Registrar checklist"}
         enviando={enviando}
         podeEnviar={
           Boolean(hodometro) &&

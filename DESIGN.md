@@ -308,6 +308,13 @@ Linha de **52px**, hover de fundo, cabeçalho de 12px caixa alta cinza, números
 ### Avisos e confirmações
 Aviso (toast) dura **4s**; ação com volta (inativar, reativar, ajustar) traz "Desfazer", que roda a mutation inversa. Ação destrutiva (Inativar, Rotacionar QR) pede confirmação com **uma frase** de consequência — e nenhuma gravação acontece antes do "sim".
 
+### Fluxo em passos e comprovante (motorista)
+Uma tarefa que precisa de duas telas diz em qual está — no próprio título, em cinza ("Registrar saída · passo 2 de 2"), nunca num rótulo solto acima dele — e **não pergunta duas vezes** a mesma coisa: o que o passo 1 já coletou (hodômetro, combustível, a foto do hodômetro) chega ao passo 2 como um resumo com "Corrigir", não como campos de novo. A tela mora no hash da URL (`#saida`): o Voltar do aparelho fecha o formulário, e recarregar não derruba o motorista.
+
+A cada troca de tela, rolagem ao topo e foco no título (a placa, no painel). Todo registro devolve um **comprovante** no topo do painel: cartão branco com ícone de confirmação, título curto ("Saída registrada") e o que prova — hora carimbada pelo servidor, km, placa. É região viva (`role="status"`); sem comemoração e sem "boa viagem".
+
+Botão bloqueado fica focável (`aria-disabled`, não `disabled`) e aponta por `aria-describedby` para o motivo escrito embaixo dele.
+
 ### Movimento
 Três durações: **120ms** para a página entrar (fade), **150ms** para hover, foco e pressionado, **200ms** para o que abre sobre a tela. `prefers-reduced-motion` zera tudo, inclusive a rolagem por script.
 

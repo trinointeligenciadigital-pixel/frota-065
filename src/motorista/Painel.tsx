@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { CircleCheck } from "lucide-react";
 import { classificarFato } from "../../convex/lib/fila";
 import { MotivosDoBloqueio } from "./MotivosDoBloqueio";
 import { AlertaCard } from "@/components/patterns";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
-import { formatarData, formatarDataHora } from "../ui/datas";
+import { formatarData, formatarDataHora, formatarHora } from "../ui/datas";
 import {
   permissoesEmOrdem,
   rotuloCategoriaDespesa,
@@ -71,11 +73,64 @@ type Tela =
   | "saida"
   | "retorno"
   | "checklist"
+  // O checklist que abre "Iniciar saída": passo 1 de 2. Tem rota própria porque
+  // a diferença para o avulso muda o que acontece ao concluir (não grava nada:
+  // entrega os dados ao passo 2) — e um recarregamento não pode transformar um
+  // no outro.
+  | "checklist-saida"
   | "checkin"
   | "despesa"
   | "abastecimento"
   | "manutencao"
   | "avaria";
+
+const TELAS: readonly Tela[] = [
+  "painel",
+  "saida",
+  "retorno",
+  "checklist",
+  "checklist-saida",
+  "checkin",
+  "despesa",
+  "abastecimento",
+  "manutencao",
+  "avaria",
+];
+
+// A tela mora no hash da URL (#abastecimento), não só em estado do React. É o
+// que faz o botão Voltar do aparelho — o gesto que o motorista de fato usa —
+// fechar o formulário em vez de tirá-lo da página, e o que preserva a tela num
+// recarregamento. O rascunho já sobrevivia; agora o motorista também sabe onde
+// está.
+function telaDoHash(hash: string): Tela {
+  const nome = hash.replace(/^#/, "");
+  return (TELAS as readonly string[]).includes(nome) ? (nome as Tela) : "painel";
+}
+
+// O que fica no topo do painel depois de um registro: o que foi feito e, quando
+// existe, a prova (hora do servidor, km). Quem registra uma saída recebe de
+// volta o comprovante mínimo, não só um "ok".
+type Comprovante = { titulo: string; detalhe?: string };
+
+// Região viva: o leitor de tela anuncia o resultado quando ele aparece, e o
+// texto fica no topo (a rolagem volta ao início a cada troca de tela).
+function ComprovanteDoRegistro({ titulo, detalhe }: Comprovante) {
+  return (
+    <div
+      role="status"
+      className="flex items-start gap-3 rounded-card border border-line/70 bg-surface px-4 py-3 shadow-sm"
+    >
+      <CircleCheck
+        aria-hidden="true"
+        className="mt-0.5 size-[18px] shrink-0 text-ok"
+      />
+      <div className="min-w-0 text-sm text-ink">
+        <p className="font-semibold">{titulo}</p>
+        {detalhe && <p className="mt-0.5 text-muted-ink">{detalhe}</p>}
+      </div>
+    </div>
+  );
+}
 
 // O relógio mora aqui, e não no painel, para que o tique de cada minuto
 // re-renderize três linhas de aviso em vez da tela inteira — com a lista de
@@ -182,13 +237,52 @@ export function MotoristaPainel({
     token: tokenSessao,
     desdeEm: inicioDoMes,
   });
-  const [tela, setTela] = useState<Tela>("painel");
-  const [aviso, setAviso] = useState<string | null>(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const telaPedida = telaDoHash(location.hash);
+  // Recarregar numa tela que já não faz sentido (retorno sem saída aberta, ou
+  // saída com uma já aberta) cai no painel em vez de numa tela em branco.
+  const tela: Tela =
+    (telaPedida === "retorno" && aberta === null) ||
+    ((telaPedida === "saida" || telaPedida === "checklist-saida") && aberta)
+      ? "painel"
+      : telaPedida;
+  const [comprovante, setComprovante] = useState<Comprovante | null>(null);
   const [confirmandoSaida, setConfirmandoSaida] = useState(false);
-  // true quando o checklist foi aberto a partir de "Iniciar saída" (deve
-  // encadear pro formulário de saída ao concluir); false no botão avulso
-  // "Preencher checklist de saída" (volta pro painel, como sempre fez).
-  const [checklistParaSaida, setChecklistParaSaida] = useState(false);
+
+  // Abrir uma tela empilha uma entrada no histórico: o Voltar do aparelho a
+  // fecha. `substituir` é para a mudança de passo dentro de um mesmo fluxo
+  // (checklist → saída), que não deve deixar o passo 1 no histórico.
+  function irPara(destino: Tela, opcoes?: { substituir?: boolean }) {
+    navigate(
+      { hash: destino === "painel" ? "" : `#${destino}` },
+      { replace: opcoes?.substituir },
+    );
+  }
+
+  // Fechar a tela atual e voltar ao painel: desfaz a entrada que abrir() criou.
+  // Sem entrada anterior no app (recarregou direto na tela, ou abriu por um
+  // link com hash), troca o hash em vez de sair da página.
+  function fechar() {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    if (idx > 0) navigate(-1);
+    else navigate({ hash: "" }, { replace: true });
+  }
+
+  // A cada troca de tela: volta ao topo e leva o foco ao título. Sem isso, o
+  // formulário novo abria rolado até onde o anterior parou, o painel voltava na
+  // rolagem do fim com o resultado fora da tela, e o foco ficava no botão que
+  // acabou de sumir (o leitor de tela perdia o chão). Não roda na montagem.
+  const tituloRef = useRef<HTMLHeadingElement>(null);
+  const primeiraRenderizacao = useRef(true);
+  useEffect(() => {
+    if (primeiraRenderizacao.current) {
+      primeiraRenderizacao.current = false;
+      return;
+    }
+    window.scrollTo(0, 0);
+    tituloRef.current?.focus({ preventScroll: true });
+  }, [tela]);
 
   const { motorista, veiculo, permissoes } = sessao;
 
@@ -206,16 +300,14 @@ export function MotoristaPainel({
       checklistPendente?: PreenchimentoDoChecklist | null;
     }>(chaveRascunhoSaida);
     if (draft.checklistPendente) {
-      setTela("saida");
+      irPara("saida");
     } else {
-      setChecklistParaSaida(true);
-      setTela("checklist");
+      irPara("checklist-saida");
     }
   }
 
   function preencherChecklistAvulso() {
-    setChecklistParaSaida(false);
-    setTela("checklist");
+    irPara("checklist");
   }
 
   const diasCnh =
@@ -232,31 +324,51 @@ export function MotoristaPainel({
     aoSair();
   }
 
-  function voltar(mensagem?: string) {
-    setAviso(mensagem ?? null);
-    setTela("painel");
+  function voltar(titulo?: string, detalhe?: string) {
+    setComprovante(titulo ? { titulo, detalhe } : null);
+    fechar();
   }
 
+  // "Iniciar saída" são duas telas; o título diz em qual delas o motorista está.
   const tituloTela = {
     painel: "",
     saida: "Registrar saída",
     retorno: "Registrar retorno",
     checklist: "Checklist do veículo",
+    "checklist-saida": "Checklist do veículo",
     checkin: "Check-in do comodato",
     despesa: "Lançar despesa",
     abastecimento: "Registrar abastecimento",
     manutencao: "Registrar manutenção",
     avaria: "Comunicar avaria",
   }[tela];
+  const passo =
+    tela === "checklist-saida"
+      ? "passo 1 de 2"
+      : tela === "saida"
+        ? "passo 2 de 2"
+        : null;
 
   return (
     <div className="min-h-full bg-ground pb-10 text-ink">
       <header className="bg-rail px-5 py-5 text-rail-ink">
         <div className="mx-auto flex max-w-md items-start justify-between gap-3">
           <div className="min-w-0">
-            <div className="font-mono text-2xl font-semibold tracking-wider">
-              {veiculo.placa}
-            </div>
+            {tela === "painel" ? (
+              // Título do painel: o que o leitor de tela anuncia ao chegar e
+              // para onde o foco volta depois de um registro.
+              <h1
+                ref={tituloRef}
+                tabIndex={-1}
+                className="font-mono text-2xl font-semibold tracking-wider outline-none"
+              >
+                {veiculo.placa}
+              </h1>
+            ) : (
+              <div className="font-mono text-2xl font-semibold tracking-wider">
+                {veiculo.placa}
+              </div>
+            )}
             <div className="truncate text-sm text-rail-muted">
               {veiculo.marca} {veiculo.modelo} · {veiculo.ano}
               {veiculo.cor ? ` · ${veiculo.cor}` : ""}
@@ -274,7 +386,7 @@ export function MotoristaPainel({
             </button>
           ) : (
             <button
-              onClick={() => setTela("painel")}
+              onClick={fechar}
               className="min-h-11 shrink-0 rounded-lg border border-rail-line px-4 text-sm font-medium text-rail-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             >
               Voltar
@@ -315,7 +427,18 @@ export function MotoristaPainel({
         )}
 
         {tela !== "painel" && (
-          <h1 className="text-lg font-semibold">{tituloTela}</h1>
+          <h1
+            ref={tituloRef}
+            tabIndex={-1}
+            className="text-lg font-semibold outline-none"
+          >
+            {tituloTela}
+            {passo && (
+              <span className="ml-2 text-sm font-normal text-muted-ink">
+                {passo}
+              </span>
+            )}
+          </h1>
         )}
 
         {tela === "saida" && (
@@ -323,8 +446,19 @@ export function MotoristaPainel({
             token={tokenSessao}
             hodometroAtual={veiculo.hodometroAtual}
             chaveRascunho={`${veiculo.placa}:saida`}
-            aoConcluir={() => voltar("Saída registrada. Boa viagem.")}
-            aoCancelar={() => setTela("painel")}
+            aoConcluir={({ hodometro, iniciadaEm }) =>
+              voltar(
+                "Saída registrada",
+                [
+                  iniciadaEm !== undefined ? formatarHora(iniciadaEm) : null,
+                  `${hodometro.toLocaleString("pt-BR")} km`,
+                  veiculo.placa,
+                ]
+                  .filter(Boolean)
+                  .join(" · "),
+              )
+            }
+            aoCancelar={fechar}
           />
         )}
 
@@ -334,14 +468,23 @@ export function MotoristaPainel({
             hodometroSaida={aberta.hodometroSaida}
             hodometroAtual={veiculo.hodometroAtual}
             chaveRascunho={`${veiculo.placa}:retorno`}
-            aoConcluir={(km) =>
-              voltar(`Retorno registrado — ${km.toLocaleString("pt-BR")} km.`)
+            aoConcluir={(km, encerradaEm) =>
+              voltar(
+                "Retorno registrado",
+                [
+                  encerradaEm !== undefined ? formatarHora(encerradaEm) : null,
+                  `${km.toLocaleString("pt-BR")} km rodados`,
+                  veiculo.placa,
+                ]
+                  .filter(Boolean)
+                  .join(" · "),
+              )
             }
-            aoCancelar={() => setTela("painel")}
+            aoCancelar={fechar}
           />
         )}
 
-        {tela === "checklist" && (
+        {(tela === "checklist" || tela === "checklist-saida") && (
           <MotoristaChecklist
             token={tokenSessao}
             tipo={aberta ? "retorno" : "saida"}
@@ -351,23 +494,26 @@ export function MotoristaPainel({
             // Vindo de "Iniciar saída", o checklist NÃO é gravado agora: fica
             // no rascunho e segue junto com o pedido de saída, numa transação
             // só. Se a saída for recusada, ele nunca chega a existir.
-            adiarGravacao={!aberta && checklistParaSaida}
+            adiarGravacao={!aberta && tela === "checklist-saida"}
             aoConcluir={({ avarias, preenchimento }) => {
               if (preenchimento) {
                 escreverCampoRascunho(chaveRascunhoSaida, {
                   checklistPendente: preenchimento,
+                  // O checklist refeito vale mais que uma leitura corrigida de
+                  // uma tentativa anterior.
+                  leituraCorrigida: false,
                 });
-                setChecklistParaSaida(false);
-                setTela("saida");
+                irPara("saida", { substituir: true });
                 return;
               }
               voltar(
+                "Checklist registrado",
                 avarias > 0
-                  ? `Checklist registrado com ${avarias} item${avarias === 1 ? "" : "s"} para o gestor ver.`
-                  : "Checklist registrado.",
+                  ? `${avarias} item${avarias === 1 ? "" : "s"} marcado${avarias === 1 ? "" : "s"} para o gestor ver.`
+                  : undefined,
               );
             }}
-            aoCancelar={() => setTela("painel")}
+            aoCancelar={fechar}
           />
         )}
 
@@ -378,10 +524,11 @@ export function MotoristaPainel({
             chaveRascunho={`${veiculo.placa}:checkin`}
             aoConcluir={(proximoEm) =>
               voltar(
-                `Check-in registrado. Próximo até ${formatarData(proximoEm)}.`,
+                "Check-in registrado",
+                `Próximo até ${formatarData(proximoEm)}.`,
               )
             }
-            aoCancelar={() => setTela("painel")}
+            aoCancelar={fechar}
           />
         )}
 
@@ -390,9 +537,9 @@ export function MotoristaPainel({
             token={tokenSessao}
             chaveRascunho={`${veiculo.placa}:despesa`}
             aoConcluir={(valor) =>
-              voltar(`Despesa de ${formatarMoeda(valor)} lançada.`)
+              voltar("Despesa lançada", formatarMoeda(valor))
             }
-            aoCancelar={() => setTela("painel")}
+            aoCancelar={fechar}
           />
         )}
 
@@ -405,12 +552,13 @@ export function MotoristaPainel({
             chaveRascunho={`${veiculo.placa}:abastecimento`}
             aoConcluir={({ valor, consumoKmL }) =>
               voltar(
+                "Abastecimento registrado",
                 consumoKmL !== undefined
-                  ? `Abastecimento de ${formatarMoeda(valor)} registrado — ${consumoKmL.toLocaleString("pt-BR")} km/l desde o último tanque cheio.`
-                  : `Abastecimento de ${formatarMoeda(valor)} registrado.`,
+                  ? `${formatarMoeda(valor)} · ${consumoKmL.toLocaleString("pt-BR")} km/l desde o último tanque cheio.`
+                  : formatarMoeda(valor),
               )
             }
-            aoCancelar={() => setTela("painel")}
+            aoCancelar={fechar}
           />
         )}
 
@@ -423,16 +571,17 @@ export function MotoristaPainel({
             chaveRascunho={`${veiculo.placa}:manutencao`}
             aoConcluir={({ statusComprovacao, proximaEmKm, proximaEmData }) =>
               voltar(
+                "Manutenção registrada",
                 statusComprovacao === "pendente"
-                  ? "Manutenção registrada. A empresa vai conferir a nota."
+                  ? "A empresa vai conferir a nota."
                   : proximaEmKm !== undefined
-                    ? `Manutenção registrada. Próxima aos ${proximaEmKm.toLocaleString("pt-BR")} km.`
+                    ? `Próxima aos ${proximaEmKm.toLocaleString("pt-BR")} km.`
                     : proximaEmData !== undefined
-                      ? `Manutenção registrada. Próxima até ${formatarData(proximaEmData)}.`
-                      : "Manutenção registrada.",
+                      ? `Próxima até ${formatarData(proximaEmData)}.`
+                      : undefined,
               )
             }
-            aoCancelar={() => setTela("painel")}
+            aoCancelar={fechar}
           />
         )}
 
@@ -441,19 +590,15 @@ export function MotoristaPainel({
             token={tokenSessao}
             chaveRascunho={`${veiculo.placa}:avaria`}
             aoConcluir={() =>
-              voltar("Avaria comunicada. O gestor vai ver isso no veículo.")
+              voltar("Avaria comunicada", "O gestor vai ver isso no veículo.")
             }
-            aoCancelar={() => setTela("painel")}
+            aoCancelar={fechar}
           />
         )}
 
         {tela === "painel" && (
           <>
-            {aviso && (
-              <div className="rounded-2xl bg-ok-soft px-4 py-3 text-sm text-ok">
-                {aviso}
-              </div>
-            )}
+            {comprovante && <ComprovanteDoRegistro {...comprovante} />}
 
             <section className="rounded-2xl border border-line bg-surface p-4">
               <div className="text-sm text-muted-ink">Olá,</div>
@@ -526,7 +671,7 @@ export function MotoristaPainel({
                   </p>
                 ) : permissoes.podeFinalizarRetorno ? (
                   <button
-                    onClick={() => setTela("retorno")}
+                    onClick={() => irPara("retorno")}
                     className="mt-4 w-full rounded-lg bg-primary px-4 py-3.5 text-base font-semibold text-on-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                   >
                     Finalizar retorno
@@ -578,7 +723,7 @@ export function MotoristaPainel({
                     )}
 
                     <button
-                      onClick={() => setTela("despesa")}
+                      onClick={() => irPara("despesa")}
                       className="mt-3 w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                     >
                       Lançar despesa
@@ -643,7 +788,7 @@ export function MotoristaPainel({
 
                 {permissoes.podeFazerCheckIn ? (
                   <button
-                    onClick={() => setTela("checkin")}
+                    onClick={() => irPara("checkin")}
                     className="mt-4 w-full rounded-lg bg-primary px-4 py-3.5 text-base font-semibold text-on-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                   >
                     Fazer check-in
@@ -662,17 +807,25 @@ export function MotoristaPainel({
                     {/* Desabilitado vira cinza neutro, não amarelo apagado —
                         o mesmo tratamento da BarraFormulario: o ouro fica
                         para quando a ação está mesmo liberada. */}
+                    {/* aria-disabled, não disabled: o botão bloqueado continua na
+                        ordem do Tab, e o leitor de tela lê o motivo (ligado por
+                        aria-describedby). Com `disabled` o foco pulava o botão e
+                        o motivo só chegava a quem navega lendo a tela. Enquanto o
+                        servidor ainda responde (undefined) segue desabilitado. */}
                     <button
                       onClick={iniciarSaida}
-                      disabled={
-                        bloqueioSaida === undefined || bloqueioSaida.length > 0
+                      disabled={bloqueioSaida === undefined}
+                      aria-disabled={
+                        bloqueioSaida !== undefined && bloqueioSaida.length > 0
+                          ? true
+                          : undefined
                       }
                       aria-describedby={
                         bloqueioSaida && bloqueioSaida.length > 0
                           ? "motivo-saida-bloqueada"
                           : undefined
                       }
-                      className="w-full rounded-lg bg-primary px-4 py-4 text-base font-semibold text-on-primary disabled:cursor-not-allowed disabled:bg-chip disabled:text-chip-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                      className="w-full rounded-lg bg-primary px-4 py-4 text-base font-semibold text-on-primary disabled:cursor-not-allowed disabled:bg-chip disabled:text-chip-ink aria-disabled:cursor-not-allowed aria-disabled:bg-chip aria-disabled:text-chip-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                     >
                       Iniciar saída
                     </button>
@@ -711,14 +864,16 @@ export function MotoristaPainel({
             {permissoes.podeAbastecer && (
               <div className="space-y-2">
                 <button
-                  onClick={() => setTela("abastecimento")}
-                  disabled={bloqueioAbastecimento.length > 0}
+                  onClick={() => {
+                    if (bloqueioAbastecimento.length === 0) irPara("abastecimento");
+                  }}
+                  aria-disabled={bloqueioAbastecimento.length > 0 ? true : undefined}
                   aria-describedby={
                     bloqueioAbastecimento.length > 0
                       ? "motivo-abastecimento-bloqueado"
                       : undefined
                   }
-                  className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink disabled:cursor-not-allowed disabled:bg-chip disabled:text-chip-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                  className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink aria-disabled:cursor-not-allowed aria-disabled:bg-chip aria-disabled:text-chip-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                 >
                   Registrar abastecimento
                 </button>
@@ -735,14 +890,16 @@ export function MotoristaPainel({
             {permissoes.podeSolicitarManutencao && (
               <div className="space-y-2">
                 <button
-                  onClick={() => setTela("manutencao")}
-                  disabled={bloqueioManutencao.length > 0}
+                  onClick={() => {
+                    if (bloqueioManutencao.length === 0) irPara("manutencao");
+                  }}
+                  aria-disabled={bloqueioManutencao.length > 0 ? true : undefined}
                   aria-describedby={
                     bloqueioManutencao.length > 0
                       ? "motivo-manutencao-bloqueada"
                       : undefined
                   }
-                  className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink disabled:cursor-not-allowed disabled:bg-chip disabled:text-chip-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                  className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink aria-disabled:cursor-not-allowed aria-disabled:bg-chip aria-disabled:text-chip-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                 >
                   Registrar manutenção
                 </button>
@@ -759,7 +916,7 @@ export function MotoristaPainel({
                 perfil não tem a permissão (o servidor recusaria igual). */}
             {permissoes.podeComunicarAvaria && (
               <button
-                onClick={() => setTela("avaria")}
+                onClick={() => irPara("avaria")}
                 className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
                 Comunicar avaria

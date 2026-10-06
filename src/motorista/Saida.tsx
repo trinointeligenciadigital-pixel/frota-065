@@ -8,6 +8,7 @@ import {
   mensagemErro,
   niveisCombustivel,
   opcoesCombustivel,
+  rotuloNivelCombustivel,
 } from "../ui/labels";
 import { inputParaTimestamp } from "../ui/datas";
 import type { PreenchimentoDoChecklist } from "./Checklist";
@@ -36,10 +37,19 @@ type Rascunho = {
   // Viaja no mesmo rascunho para sobreviver a um recarregamento, e segue junto
   // com o pedido de saída (uma transação só no servidor).
   checklistPendente: PreenchimentoDoChecklist | null;
+  // O motorista corrigiu a leitura (hodômetro/combustível) neste passo? Sem
+  // isto, um valor antigo do rascunho vence o do checklist refeito.
+  leituraCorrigida: boolean;
 };
 
-// Saída do veículo. Mobile-first: o hodômetro é o campo que importa e vem
-// grande, com o valor atual do veículo à vista para conferência.
+// Passo 2 de 2 da saída: o destino. O que o checklist (passo 1) já perguntou —
+// hodômetro, combustível e a foto do hodômetro — não se pergunta de novo: vem
+// do checklist, em um resumo que o motorista pode corrigir. Antes este
+// formulário repetia os três campos, e cada repetição empurrava quem tem pressa
+// para digitar qualquer coisa só para passar.
+//
+// Sem checklist pendente (rascunho antigo, caminho que não passou pelo passo 1)
+// o formulário continua pedindo a leitura inteira, como sempre pediu.
 export function MotoristaSaida({
   token,
   hodometroAtual,
@@ -50,15 +60,31 @@ export function MotoristaSaida({
   token: string;
   hodometroAtual: number;
   chaveRascunho: string;
-  aoConcluir: () => void;
+  /** A hora é a que o servidor carimbou; pode faltar numa versão antiga do servidor. */
+  aoConcluir: (resultado: { hodometro: number; iniciadaEm?: number }) => void;
   aoCancelar: () => void;
 }) {
   const abrir = useMutation(api.movimentacoes.abrir);
   const rascunho = useRascunhoInicial<Rascunho>(chaveRascunho);
+  const [checklistPendente] = useState<PreenchimentoDoChecklist | null>(
+    rascunho.checklistPendente ?? null,
+  );
+  const daChecklist = checklistPendente !== null;
+  const [leituraCorrigida, setLeituraCorrigida] = useState(
+    rascunho.leituraCorrigida ?? false,
+  );
   // O checklist que acabou de ser preenchido é o motivo de estar aqui, não um
   // formulário "retomado": o aviso só fala do que o motorista já digitou aqui.
   const [retomado] = useState(() =>
-    temConteudo({ ...rascunho, checklistPendente: undefined }),
+    daChecklist
+      ? temConteudo({
+          viagem: rascunho.viagem,
+          destino: rascunho.destino,
+          cidadeDestino: rascunho.cidadeDestino,
+          retornoPrevisto: rascunho.retornoPrevisto,
+          observacoes: rascunho.observacoes,
+        })
+      : temConteudo({ ...rascunho, checklistPendente: undefined }),
   );
   const [viagem, setViagem] = useState(rascunho.viagem ?? false);
   const [destino, setDestino] = useState(rascunho.destino ?? "");
@@ -68,19 +94,28 @@ export function MotoristaSaida({
   const [retornoPrevisto, setRetornoPrevisto] = useState(
     rascunho.retornoPrevisto ?? "",
   );
-  const [hodometro, setHodometro] = useState(
-    rascunho.hodometro ?? String(hodometroAtual),
+  const [hodometro, setHodometro] = useState(() =>
+    checklistPendente && !(rascunho.leituraCorrigida ?? false)
+      ? String(checklistPendente.hodometro)
+      : (rascunho.hodometro ?? String(hodometroAtual)),
   );
-  const [combustivel, setCombustivel] = useState<Nivel | "">(
-    rascunho.combustivel ?? "",
+  const [combustivel, setCombustivel] = useState<Nivel | "">(() =>
+    checklistPendente && !(rascunho.leituraCorrigida ?? false)
+      ? (checklistPendente.nivelCombustivel ?? "")
+      : (rascunho.combustivel ?? ""),
   );
   const [fotoId, setFotoId] = useState<Id<"_storage"> | null>(
     rascunho.fotoId ?? null,
   );
+  // A foto do painel é a do hodômetro que o checklist já exigiu — a mesma
+  // evidência, tirada a mesma hora; pedir outra era o item mais caro do
+  // formulário repetido.
+  const fotoDoChecklist =
+    checklistPendente?.fotos.find((f) => f.angulo === "hodometro")?.storageId ??
+    null;
+  const fotoPainelId = daChecklist ? fotoDoChecklist : fotoId;
+  const [corrigindo, setCorrigindo] = useState(false);
   const [observacoes, setObservacoes] = useState(rascunho.observacoes ?? "");
-  const [checklistPendente] = useState<PreenchimentoDoChecklist | null>(
-    rascunho.checklistPendente ?? null,
-  );
   const [erro, setErro] = useState<string | null>(null);
   // A recusa do servidor é algo que preencher de novo não resolve (veículo em
   // comodato, na oficina, CNH vencida)? Aí o formulário não tem conserto: o
@@ -103,6 +138,7 @@ export function MotoristaSaida({
     fotoId,
     observacoes,
     checklistPendente,
+    leituraCorrigida,
   });
 
   // Sair de um formulário que o servidor não vai aceitar leva o rascunho junto:
@@ -113,12 +149,18 @@ export function MotoristaSaida({
     aoCancelar();
   }
 
+  function mudarHodometro(valor: string) {
+    setHodometro(valor.replace(/\D/g, ""));
+    setLeituraCorrigida(true);
+    setConfirmandoHodometroIgual(false);
+  }
+
   async function enviarDeVerdade() {
     setErro(null);
     setRecusada(false);
     setEnviando(true);
     try {
-      await abrir({
+      const resultado = await abrir({
         token,
         tipoUso: viagem ? "viagem" : "interno",
         destino,
@@ -128,12 +170,24 @@ export function MotoristaSaida({
           : undefined,
         hodometroSaida: Number(hodometro),
         combustivelSaida: combustivel || undefined,
-        fotoPainelSaidaId: fotoId ?? undefined,
+        fotoPainelSaidaId: fotoPainelId ?? undefined,
         observacoesSaida: observacoes || undefined,
-        checklist: checklistPendente ?? undefined,
+        // O checklist leva a mesma leitura da saída, inclusive se foi corrigida
+        // aqui: um número só, nos dois registros.
+        checklist: checklistPendente
+          ? {
+              ...checklistPendente,
+              hodometro: Number(hodometro),
+              nivelCombustivel: combustivel || undefined,
+            }
+          : undefined,
       });
       limparRascunho(chaveRascunho);
-      aoConcluir();
+      aoConcluir({
+        hodometro: Number(hodometro),
+        iniciadaEm: (resultado as { iniciadaEm?: number } | undefined)
+          ?.iniciadaEm,
+      });
     } catch (err) {
       setErro(mensagemErro(err));
       setRecusada(ehSaidaBloqueada(err));
@@ -157,10 +211,23 @@ export function MotoristaSaida({
     await enviarDeVerdade();
   }
 
-  return (
-    <form onSubmit={enviar} className="space-y-4">
-      <AvisoRascunho visivel={retomado} />
+  const campoDestino = (
+    <label className="block space-y-1.5">
+      <span className="text-xs font-medium text-muted-ink">
+        Destino <span className="text-crit">*</span>
+      </span>
+      <input
+        value={destino}
+        onChange={(e) => setDestino(e.target.value)}
+        required
+        placeholder="Ex.: entrega rota centro"
+        className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-base text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+      />
+    </label>
+  );
 
+  const blocoViagem = (
+    <>
       <label className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3">
         <input
           type="checkbox"
@@ -176,19 +243,6 @@ export function MotoristaSaida({
             Marque se vai pernoitar fora ou sair da região.
           </span>
         </span>
-      </label>
-
-      <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted-ink">
-          Destino <span className="text-crit">*</span>
-        </span>
-        <input
-          value={destino}
-          onChange={(e) => setDestino(e.target.value)}
-          required
-          placeholder="Ex.: entrega rota centro"
-          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-base text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
-        />
       </label>
 
       {viagem && (
@@ -216,56 +270,129 @@ export function MotoristaSaida({
           </label>
         </>
       )}
+    </>
+  );
 
-      <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted-ink">
-          Hodômetro de saída (km) <span className="text-crit">*</span>
-        </span>
-        <input
-          value={hodometro}
-          onChange={(e) => {
-            setHodometro(e.target.value.replace(/\D/g, ""));
-            setConfirmandoHodometroIgual(false);
-          }}
-          inputMode="numeric"
-          required
-          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
-        />
-        <span className="text-xs text-muted-ink">
-          Último registrado: {hodometroAtual.toLocaleString("pt-BR")} km. Não
-          pode ser menor.
-        </span>
-      </label>
-
-      <Segmentado
-        rotulo="Combustível"
-        opcoes={opcoesCombustivel}
-        valor={combustivel}
-        aoMudar={setCombustivel}
-        permiteLimpar
+  const campoHodometro = (
+    <label className="block space-y-1.5">
+      <span className="text-xs font-medium text-muted-ink">
+        Hodômetro de saída (km) <span className="text-crit">*</span>
+      </span>
+      <input
+        value={hodometro}
+        onChange={(e) => mudarHodometro(e.target.value)}
+        inputMode="numeric"
+        required
+        className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
       />
+      <span className="text-xs text-muted-ink">
+        Último registrado: {hodometroAtual.toLocaleString("pt-BR")} km. Não pode
+        ser menor.
+      </span>
+    </label>
+  );
 
-      <FotoCampo
-        token={token}
-        rotulo="Foto do painel"
-        obrigatoria
-        storageId={fotoId}
-        aoEnviar={setFotoId}
+  const campoCombustivel = (
+    <Segmentado
+      rotulo="Combustível"
+      opcoes={opcoesCombustivel}
+      valor={combustivel}
+      aoMudar={(v) => {
+        setCombustivel(v);
+        setLeituraCorrigida(true);
+      }}
+      permiteLimpar
+    />
+  );
+
+  const campoObservacoes = (
+    <label className="block space-y-1.5">
+      <span className="text-xs font-medium text-muted-ink">
+        Observações <span className="font-normal">(opcional)</span>
+      </span>
+      <textarea
+        value={observacoes}
+        onChange={(e) => setObservacoes(e.target.value)}
+        rows={2}
+        className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
       />
-      <p className="text-xs text-muted-ink">
-        A foto do painel é obrigatória — é o registro do hodômetro e do
-        combustível no momento da saída, sem depender do que foi digitado.
-      </p>
+    </label>
+  );
 
-      <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted-ink">Observações</span>
-        <textarea
-          value={observacoes}
-          onChange={(e) => setObservacoes(e.target.value)}
-          rows={2}
-          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
-        />
-      </label>
+  return (
+    <form onSubmit={enviar} className="space-y-4">
+      <AvisoRascunho visivel={retomado} />
+
+      {daChecklist ? (
+        <>
+          {campoDestino}
+          {blocoViagem}
+
+          {/* A leitura vem do checklist. Só pede de novo quem a corrige. */}
+          <section className="rounded-card border border-line/70 bg-surface p-4 shadow-sm">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold text-ink">
+                  Leitura do checklist
+                </h2>
+                <p className="mt-1 font-mono text-xl font-semibold text-ink">
+                  {Number(hodometro).toLocaleString("pt-BR")} km
+                </p>
+                <p className="mt-0.5 text-sm text-muted-ink">
+                  Combustível{" "}
+                  {combustivel ? rotuloNivelCombustivel[combustivel] : "não informado"}
+                  {" · "}
+                  {fotoPainelId ? "foto do hodômetro enviada" : "sem foto do hodômetro"}
+                </p>
+              </div>
+              {!corrigindo && (
+                <button
+                  type="button"
+                  onClick={() => setCorrigindo(true)}
+                  className="min-h-11 shrink-0 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                >
+                  Corrigir
+                </button>
+              )}
+            </div>
+
+            {corrigindo && (
+              <div className="mt-4 space-y-4 border-t border-line pt-4">
+                {campoHodometro}
+                {campoCombustivel}
+                <button
+                  type="button"
+                  onClick={() => setCorrigindo(false)}
+                  className="min-h-11 w-full rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                >
+                  Pronto
+                </button>
+              </div>
+            )}
+          </section>
+
+          {campoObservacoes}
+        </>
+      ) : (
+        <>
+          {blocoViagem}
+          {campoDestino}
+          {campoHodometro}
+          {campoCombustivel}
+          <FotoCampo
+            token={token}
+            rotulo="Foto do painel"
+            obrigatoria
+            storageId={fotoId}
+            aoEnviar={setFotoId}
+          />
+          <p className="text-xs text-muted-ink">
+            A foto do painel é obrigatória — é o registro do hodômetro e do
+            combustível no momento da saída, sem depender do que foi digitado.
+          </p>
+          {campoObservacoes}
+        </>
+      )}
 
       {erro &&
         (recusada ? (
@@ -293,7 +420,10 @@ export function MotoristaSaida({
           <div className="mt-3 flex gap-2">
             <button
               type="button"
-              onClick={() => setConfirmandoHodometroIgual(false)}
+              onClick={() => {
+                setConfirmandoHodometroIgual(false);
+                setCorrigindo(true);
+              }}
               className="min-h-12 flex-1 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             >
               Corrigir hodômetro
@@ -317,14 +447,16 @@ export function MotoristaSaida({
           enviando={enviando}
           podeEnviar={
             recusada ||
-            (Boolean(destino.trim()) && Boolean(hodometro) && fotoId !== null)
+            (Boolean(destino.trim()) &&
+              Boolean(hodometro) &&
+              fotoPainelId !== null)
           }
           // Recusado, não há trabalho a proteger: o formulário nunca será
           // aceito, então Cancelar não pergunta se pode descartar.
           temTrabalho={
             !recusada &&
             (Boolean(destino.trim()) ||
-              fotoId !== null ||
+              fotoPainelId !== null ||
               checklistPendente !== null)
           }
           aoCancelar={sairDoFormulario}

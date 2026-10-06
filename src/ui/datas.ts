@@ -7,6 +7,17 @@ export function formatarData(ms: number | undefined): string {
   return new Date(ms).toLocaleDateString("pt-BR", { timeZone: FUSO });
 }
 
+// Só a hora ("07:42"), no fuso do app. É a que o servidor carimbou, não a do
+// relógio do celular: o comprovante na tela tem que bater com o registro.
+export function formatarHora(ms: number | undefined): string {
+  if (ms === undefined) return "—";
+  return new Date(ms).toLocaleTimeString("pt-BR", {
+    timeZone: FUSO,
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export function formatarDataHora(ms: number | undefined): string {
   if (ms === undefined) return "—";
   return new Date(ms).toLocaleString("pt-BR", {

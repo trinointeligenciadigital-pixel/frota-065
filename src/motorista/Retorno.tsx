@@ -35,7 +35,8 @@ export function MotoristaRetorno({
   hodometroSaida: number;
   hodometroAtual: number;
   chaveRascunho: string;
-  aoConcluir: (kmPercorridos: number) => void;
+  /** A hora é a que o servidor carimbou; pode faltar numa versão antiga do servidor. */
+  aoConcluir: (kmPercorridos: number, encerradaEm?: number) => void;
   aoCancelar: () => void;
 }) {
   const encerrar = useMutation(api.movimentacoes.encerrar);
@@ -69,7 +70,7 @@ export function MotoristaRetorno({
     setErro(null);
     setEnviando(true);
     try {
-      const { kmPercorridos } = await encerrar({
+      const { kmPercorridos, encerradaEm } = await encerrar({
         token,
         hodometroRetorno: valor,
         combustivelRetorno: combustivel || undefined,
@@ -77,7 +78,7 @@ export function MotoristaRetorno({
         observacoesRetorno: observacoes || undefined,
       });
       limparRascunho(chaveRascunho);
-      aoConcluir(kmPercorridos);
+      aoConcluir(kmPercorridos, encerradaEm);
     } catch (err) {
       setErro(mensagemErro(err));
       setEnviando(false);
