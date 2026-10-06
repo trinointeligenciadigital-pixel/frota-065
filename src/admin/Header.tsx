@@ -116,7 +116,18 @@ export function Header({
 
         <Separator orientation="vertical" className="mx-1 h-6" />
 
-        <UserButton />
+        {/* O menu da conta é do Clerk: a elevação md e o raio de cartão entram
+            pelo appearance, com os tokens do tema (var, não valor solto). */}
+        <UserButton
+          appearance={{
+            elements: {
+              userButtonPopoverCard: {
+                boxShadow: "var(--shadow-md)",
+                borderRadius: "var(--radius-card)",
+              },
+            },
+          }}
+        />
       </div>
     </header>
   );

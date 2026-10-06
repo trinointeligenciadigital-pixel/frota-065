@@ -31,6 +31,10 @@
   --color-rail-ink: #e9eef1;
   --color-rail-muted: #8ea0aa;
   --color-rail-line: #1e3240;
+  /* Fundo do item ativo do menu: o traço do trilho clareado em direção ao texto
+     secundário dele — mais claro que o hover, sem sair da família azul-marinho.
+     8,2:1 com o texto do trilho; 5,9:1 com o âmbar do ícone. */
+  --color-rail-ativo: color-mix(in srgb, var(--color-rail-line) 80%, var(--color-rail-muted));
 
   /* Chips neutros */
   --color-chip: #edefee;

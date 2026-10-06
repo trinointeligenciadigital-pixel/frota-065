@@ -284,15 +284,34 @@ function ItemNav({
       onClick={aoNavegar}
       className={({ isActive }) =>
         cn(
-          "flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
+          // Quatro estados, todos legíveis: repouso, hover (fundo leve),
+          // pressionado (fundo mais fundo) e foco por teclado (anel âmbar com
+          // respiro de 2px sobre o trilho). O ativo ganha fundo claro, barra e
+          // ícone âmbar — o âmbar aqui é "o item selecionado" do DESIGN.md.
+          "group/nav relative flex items-center gap-3 whitespace-nowrap rounded-controle px-3 py-2.5 text-sm font-medium outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-rail",
           isActive
-            ? "bg-rail-line text-rail-ink"
-            : "text-rail-muted hover:bg-rail-line/50 hover:text-rail-ink",
+            ? "bg-rail-ativo text-rail-ink"
+            : "text-rail-muted hover:bg-rail-line/60 hover:text-rail-ink active:bg-rail-line",
         )
       }
     >
-      <Icone className="size-4 shrink-0" />
-      {item.rotulo}
+      {({ isActive }) => (
+        <>
+          {isActive && (
+            <span
+              aria-hidden="true"
+              className="absolute inset-y-2 left-0 w-[3px] rounded-pilula bg-primary"
+            />
+          )}
+          <Icone
+            className={cn(
+              "size-[18px] shrink-0 transition-colors duration-150",
+              isActive ? "text-primary" : "group-hover/nav:text-rail-ink",
+            )}
+          />
+          {item.rotulo}
+        </>
+      )}
     </NavLink>
   );
 }
