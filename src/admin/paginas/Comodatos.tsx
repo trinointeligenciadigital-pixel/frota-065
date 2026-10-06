@@ -70,15 +70,28 @@ export function Comodatos() {
       </ActionBar>
 
       {contratos === undefined ? (
-        <LoadingSkeleton variant="block" count={4} />
+        <LoadingSkeleton variant="tabela" count={5} />
       ) : contratos.length === 0 ? (
         <EmptyState
+          icon={FileSignature}
           title={
             apenasAtivos
               ? "Nenhum comodato ativo."
               : "Nenhum contrato de comodato registrado ainda."
           }
-          description={apenasAtivos ? "Toda a frota está no uso comum." : undefined}
+          description={
+            apenasAtivos
+              ? "Toda a frota está no uso comum. Mostre todos para ver os contratos encerrados."
+              : "O comodato entrega um veículo a um motorista por um período, com checklist de entrega e de devolução."
+          }
+          action={
+            <Link to="/comodatos/novo">
+              <Button>
+                <Plus data-icon="inline-start" />
+                Novo comodato
+              </Button>
+            </Link>
+          }
         />
       ) : (
         <div className="space-y-3">

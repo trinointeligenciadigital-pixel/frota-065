@@ -4,7 +4,11 @@ import { Link, useNavigate } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, CampoData, Selecao } from "../../ui/primitives";
-import { PageHeader, SectionCard, StatusBadge, corParaTom,
+import {
+  PageHeader,
+  SectionCard,
+  StatusBadge,
+  corParaTom,
   AlertaCard,
 } from "@/components/patterns";
 import { inputParaTimestamp, timestampParaInput } from "../../ui/datas";

@@ -1,10 +1,17 @@
 import { useState } from "react";
+import { ShieldCheck } from "lucide-react";
 import { useMutation, useQuery } from "convex/react";
 import { Link } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, CampoData, Cartao, Selecao } from "../../ui/primitives";
-import { PageHeader, FilterBar, StatusBadge, EmptyState, LoadingSkeleton, type StatusTone,
+import {
+  PageHeader,
+  FilterBar,
+  StatusBadge,
+  EmptyState,
+  LoadingSkeleton,
+  type StatusTone,
   AlertaCard,
 } from "@/components/patterns";
 import { Button } from "@/components/ui/button";
@@ -47,7 +54,20 @@ export function Avarias() {
         <LoadingSkeleton variant="block" count={2} />
       ) : avarias.length === 0 ? (
         <EmptyState
+          icon={ShieldCheck}
           title={apenasAbertas ? "Nenhuma avaria em aberto." : "Nenhuma avaria comunicada ainda."}
+          description={
+            apenasAbertas
+              ? "Quando um motorista comunicar uma avaria pelo QR do veículo, ela aparece aqui."
+              : "As avarias comunicadas pelos motoristas ficam registradas aqui, com foto."
+          }
+          action={
+            apenasAbertas ? (
+              <Button variant="outline" onClick={() => setApenasAbertas(false)}>
+                Ver todas
+              </Button>
+            ) : undefined
+          }
         />
       ) : (
         <div className="space-y-3">

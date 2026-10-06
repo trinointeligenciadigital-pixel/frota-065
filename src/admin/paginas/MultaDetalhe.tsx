@@ -45,7 +45,7 @@ export function MultaDetalhe() {
   });
 
   if (dados === undefined) {
-    return <LoadingSkeleton variant="block" count={3} />;
+    return <LoadingSkeleton variant="pagina" />;
   }
 
   const { multa: m, candidatos } = dados;

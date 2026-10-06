@@ -1,3 +1,4 @@
+import { LoadingSkeleton } from "@/components/patterns";
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
@@ -34,7 +35,7 @@ export function DespesasDaMovimentacao({
   const [lancando, setLancando] = useState(false);
 
   if (dados === undefined) {
-    return <p className="text-xs text-muted-ink">Carregando despesas…</p>;
+    return <LoadingSkeleton variant="row" count={2} />;
   }
 
   const { itens, totais } = dados;

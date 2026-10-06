@@ -1,8 +1,9 @@
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { useAgora } from "@/lib/agora";
 import { useMutation, useQuery } from "convex/react";
 import { Link, useLocation } from "react-router-dom";
-import { Plus, Wrench } from "lucide-react";
+import { CalendarClock, Plus, Wrench } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, Cartao, Selecao, Selo } from "../../ui/primitives";
@@ -206,8 +207,21 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
           <LoadingSkeleton variant="block" />
         ) : planos.length === 0 ? (
           <EmptyState
+            icon={CalendarClock}
             title="Nenhum plano preventivo."
             description="Sem plano, a revisão só é lembrada quando o barulho começa — e aí já é corretiva."
+            action={
+              <Button
+                onClick={() => {
+                  setNovoPlano(true);
+                  setNovoServico(null);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              >
+                <Plus data-icon="inline-start" />
+                Criar plano
+              </Button>
+            }
           />
         ) : (
           <div className="space-y-2">
@@ -263,7 +277,23 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
         {dados === undefined ? (
           <LoadingSkeleton variant="block" count={3} />
         ) : dados.itens.length === 0 ? (
-          <EmptyState title="Nenhuma manutenção registrada ainda." />
+          <EmptyState
+            icon={Wrench}
+            title="Nenhuma manutenção registrada ainda."
+            description="Os serviços lançados pelo motorista ou pelo gestor aparecem aqui, com a nota para conferência."
+            action={
+              <Button
+                onClick={() => {
+                  setNovoServico({});
+                  setNovoPlano(false);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              >
+                <Plus data-icon="inline-start" />
+                Registrar serviço
+              </Button>
+            }
+          />
         ) : (
           <div className="space-y-2">
             {dados.itens.map((m) => (

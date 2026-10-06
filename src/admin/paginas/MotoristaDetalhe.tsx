@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { Link, useParams } from "react-router-dom";
-import { toast } from "sonner";
+import { avisoComDesfazer } from "@/lib/avisos";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { formatarCpf } from "../../../convex/lib/cpf";
@@ -60,7 +60,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
   }
 
   if (dados === undefined) {
-    return <LoadingSkeleton variant="block" count={3} />;
+    return <LoadingSkeleton variant="pagina" />;
   }
 
   const m = dados.motorista;
@@ -344,7 +344,9 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
                   ? setConfirmandoStatus(true)
                   : acao(() =>
                       definirAtivo({ motoristaId, ativo: true }).then(() =>
-                        toast.success("Motorista reativado."),
+                        avisoComDesfazer("Motorista reativado.", () =>
+                          definirAtivo({ motoristaId, ativo: false }),
+                        ),
                       ),
                     )
               }
@@ -357,7 +359,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
             aberto={confirmandoStatus}
             aoMudar={setConfirmandoStatus}
             titulo={`Inativar ${m.nome}?`}
-            descricao="Corta o acesso agora e encerra as sessões abertas. O histórico continua disponível, e ele pode ser reativado depois."
+            descricao="O acesso é cortado agora e as sessões abertas são encerradas, mas o histórico continua disponível e o motorista pode ser reativado depois."
             textoConfirmar="Inativar"
             destrutivo
             ocupado={ocupado}
@@ -365,7 +367,9 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
               setConfirmandoStatus(false);
               void acao(() =>
                 definirAtivo({ motoristaId, ativo: false }).then(() =>
-                  toast.success("Motorista inativado."),
+                  avisoComDesfazer("Motorista inativado.", () =>
+                    definirAtivo({ motoristaId, ativo: true }),
+                  ),
                 ),
               );
             }}

@@ -5,7 +5,8 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { cpfValido, formatarCpf } from "../../../convex/lib/cpf";
 import { Botao, Campo, CampoData, Cartao, Selecao } from "../../ui/primitives";
-import { PageHeader,
+import {
+  PageHeader,
   AlertaCard,
 } from "@/components/patterns";
 import { mensagemErro, rotuloTipoMotorista } from "../../ui/labels";

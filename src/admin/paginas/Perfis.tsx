@@ -5,7 +5,12 @@ import { Plus } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, CampoCheckbox, Cartao, Selo } from "../../ui/primitives";
-import { PageHeader, ActionBar, FormDialog, SectionCard, LoadingSkeleton,
+import {
+  PageHeader,
+  ActionBar,
+  FormDialog,
+  SectionCard,
+  LoadingSkeleton,
   AlertaCard,
 } from "@/components/patterns";
 import { mensagemErro, permissoesEmOrdem, rotuloPermissao } from "../../ui/labels";

@@ -1,10 +1,19 @@
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { ArrowLeftRight } from "lucide-react";
 import { useMutation, useQuery } from "convex/react";
 import { Link } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, Cartao } from "../../ui/primitives";
-import { PageHeader, FilterBar, FilterPills, StatusBadge, EmptyState, LoadingSkeleton, type StatusTone,
+import {
+  PageHeader,
+  FilterBar,
+  FilterPills,
+  StatusBadge,
+  EmptyState,
+  LoadingSkeleton,
+  type StatusTone,
   AlertaCard,
 } from "@/components/patterns";
 import { formatarDataHora } from "../../ui/datas";
@@ -52,12 +61,24 @@ export function Movimentacoes({ papel }: { papel: "admin" | "gestor" }) {
         <LoadingSkeleton variant="block" count={3} />
       ) : movimentacoes.length === 0 ? (
         <EmptyState
+          icon={ArrowLeftRight}
           title={
             apenasAbertas
               ? "Nenhuma movimentação em aberto."
               : "Nenhuma movimentação registrada ainda."
           }
-          description={apenasAbertas ? "Toda a frota está na garagem." : undefined}
+          description={
+            apenasAbertas
+              ? "Toda a frota está na garagem."
+              : "A saída é aberta pelo motorista ao ler o QR do veículo."
+          }
+          action={
+            apenasAbertas ? (
+              <Button variant="outline" onClick={() => setApenasAbertas(false)}>
+                Ver todas
+              </Button>
+            ) : undefined
+          }
         />
       ) : (
         <div className="space-y-3">

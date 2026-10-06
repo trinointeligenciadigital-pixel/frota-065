@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ClipboardList, CalendarCheck } from "lucide-react";
 import { useAgora } from "@/lib/agora";
 import { useMutation, useQuery } from "convex/react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -51,7 +52,7 @@ export function ComodatoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
   });
 
   if (contrato === undefined) {
-    return <LoadingSkeleton variant="block" count={3} />;
+    return <LoadingSkeleton variant="pagina" />;
   }
 
   return (
@@ -184,7 +185,11 @@ export function ComodatoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
       <section className="space-y-3">
         <h2 className="text-sm font-semibold">Entrega e devolução</h2>
         {contrato.checklists.length === 0 ? (
-          <EmptyState title="Nenhum checklist registrado." />
+          <EmptyState
+            icon={ClipboardList}
+            title="Nenhum checklist registrado."
+            description="O checklist de entrega e o de devolução ficam aqui, com as fotos."
+          />
         ) : (
           contrato.checklists
             .slice()
@@ -350,6 +355,7 @@ function CheckIns({
       {contrato.checkIns.length === 0 ? (
         <EmptyState
           variant="inline"
+          icon={CalendarCheck}
           title="Nenhum check-in registrado."
           description="O comodatário registra pelo QR do veículo."
         />

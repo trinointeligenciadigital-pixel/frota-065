@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "convex/react";
 import { Link, useNavigate } from "react-router-dom";
-import { Eye, Pencil, Plus } from "lucide-react";
+import { Eye, Pencil, Plus, SearchX, Users } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import { formatarCpf } from "../../../convex/lib/cpf";
 import {
@@ -76,9 +76,10 @@ export function Motoristas() {
       </ActionBar>
 
       {motoristas === undefined ? (
-        <LoadingSkeleton variant="block" count={4} />
+        <LoadingSkeleton variant="tabela" count={5} />
       ) : motoristas.length === 0 ? (
         <EmptyState
+          icon={Users}
           title="Nenhum motorista cadastrado."
           description="Comece cadastrando o primeiro motorista."
           action={
@@ -88,7 +89,16 @@ export function Motoristas() {
           }
         />
       ) : pag.itens && pag.itens.length === 0 ? (
-        <EmptyState title={`Nenhum motorista bate com "${busca}".`} />
+        <EmptyState
+          icon={SearchX}
+          title={`Nenhum motorista bate com "${busca}".`}
+          description="Confira a grafia ou procure pelo CPF."
+          action={
+            <Button variant="outline" onClick={() => setBusca("")}>
+              Limpar busca
+            </Button>
+          }
+        />
       ) : (
         <div className="space-y-3">
           <Table>

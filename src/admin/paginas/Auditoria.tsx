@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { History } from "lucide-react";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { PageHeader, FilterBar, EmptyState, LoadingSkeleton } from "@/components/patterns";
@@ -51,6 +52,7 @@ export function Auditoria() {
         <LoadingSkeleton variant="block" count={4} />
       ) : registros.length === 0 ? (
         <EmptyState
+          icon={History}
           title="Nenhum registro ainda."
           description="A trilha começa no primeiro cadastro."
         />

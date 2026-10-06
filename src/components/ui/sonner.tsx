@@ -10,6 +10,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme="light"
+      duration={4000}
       className="toaster group"
       icons={{
         success: (

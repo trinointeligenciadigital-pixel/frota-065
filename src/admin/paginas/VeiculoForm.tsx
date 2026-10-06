@@ -4,7 +4,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, Cartao, Selecao } from "../../ui/primitives";
-import { PageHeader,
+import {
+  PageHeader,
   AlertaCard,
 } from "@/components/patterns";
 import { mascararChassi, mascararPlaca, mascararRenavam } from "../../ui/mascaras";

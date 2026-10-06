@@ -1,8 +1,9 @@
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { useAgora } from "@/lib/agora";
 import { useMutation, useQuery } from "convex/react";
 import { Link } from "react-router-dom";
-import { Plus } from "lucide-react";
+import { FileText, Plus } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, Cartao, Selecao } from "../../ui/primitives";
@@ -84,8 +85,15 @@ export function Documentos() {
         <LoadingSkeleton variant="row" count={3} />
       ) : documentos.length === 0 ? (
         <EmptyState
+          icon={FileText}
           title="Nenhum documento cadastrado."
           description="Comece pelo CRLV dos veículos — é o que para a operação numa fiscalização."
+          action={
+            <Button onClick={() => setCriando(true)}>
+              <Plus data-icon="inline-start" />
+              Novo documento
+            </Button>
+          }
         />
       ) : (
         <div className="space-y-2">

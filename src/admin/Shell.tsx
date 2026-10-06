@@ -145,7 +145,7 @@ export function Shell({
               {/* Menu e topo ficam fixos; só a área de conteúdo mostra
                   skeleton enquanto o chunk da página chega — nunca tela
                   cheia. */}
-              <Suspense fallback={<LoadingSkeleton variant="block" count={3} />}>
+              <Suspense fallback={<LoadingSkeleton variant="pagina" />}>
               <Routes>
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/analise" element={<Analise />} />

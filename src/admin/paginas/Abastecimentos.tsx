@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { useAgora } from "@/lib/agora";
 import { useMutation, useQuery } from "convex/react";
 import { Link } from "react-router-dom";
-import { Plus } from "lucide-react";
+import { Fuel, Plus } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, Cartao, Selecao, classesControleSolto } from "../../ui/primitives";
@@ -224,27 +225,25 @@ export function Abastecimentos({ papel }: { papel: "admin" | "gestor" }) {
         <LoadingSkeleton variant="row" count={3} />
       ) : dados.itens.length === 0 ? (
         <EmptyState
+          icon={Fuel}
           title={
             dados.totalNoPeriodo > 0 || filtrando
               ? "Nenhum abastecimento com esse recorte."
               : "Nenhum abastecimento registrado."
           }
           description={
+            dados.totalNoPeriodo > 0 || filtrando
+              ? dados.totalNoPeriodo > 0
+                ? `O período tem ${plural(dados.totalNoPeriodo, "lançamento")}; os filtros escondem todos.`
+                : "Tente outro período ou outro filtro."
+              : "Os abastecimentos aparecem aqui quando o motorista registra pelo QR do veículo. O primeiro não traz km/l — ele é a base do segundo."
+          }
+          action={
             dados.totalNoPeriodo > 0 || filtrando ? (
-              <>
-                {dados.totalNoPeriodo > 0 && (
-                  <>O período tem {plural(dados.totalNoPeriodo, "lançamento")}. </>
-                )}
-                <button
-                  onClick={limparFiltros}
-                  className="font-medium underline underline-offset-2"
-                >
-                  Limpar filtros
-                </button>
-              </>
-            ) : (
-              "O primeiro não traz km/l — ele é a base do segundo."
-            )
+              <Button variant="outline" onClick={limparFiltros}>
+                Limpar filtros
+              </Button>
+            ) : undefined
           }
         />
       ) : (

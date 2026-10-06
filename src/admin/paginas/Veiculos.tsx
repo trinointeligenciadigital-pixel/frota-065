@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useAgora } from "@/lib/agora";
 import { useQuery } from "convex/react";
 import { Link, useNavigate } from "react-router-dom";
-import { Eye, Pencil, Plus, QrCode } from "lucide-react";
+import { Car, Eye, Pencil, Plus, QrCode, SearchX, ShieldCheck } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import {
   PageHeader,
@@ -146,9 +146,10 @@ export function Veiculos() {
       </ActionBar>
 
       {veiculos === undefined ? (
-        <LoadingSkeleton variant="block" count={4} />
+        <LoadingSkeleton variant="tabela" count={5} cartoesNoCelular />
       ) : veiculos.length === 0 ? (
         <EmptyState
+          icon={Car}
           title="Nenhum veículo cadastrado."
           description="Comece cadastrando o primeiro veículo da frota."
           action={
@@ -159,10 +160,27 @@ export function Veiculos() {
         />
       ) : pag.itens && pag.itens.length === 0 ? (
         <EmptyState
+          icon={termo === "" && soComPendencia ? ShieldCheck : SearchX}
           title={
             termo === "" && soComPendencia
               ? "Nenhum veículo com pendência."
               : `Nenhum veículo bate com "${busca}".`
+          }
+          description={
+            termo === "" && soComPendencia
+              ? "Documento, revisão e avaria em dia em toda a frota."
+              : "Confira a placa ou tente a marca e o modelo."
+          }
+          action={
+            <Button
+              variant="outline"
+              onClick={() => {
+                setBusca("");
+                setSoComPendencia(false);
+              }}
+            >
+              Limpar filtros
+            </Button>
           }
         />
       ) : (

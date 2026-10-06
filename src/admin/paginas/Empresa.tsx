@@ -3,8 +3,10 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, Cartao, Selecao } from "../../ui/primitives";
-import { PageHeader,
+import {
+  PageHeader,
   AlertaCard,
+  LoadingSkeleton,
 } from "@/components/patterns";
 import { mensagemErro } from "../../ui/labels";
 import {
@@ -145,7 +147,7 @@ export function Empresa({ papel }: { papel: "admin" | "gestor" }) {
       />
 
       {!empresa ? (
-        <Cartao className="p-6 text-sm text-muted-ink">Carregando…</Cartao>
+        <LoadingSkeleton variant="block" count={2} />
       ) : (
         <>
           <Cartao className="p-6">

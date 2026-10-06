@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useAction, useMutation, useQuery } from "convex/react";
-import { toast } from "sonner";
+import { avisoComDesfazer } from "@/lib/avisos";
 import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, classesControleSolto } from "../../ui/primitives";
@@ -44,7 +44,7 @@ export function Usuarios({
       {erro && <p className="text-sm text-crit">{erro}</p>}
 
       {usuarios === undefined ? (
-        <LoadingSkeleton variant="block" count={3} />
+        <LoadingSkeleton variant="tabela" count={4} />
       ) : (
         <Table>
           <TableHeader>
@@ -245,7 +245,9 @@ function LinhaUsuario({
                 onClick={() =>
                   acao(() =>
                     ativar({ usuarioId: usuario._id, papel: usuario.papel }).then(() =>
-                      toast.success("Usuário ativado."),
+                      avisoComDesfazer("Usuário ativado.", () =>
+                        inativar({ usuarioId: usuario._id }),
+                      ),
                     ),
                   )
                 }
@@ -289,7 +291,7 @@ function LinhaUsuario({
         aberto={confirmandoInativar}
         aoMudar={setConfirmandoInativar}
         titulo={`Inativar ${usuario.nome}?`}
-        descricao="Ela perde o acesso ao painel imediatamente. Pode ser reativada depois, sem perder o histórico."
+        descricao="A pessoa perde o acesso ao painel na hora, mas pode ser reativada depois sem perder o histórico."
         textoConfirmar="Inativar"
         destrutivo
         ocupado={ocupado}
@@ -297,7 +299,9 @@ function LinhaUsuario({
           setConfirmandoInativar(false);
           void acao(() =>
             inativar({ usuarioId: usuario._id }).then(() =>
-              toast.success("Usuário inativado."),
+              avisoComDesfazer("Usuário inativado.", () =>
+                ativar({ usuarioId: usuario._id, papel: usuario.papel }),
+              ),
             ),
           );
         }}

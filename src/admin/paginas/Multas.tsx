@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useAgora } from "@/lib/agora";
 import { useQuery } from "convex/react";
 import { Link, useNavigate } from "react-router-dom";
-import { Eye, Plus } from "lucide-react";
+import { Eye, Gavel, Plus } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import {
   PageHeader,
@@ -113,16 +113,27 @@ export function Multas() {
       </ActionBar>
 
       {multas === undefined ? (
-        <LoadingSkeleton variant="block" count={4} />
+        <LoadingSkeleton variant="tabela" count={5} />
       ) : multas.length === 0 ? (
         <EmptyState
+          icon={Gavel}
           title={
             apenasPendentes
               ? "Nenhuma multa aguardando indicação."
               : "Nenhuma multa lançada."
           }
           description={
-            apenasPendentes ? "Nenhum prazo correndo contra a empresa." : undefined
+            apenasPendentes
+              ? "Nenhum prazo correndo contra a empresa."
+              : "Lance a multa assim que a notificação chegar: o prazo de 30 dias para indicar o condutor já corre."
+          }
+          action={
+            <Link to="/multas/nova">
+              <Button>
+                <Plus data-icon="inline-start" />
+                Lançar multa
+              </Button>
+            </Link>
           }
         />
       ) : (

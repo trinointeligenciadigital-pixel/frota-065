@@ -1,26 +1,15 @@
 import type { ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { Inbox, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// DESIGN.md §5 "Estado de tela": vazio ensina a interface e diz o que
-// fazer — nunca ilustração, mascote ou confete (§6 Don't). O ícone aqui é
-// opcional e, quando usado, é um glifo monocromático do lucide dentro de um
-// selo neutro — informativo, não decorativo.
+// Estado vazio: ícone, título, uma linha de ajuda e, quando há o que fazer, a
+// ação. Um vazio sem ação é um beco sem saída — por isso cada uso diz o que
+// aparece ali e como fazer aparecer. Sem ilustração, mascote ou confete (DESIGN.md
+// §6): o ícone é um glifo do conjunto padrão, num círculo neutro.
 //
-// Duas variantes porque os ~10 vazios que já existem no app hoje são um
-// <p> de uma linha dentro de um Cartao que já tem borda própria (Dashboard,
-// "Nenhuma despesa lançada ainda."). Uma caixa tracejada ali por cima seria
-// o cartão-fantasma que DESIGN.md §4 proíbe (borda + moldura dupla). "panel"
-// é pra vazio de página inteira; "inline" é pra dentro de um cartão que já
-// existe.
+// Duas variantes: "panel" é o vazio de uma página ou lista inteira (cartão
+// branco próprio); "inline" vive dentro de um cartão que já existe e não
+// desenha moldura por cima dele — o cartão-fantasma que DESIGN.md §4 proíbe.
 export function EmptyState({
   icon: Icon,
   title,
@@ -37,39 +26,42 @@ export function EmptyState({
   className?: string;
 }) {
   if (variant === "inline") {
+    const Glifo = Icon ?? Inbox;
     return (
       <div
         className={cn(
-          "animate-in fade-in-0 duration-200 flex flex-col items-center gap-1.5 py-2 text-center",
+          "flex animate-in flex-col items-center gap-1.5 py-3 text-center duration-200 fade-in-0",
           className,
         )}
       >
-        {Icon && <Icon className="size-4.5 text-muted-ink" />}
-        <p className="text-sm text-muted-ink">{title}</p>
+        <span className="mb-1 grid size-9 place-items-center rounded-full bg-chip text-muted-ink">
+          <Glifo aria-hidden="true" />
+        </span>
+        <p className="text-sm font-medium text-ink">{title}</p>
         {description && (
-          <p className="text-xs text-muted-ink">{description}</p>
+          <p className="max-w-sm text-sm text-muted-ink">{description}</p>
         )}
-        {action}
+        {action && <div className="mt-2">{action}</div>}
       </div>
     );
   }
 
+  const Glifo = Icon ?? Inbox;
   return (
-    <Empty className={cn("animate-in fade-in-0 duration-200 border border-line bg-transparent", className)}>
-      <EmptyHeader>
-        {Icon && (
-          <EmptyMedia variant="icon" className="bg-chip text-muted-ink">
-            <Icon />
-          </EmptyMedia>
-        )}
-        <EmptyTitle className="text-ink">{title}</EmptyTitle>
-        {description && (
-          <EmptyDescription className="text-muted-ink">
-            {description}
-          </EmptyDescription>
-        )}
-      </EmptyHeader>
-      {action && <EmptyContent>{action}</EmptyContent>}
-    </Empty>
+    <div
+      className={cn(
+        "flex animate-in flex-col items-center rounded-card border border-line/70 bg-surface px-6 py-12 text-center shadow-sm duration-200 fade-in-0",
+        className,
+      )}
+    >
+      <span className="mb-4 grid size-11 place-items-center rounded-full bg-chip text-muted-ink">
+        <Glifo aria-hidden="true" />
+      </span>
+      <p className="text-titulo-card font-semibold text-ink">{title}</p>
+      {description && (
+        <p className="mt-1.5 max-w-md text-sm text-muted-ink">{description}</p>
+      )}
+      {action && <div className="mt-5">{action}</div>}
+    </div>
   );
 }

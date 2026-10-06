@@ -3,13 +3,8 @@ import { useAgora } from "@/lib/agora";
 import { useMutation, useQuery } from "convex/react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import {
-  ArrowLeftRight,
-  ClipboardList,
-  Fuel,
-  TriangleAlert,
-  Wrench,
-} from "lucide-react";
+import { DURACAO_AVISO_MS, avisoComDesfazer } from "@/lib/avisos";
+import { ArrowLeftRight, CalendarClock, ClipboardList, Fuel, TriangleAlert, Users, Wrench } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { classificarFato } from "../../../convex/lib/fila";
@@ -58,9 +53,10 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [confirmandoStatus, setConfirmandoStatus] = useState(false);
+  const [confirmandoQr, setConfirmandoQr] = useState(false);
 
   if (veiculo === undefined) {
-    return <LoadingSkeleton variant="block" count={3} />;
+    return <LoadingSkeleton variant="pagina" />;
   }
 
   const linkAcesso = `${window.location.origin}/v/${veiculo.tokenAcesso}`;
@@ -176,15 +172,33 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
             variante="secundario"
             className="w-full"
             disabled={ocupado}
-            onClick={() =>
-              acao(() => rotacionar({ veiculoId: veiculo._id }))
-            }
+            onClick={() => setConfirmandoQr(true)}
           >
             Rotacionar QR
           </Botao>
           <p className="text-center text-legenda text-muted-ink">
             Rotacionar invalida o adesivo antigo.
           </p>
+          <ConfirmDialog
+            aberto={confirmandoQr}
+            aoMudar={setConfirmandoQr}
+            titulo={`Rotacionar o QR de ${veiculo.placa}?`}
+            descricao="O adesivo que está no veículo para de funcionar na hora e precisa ser impresso e trocado."
+            textoConfirmar="Rotacionar"
+            destrutivo
+            ocupado={ocupado}
+            aoConfirmar={() => {
+              setConfirmandoQr(false);
+              void acao(() =>
+                rotacionar({ veiculoId: veiculo._id }).then(() =>
+                  toast.success(
+                    "QR rotacionado. Imprima a nova etiqueta e troque o adesivo.",
+                    { duration: DURACAO_AVISO_MS },
+                  ),
+                ),
+              );
+            }}
+          />
         </SectionCard>
       </div>
 
@@ -236,7 +250,9 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
                   ? setConfirmandoStatus(true)
                   : acao(() =>
                       definirAtivo({ veiculoId: veiculo._id, ativo: true }).then(() =>
-                        toast.success("Veículo reativado."),
+                        avisoComDesfazer("Veículo reativado.", () =>
+                          definirAtivo({ veiculoId: veiculo._id, ativo: false }),
+                        ),
                       ),
                     )
               }
@@ -249,7 +265,7 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
             aberto={confirmandoStatus}
             aoMudar={setConfirmandoStatus}
             titulo={`Inativar ${veiculo.placa}?`}
-            descricao="O veículo some das listas de operação, mas o histórico continua acessível. Pode ser reativado depois."
+            descricao="O veículo sai das listas de operação e deixa de receber saídas, mas o histórico continua acessível e ele pode ser reativado depois."
             textoConfirmar="Inativar"
             destrutivo
             ocupado={ocupado}
@@ -257,7 +273,9 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
               setConfirmandoStatus(false);
               void acao(() =>
                 definirAtivo({ veiculoId: veiculo._id, ativo: false }).then(() =>
-                  toast.success("Veículo inativado."),
+                  avisoComDesfazer("Veículo inativado.", () =>
+                    definirAtivo({ veiculoId: veiculo._id, ativo: true }),
+                  ),
                 ),
               );
             }}
@@ -391,7 +409,12 @@ function HistoricoMovimentacoes({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
       {historico === undefined ? (
         <LoadingSkeleton variant="row" count={2} />
       ) : historico.length === 0 ? (
-        <EmptyState variant="inline" title="Nenhuma saída registrada neste veículo." />
+        <EmptyState
+          variant="inline"
+          icon={ArrowLeftRight}
+          title="Nenhuma saída registrada neste veículo."
+          description="As saídas abertas pelos motoristas aparecem aqui."
+        />
       ) : (
         <Timeline>
           {historico.map((m) => (
@@ -468,7 +491,12 @@ function Combustivel({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
       {dados === undefined ? (
         <LoadingSkeleton variant="row" count={2} />
       ) : dados.itens.length === 0 ? (
-        <EmptyState variant="inline" title="Nenhum abastecimento registrado neste veículo." />
+        <EmptyState
+          variant="inline"
+          icon={Fuel}
+          title="Nenhum abastecimento registrado neste veículo."
+          description="Os abastecimentos lançados pelo motorista aparecem aqui."
+        />
       ) : (
         <Timeline>
           {dados.itens.map((a) => (
@@ -531,7 +559,17 @@ function Manutencao({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
       {planos === undefined ? (
         <LoadingSkeleton variant="row" count={2} />
       ) : ativos.length === 0 ? (
-        <EmptyState variant="inline" title="Nenhum plano preventivo para este veículo." />
+        <EmptyState
+          variant="inline"
+          icon={CalendarClock}
+          title="Nenhum plano preventivo para este veículo."
+          description="Crie um plano em Manutenção para ser avisado antes da próxima revisão."
+          action={
+            <Link to="/manutencao">
+              <Botao variante="secundario">Ir para Manutenção</Botao>
+            </Link>
+          }
+        />
       ) : (
         <ul className="space-y-2">
           {ativos.map((p) => (
@@ -922,7 +960,13 @@ function AjusteHodometro({
                   hodometroAtual: Number(valor),
                   motivo,
                 });
-                toast.success("Hodômetro ajustado e registrado no log.");
+                avisoComDesfazer("Hodômetro ajustado e registrado no log.", () =>
+                  ajustar({
+                    veiculoId,
+                    hodometroAtual,
+                    motivo: "Ajuste desfeito logo após ser feito",
+                  }),
+                );
                 setAberto(false);
                 setMotivo("");
               } catch (err) {
@@ -952,7 +996,12 @@ function QuemAcessa({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
       {acessos === undefined ? (
         <LoadingSkeleton variant="row" count={2} />
       ) : liberados.length === 0 ? (
-        <EmptyState variant="inline" title="Ninguém liberado." description="Libere pelo cadastro do motorista." />
+        <EmptyState
+          variant="inline"
+          icon={Users}
+          title="Ninguém liberado."
+          description="Libere pelo cadastro do motorista."
+        />
       ) : (
         <ul className="flex flex-wrap gap-2">
           {liberados.map((a) => (
