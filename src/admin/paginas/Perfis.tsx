@@ -5,7 +5,9 @@ import { Plus } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, CampoCheckbox, Cartao, Selo } from "../../ui/primitives";
-import { PageHeader, ActionBar, FormDialog, SectionCard, LoadingSkeleton } from "@/components/patterns";
+import { PageHeader, ActionBar, FormDialog, SectionCard, LoadingSkeleton,
+  AlertaCard,
+} from "@/components/patterns";
 import { mensagemErro, permissoesEmOrdem, rotuloPermissao } from "../../ui/labels";
 
 type Permissoes = Record<(typeof permissoesEmOrdem)[number], boolean>;
@@ -138,7 +140,7 @@ function NovoPerfil({ aoTerminar }: { aoTerminar: () => void }) {
         }
       />
       {erro && (
-        <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">{erro}</p>
+        <AlertaCard severidade="critico">{erro}</AlertaCard>
       )}
       <div className="flex gap-3">
         <Botao
@@ -275,12 +277,12 @@ function PerfilEditor({
             }
           />
           {perfil.motoristasVinculados > 0 && (
-            <p className="rounded-lg bg-warn-soft px-3 py-2 text-xs text-warn">
+            <AlertaCard severidade="atencao" compacto>
               Isto muda o que {perfil.motoristasVinculados} motorista
               {perfil.motoristasVinculados === 1 ? "" : "s"} pode
               {perfil.motoristasVinculados === 1 ? "" : "m"} fazer, em todos os
               veículos liberados.
-            </p>
+            </AlertaCard>
           )}
           {erro && <p className="text-sm text-crit">{erro}</p>}
           <div className="flex gap-3">

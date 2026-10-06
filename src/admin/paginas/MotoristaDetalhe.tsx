@@ -13,6 +13,7 @@ import {
   LoadingSkeleton,
   SectionCard,
   StatusBadge,
+  AlertaCard,
 } from "@/components/patterns";
 import { formatarData, formatarDataHora } from "../../ui/datas";
 import {
@@ -97,7 +98,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
       </div>
 
       {erro && (
-        <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">{erro}</p>
+        <AlertaCard severidade="critico">{erro}</AlertaCard>
       )}
       {pinNovo && (
         <div className="space-y-3">
@@ -181,8 +182,8 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
           </div>
 
           {bloqueado && (
-            <div className="mt-4 rounded-lg bg-crit-soft p-3">
-              <p className="text-xs text-crit">
+            <AlertaCard severidade="critico" compacto className="mt-4">
+              <p className="text-xs text-ink">
                 Bloqueado por tentativas até {formatarDataHora(m.bloqueadoAte)}.
                 Se ele estiver na estrada, desbloqueie agora.
               </p>
@@ -194,7 +195,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
               >
                 Desbloquear
               </Botao>
-            </div>
+            </AlertaCard>
           )}
 
           <div className="mt-4 border-t border-line pt-3">
@@ -250,10 +251,10 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
         {concessoes === undefined ? (
           <LoadingSkeleton variant="row" count={2} className="mt-4" />
         ) : liberados.length === 0 ? (
-          <p className="mt-4 rounded-lg bg-warn-soft p-3 text-sm text-warn">
+          <AlertaCard severidade="atencao" compacto className="mt-4">
             Nenhum veículo liberado — este motorista ainda não consegue entrar em
             lugar nenhum.
-          </p>
+          </AlertaCard>
         ) : (
           <ul className="mt-4 divide-y divide-line">
             {liberados.map((c) => (

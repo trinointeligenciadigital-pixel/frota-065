@@ -13,6 +13,7 @@ import {
   StatusBadge,
   EmptyState,
   LoadingSkeleton,
+  AlertaCard,
 } from "@/components/patterns";
 import { formatarData, inputParaTimestamp, timestampParaInput } from "../../ui/datas";
 import { centavosParaTexto, digitosParaCentavos, formatarMoeda } from "../../ui/moeda";
@@ -61,20 +62,20 @@ export function Documentos() {
       {(vencidos.length > 0 || vencendo.length > 0) && (
         <div className="flex flex-wrap gap-3">
           {vencidos.length > 0 && (
-            <div className="flex-1 rounded-xl bg-crit-soft px-4 py-3 text-sm text-crit">
+            <AlertaCard severidade="critico" className="flex-1">
               <strong className="font-semibold">
                 {vencidos.length} vencido{vencidos.length === 1 ? "" : "s"}
               </strong>{" "}
               — regularize antes de a próxima blitz decidir por você.
-            </div>
+            </AlertaCard>
           )}
           {vencendo.length > 0 && (
-            <div className="flex-1 rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn">
+            <AlertaCard severidade="atencao" className="flex-1">
               <strong className="font-semibold">
                 {vencendo.length} vencendo em até 30 dias
               </strong>{" "}
               — dá tempo de resolver sem correria.
-            </div>
+            </AlertaCard>
           )}
         </div>
       )}

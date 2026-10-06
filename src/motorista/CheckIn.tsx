@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AlertaCard } from "@/components/patterns";
 import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -74,10 +75,10 @@ export function MotoristaCheckIn({
     <form onSubmit={enviar} className="space-y-4">
       <AvisoRascunho visivel={retomado} />
 
-      <p className="rounded-xl bg-info-soft px-4 py-3 text-sm text-info">
+      <AlertaCard severidade="informativo">
         Informe o hodômetro de hoje e envie a foto do painel. É o que confirma
         que o veículo está com você e quanto ele rodou.
-      </p>
+      </AlertaCard>
 
       <label className="block space-y-1.5">
         <span className="text-xs font-medium text-muted-ink">
@@ -116,9 +117,9 @@ export function MotoristaCheckIn({
       </label>
 
       {erro && (
-        <p role="alert" className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">
+        <AlertaCard severidade="critico" role="alert">
           {erro}
-        </p>
+        </AlertaCard>
       )}
 
       <BarraFormulario

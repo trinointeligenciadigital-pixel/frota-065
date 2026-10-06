@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AlertaCard } from "@/components/patterns";
 import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { mensagemErro } from "../ui/labels";
@@ -114,10 +115,10 @@ export function MotoristaLogin({
         </header>
 
         {expirada && (
-          <p className="rounded-xl bg-info-soft px-4 py-3 text-sm text-info">
+          <AlertaCard severidade="informativo">
             Sua sessão de 12 horas venceu. Entre de novo para continuar — nada
             do que você registrou foi perdido.
-          </p>
+          </AlertaCard>
         )}
 
         <form
@@ -173,9 +174,9 @@ export function MotoristaLogin({
           </label>
 
           {erro && (
-            <p role="alert" className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">
+            <AlertaCard severidade="critico" role="alert">
               {erro}
-            </p>
+            </AlertaCard>
           )}
 
           <button

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { classificarFato } from "../../../convex/lib/fila";
 import { Botao, Campo } from "../../ui/primitives";
 import { QRCodeImg } from "../../ui/QRCode";
 import { formatarData, formatarDataHora } from "../../ui/datas";
@@ -28,6 +29,7 @@ import {
   Timeline,
   TimelineItem,
   corParaTom,
+  AlertaCard,
 } from "@/components/patterns";
 import {
   corSituacaoPlano,
@@ -104,7 +106,7 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
       </div>
 
       {erro && (
-        <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">{erro}</p>
+        <AlertaCard severidade="critico">{erro}</AlertaCard>
       )}
 
       <AlertasVeiculo veiculoId={veiculo._id} status={veiculo.status} />
@@ -340,30 +342,42 @@ function AlertasVeiculo({
     return null;
   }
 
+  // A gravidade de cada banner vem da mesma régua da Fila do dia
+  // (convex/lib/fila.ts): o que é crítico lá é crítico aqui.
+  const gravidadeParado = classificarFato({ tipo: "veiculo_parado" })!.severidade;
+  const gravidadeAvaria = classificarFato({
+    tipo: "avaria_critica",
+    diasEmAberto: 0,
+  })!.severidade;
+  const gravidadeRevisao = classificarFato({
+    tipo: "revisao",
+    vencida: true,
+  })!.severidade;
+
   return (
     <div className="space-y-2">
       {status === "manutencao" && (
-        <div className="rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn">
+        <AlertaCard severidade={gravidadeParado}>
           <strong className="font-semibold">Parado para manutenção</strong> —
           ninguém abre saída nem recebe este veículo em comodato agora.
-        </div>
+        </AlertaCard>
       )}
       {criticas.length > 0 && (
-        <div className="rounded-xl bg-crit-soft px-4 py-3 text-sm text-crit">
+        <AlertaCard severidade={gravidadeAvaria}>
           <strong className="font-semibold">
             {criticas.length} avaria{criticas.length === 1 ? "" : "s"} crítica
             {criticas.length === 1 ? "" : "s"} em aberto
           </strong>
-        </div>
+        </AlertaCard>
       )}
       {vencidas.length > 0 && (
-        <div className="rounded-xl bg-crit-soft px-4 py-3 text-sm text-crit">
+        <AlertaCard severidade={gravidadeRevisao}>
           <strong className="font-semibold">
             {vencidas.length} revisão{vencidas.length === 1 ? "" : "ões"} vencida
             {vencidas.length === 1 ? "" : "s"}
           </strong>{" "}
           — {vencidas.map((p) => p.tipoServico).join(", ")}.
-        </div>
+        </AlertaCard>
       )}
     </div>
   );
@@ -640,7 +654,7 @@ function AvariasDoVeiculo({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
                 {a.motoristaNome} · {formatarData(a.registradoEm)}
               </div>
               {a.status === "aberta" && a.motivoEspera && (
-                <p className="mt-1.5 rounded-lg bg-warn-soft px-2.5 py-1.5 text-xs text-warn">
+                <AlertaCard severidade="atencao" compacto className="mt-1.5">
                   <strong className="font-semibold">
                     {rotuloMotivoEspera[a.motivoEspera] ?? a.motivoEspera}
                   </strong>
@@ -650,7 +664,7 @@ function AvariasDoVeiculo({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
                   {a.prazoResolucaoEm
                     ? ` · previsão ${formatarData(a.prazoResolucaoEm)}`
                     : ""}
-                </p>
+                </AlertaCard>
               )}
             </TimelineItem>
           ))}
@@ -692,24 +706,21 @@ function ChecklistsDoVeiculo({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
       {/* Sinal que a timeline crua não dá: o mesmo item voltando a ser
           marcado em checklists sucessivos, não só o último registro isolado. */}
       {recorrencias !== undefined && recorrencias.length > 0 && (
-        <ul className="mb-3 space-y-1.5">
+        <div className="mb-3 space-y-1.5">
           {recorrencias.map((r) => (
-            <li
+            <AlertaCard
               key={r.chave}
-              className={`rounded-lg px-3 py-2 text-xs ${
-                r.gravidadeMaisAlta === "critica"
-                  ? "bg-crit-soft text-crit"
-                  : "bg-warn-soft text-warn"
-              }`}
+              compacto
+              severidade={r.gravidadeMaisAlta === "critica" ? "critico" : "atencao"}
             >
               <strong className="font-semibold">
                 {rotuloItemChecklist[r.chave] ?? r.chave}
               </strong>{" "}
               reportado em {r.ocorrencias} dos últimos {r.totalChecklists}{" "}
               checklists — última vez em {formatarData(r.ultimaEm)}.
-            </li>
+            </AlertaCard>
           ))}
-        </ul>
+        </div>
       )}
 
       {checklists === undefined ? (
@@ -744,15 +755,17 @@ function ChecklistsDoVeiculo({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
                     ` · ${c.fotos.length} foto${c.fotos.length === 1 ? "" : "s"}`}
                 </div>
                 {itensComAvaria.length > 0 && (
-                  <ul className="mt-1.5 space-y-0.5 rounded-lg bg-crit-soft p-2 text-xs text-crit">
-                    {itensComAvaria.map((i) => (
-                      <li key={i.chave}>
-                        {i.chave}
-                        {i.gravidade ? ` (${i.gravidade})` : ""}
-                        {i.observacao ? ` — ${i.observacao}` : ""}
-                      </li>
-                    ))}
-                  </ul>
+                  <AlertaCard severidade="critico" compacto className="mt-1.5">
+                    <ul className="space-y-0.5 text-xs">
+                      {itensComAvaria.map((i) => (
+                        <li key={i.chave}>
+                          {i.chave}
+                          {i.gravidade ? ` (${i.gravidade})` : ""}
+                          {i.observacao ? ` — ${i.observacao}` : ""}
+                        </li>
+                      ))}
+                    </ul>
+                  </AlertaCard>
                 )}
               </TimelineItem>
             );
@@ -797,7 +810,7 @@ function ParadaDeManutencao({
   }
 
   return (
-    <SectionCard className={parado ? "border-warn/40 bg-warn-soft/30" : undefined}>
+    <SectionCard className={parado ? "border-warn/40" : undefined}>
       <ActionBar align="between">
         <div>
           <h2 className="text-sm font-semibold text-ink">
@@ -824,7 +837,7 @@ function ParadaDeManutencao({
       </ActionBar>
 
       {erro && (
-        <p className="mt-3 rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">{erro}</p>
+        <AlertaCard severidade="critico" className="mt-3">{erro}</AlertaCard>
       )}
 
       {abrindo && !parado && (
@@ -862,7 +875,6 @@ function AjusteHodometro({
   const [valor, setValor] = useState(String(hodometroAtual));
   const [motivo, setMotivo] = useState("");
   const [erro, setErro] = useState<string | null>(null);
-  const [ok, setOk] = useState(false);
   const [ocupado, setOcupado] = useState(false);
 
   return (
@@ -879,12 +891,6 @@ function AjusteHodometro({
           {aberto ? "Cancelar" : "Ajustar"}
         </Botao>
       </ActionBar>
-
-      {ok && !aberto && (
-        <p className="mt-3 rounded-lg bg-ok-soft px-3 py-2 text-sm text-ok">
-          Hodômetro ajustado e registrado no log.
-        </p>
-      )}
 
       {aberto && (
         <div className="mt-4 space-y-3 border-t border-line pt-4">
@@ -903,7 +909,7 @@ function AjusteHodometro({
             />
           </div>
           {erro && (
-            <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">{erro}</p>
+            <AlertaCard severidade="critico">{erro}</AlertaCard>
           )}
           <Botao
             disabled={ocupado || !valor || motivo.trim().length < 5}
@@ -916,7 +922,7 @@ function AjusteHodometro({
                   hodometroAtual: Number(valor),
                   motivo,
                 });
-                setOk(true);
+                toast.success("Hodômetro ajustado e registrado no log.");
                 setAberto(false);
                 setMotivo("");
               } catch (err) {

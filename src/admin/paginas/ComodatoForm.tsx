@@ -4,7 +4,9 @@ import { Link, useNavigate } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, CampoData, Selecao } from "../../ui/primitives";
-import { PageHeader, SectionCard, StatusBadge, corParaTom } from "@/components/patterns";
+import { PageHeader, SectionCard, StatusBadge, corParaTom,
+  AlertaCard,
+} from "@/components/patterns";
 import { inputParaTimestamp, timestampParaInput } from "../../ui/datas";
 import {
   corStatusVeiculo,
@@ -168,10 +170,10 @@ export function ComodatoForm() {
         )}
 
         {motorista && motorista.tipo !== "revendedor" && (
-          <p className="rounded-lg bg-info-soft px-3 py-2 text-xs text-info">
+          <AlertaCard severidade="informativo" compacto>
             {motorista.nome} está cadastrado como motorista interno. O comodato
             costuma ser de revendedor — confira antes de seguir.
-          </p>
+          </AlertaCard>
         )}
 
         <div className="grid gap-3 sm:grid-cols-3">
@@ -281,9 +283,9 @@ export function ComodatoForm() {
       </SectionCard>
 
       {erro && (
-        <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">
+        <AlertaCard severidade="critico">
           {erro}
-        </p>
+        </AlertaCard>
       )}
 
       <div className="flex gap-2">

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AlertaCard } from "@/components/patterns";
 import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -285,10 +286,10 @@ export function MotoristaManutencao({
           se explica é o que vem depois — a empresa confere a nota, porque o
           veículo é dela. */}
       {emComodato ? (
-        <p className="rounded-xl bg-info-soft px-4 py-3 text-xs text-info">
+        <AlertaCard severidade="informativo" compacto>
           Este veículo está em comodato: quem responde pela manutenção é o que
           está no contrato. A empresa confere a nota antes de aceitar o serviço.
-        </p>
+        </AlertaCard>
       ) : (
         <div className="space-y-1.5">
           <span className="block text-xs font-medium text-muted-ink">
@@ -344,12 +345,9 @@ export function MotoristaManutencao({
       )}
 
       {erro && (
-        <p
-          role="alert"
-          className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit"
-        >
+        <AlertaCard severidade="critico" role="alert">
           {erro}
-        </p>
+        </AlertaCard>
       )}
 
       <BarraFormulario

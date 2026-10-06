@@ -3,7 +3,9 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, Cartao, Selecao } from "../../ui/primitives";
-import { PageHeader } from "@/components/patterns";
+import { PageHeader,
+  AlertaCard,
+} from "@/components/patterns";
 import { mensagemErro } from "../../ui/labels";
 import {
   apenasDigitos,
@@ -272,7 +274,7 @@ export function Empresa({ papel }: { papel: "admin" | "gestor" }) {
                 </div>
 
                 {erro && (
-                  <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">{erro}</p>
+                  <AlertaCard severidade="critico">{erro}</AlertaCard>
                 )}
 
                 <div className="flex items-center gap-3">

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AlertaCard } from "@/components/patterns";
 
 // A barra final de todo formulário do motorista: cancelar à esquerda, concluir
 // à direita. Era copiada em cinco telas, e nas cinco o "Cancelar" ficava a 8px
@@ -34,11 +35,11 @@ export function BarraFormulario({
 
   if (confirmando) {
     return (
-      <div className="rounded-xl border border-warn/40 bg-warn-soft p-3">
-        <p className="text-sm font-semibold text-warn">
+      <AlertaCard severidade="atencao" compacto>
+        <p className="text-sm font-semibold text-ink">
           Descartar o que você preencheu?
         </p>
-        <p className="mt-1 text-xs text-warn">
+        <p className="mt-1 text-xs text-ink">
           As fotos já enviadas também são perdidas.
         </p>
         <div className="mt-3 flex gap-2">
@@ -57,7 +58,7 @@ export function BarraFormulario({
             Descartar
           </button>
         </div>
-      </div>
+      </AlertaCard>
     );
   }
 
@@ -94,8 +95,8 @@ export function BarraFormulario({
 export function AvisoRascunho({ visivel }: { visivel: boolean }) {
   if (!visivel) return null;
   return (
-    <p className="rounded-lg bg-info-soft px-3 py-2 text-xs text-info">
+    <AlertaCard severidade="informativo" compacto>
       Retomamos o que você já tinha preenchido aqui.
-    </p>
+    </AlertaCard>
   );
 }

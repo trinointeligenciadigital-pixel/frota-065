@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AlertaCard } from "@/components/patterns";
 import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -338,10 +339,10 @@ export function MotoristaAbastecimento({
           "minha conta" e "comodatário" são a mesma pessoa com contas
           diferentes — a pergunta só produziria classificação errada. */}
       {emComodato ? (
-        <p className="rounded-xl bg-info-soft px-4 py-3 text-xs text-info">
+        <AlertaCard severidade="informativo" compacto>
           Este veículo está em comodato: quem responde pelo combustível é o que
           está no contrato.
-        </p>
+        </AlertaCard>
       ) : (
         <div className="space-y-1.5">
           <span className="block text-xs font-medium text-muted-ink">
@@ -397,12 +398,9 @@ export function MotoristaAbastecimento({
       )}
 
       {erro && (
-        <p
-          role="alert"
-          className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit"
-        >
+        <AlertaCard severidade="critico" role="alert">
           {erro}
-        </p>
+        </AlertaCard>
       )}
 
       <BarraFormulario

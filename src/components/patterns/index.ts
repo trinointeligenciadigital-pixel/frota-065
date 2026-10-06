@@ -21,3 +21,4 @@ export { TablePagination } from "./table-pagination";
 export { TableSearch } from "./table-search";
 export { Timeline, TimelineItem } from "./timeline";
 export { TooltipHint } from "./tooltip-hint";
+export { AlertaCard } from "./alerta-card";

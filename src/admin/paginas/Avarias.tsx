@@ -4,7 +4,9 @@ import { Link } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, CampoData, Cartao, Selecao } from "../../ui/primitives";
-import { PageHeader, FilterBar, StatusBadge, EmptyState, LoadingSkeleton, type StatusTone } from "@/components/patterns";
+import { PageHeader, FilterBar, StatusBadge, EmptyState, LoadingSkeleton, type StatusTone,
+  AlertaCard,
+} from "@/components/patterns";
 import { Button } from "@/components/ui/button";
 import { formatarData, formatarDataHora, inputParaTimestamp } from "../../ui/datas";
 import {
@@ -131,7 +133,7 @@ function LinhaAvaria({ avaria: a }: { avaria: Avaria }) {
               resolvida. É a diferença entre "parada" e "em andamento" que a
               lista crua não dava. */}
           {temEspera && (
-            <p className="mt-2 rounded-lg bg-warn-soft px-3 py-2 text-xs text-warn">
+            <AlertaCard severidade="atencao" compacto className="mt-2">
               <strong className="font-semibold">
                 {rotuloMotivoEspera[a.motivoEspera!] ?? a.motivoEspera}
               </strong>
@@ -141,7 +143,7 @@ function LinhaAvaria({ avaria: a }: { avaria: Avaria }) {
               {a.prazoResolucaoEm
                 ? ` · previsão ${formatarData(a.prazoResolucaoEm)}`
                 : ""}
-            </p>
+            </AlertaCard>
           )}
 
           {!aberta && a.resolvidoEm && (

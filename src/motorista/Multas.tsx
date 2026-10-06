@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AlertaCard } from "@/components/patterns";
 import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -120,9 +121,9 @@ export function MotoristaMultas({
       </ul>
 
       {erro && (
-        <p role="alert" className="mt-3 rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">
+        <AlertaCard severidade="critico" role="alert" className="mt-3">
           {erro}
-        </p>
+        </AlertaCard>
       )}
     </section>
   );

@@ -13,6 +13,7 @@ import {
   StatsCard,
   EmptyState,
   LoadingSkeleton,
+  AlertaCard,
 } from "@/components/patterns";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -1042,14 +1043,14 @@ function LinhaManutencao({
       )}
 
       {rejeitando && (
-        <div className="mt-3 space-y-2 rounded-lg bg-warn-soft p-3">
+        <AlertaCard severidade="atencao" compacto className="mt-3">
           <Campo
             label="O que falta"
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
             placeholder="Nota ilegível, sem o número da nota fiscal"
           />
-          <p className="text-xs text-warn">
+          <p className="text-xs text-ink">
             O motivo aparece para quem lançou. Rejeição sem explicação faz o
             revendedor parar de lançar — e aí a manutenção acontece fora do
             sistema.
@@ -1065,7 +1066,7 @@ function LinhaManutencao({
           >
             Rejeitar comprovação
           </Botao>
-        </div>
+        </AlertaCard>
       )}
 
       {erro && <p className="mt-2 text-sm text-crit">{erro}</p>}
@@ -1188,8 +1189,8 @@ function Correcao({
       {/* Exclusão existe para duplicata: o motorista lança e o gestor lança a
           mesma nota. O motivo vai para o log junto com o registro inteiro. */}
       {excluindo && papel === "admin" && (
-        <div className="space-y-2 rounded-lg bg-crit-soft p-3">
-          <p className="text-sm font-medium text-crit">
+        <AlertaCard severidade="critico" compacto>
+          <p className="text-sm font-medium text-ink">
             Excluir este registro de manutenção?
           </p>
           <Campo
@@ -1212,7 +1213,7 @@ function Correcao({
               Voltar
             </Botao>
           </div>
-        </div>
+        </AlertaCard>
       )}
     </div>
   );

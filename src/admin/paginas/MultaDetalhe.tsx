@@ -10,6 +10,7 @@ import {
   SectionCard,
   StatusBadge,
   type StatusTone,
+  AlertaCard,
 } from "@/components/patterns";
 import { formatarData, formatarDataHora } from "../../ui/datas";
 import { formatarMoeda } from "../../ui/moeda";
@@ -171,7 +172,7 @@ function PainelPrazo({ multa: m }: { multa: MultaDetalhada }) {
 
   if (m.severidade === "expirado") {
     return (
-      <div className="rounded-xl bg-crit-soft px-4 py-3 text-sm text-crit">
+      <AlertaCard severidade="critico">
         <strong className="font-semibold">
           Prazo vencido há {Math.abs(m.diasRestantes)} dia
           {Math.abs(m.diasRestantes) === 1 ? "" : "s"}.
@@ -180,19 +181,14 @@ function PainelPrazo({ multa: m }: { multa: MultaDetalhada }) {
         ) terminou em {formatarData(m.prazoIndicacaoEm)}. Sem indicação no prazo,
         a multa é cobrada em dobro da empresa. Indicar agora ainda registra quem
         dirigia, para o histórico.
-      </div>
+      </AlertaCard>
     );
   }
 
-  const classe =
-    m.severidade === "critico"
-      ? "bg-crit-soft text-crit"
-      : m.severidade === "atencao"
-        ? "bg-warn-soft text-warn"
-        : "bg-info-soft text-info";
-
   return (
-    <div className={`rounded-xl px-4 py-3 text-sm ${classe}`}>
+    <AlertaCard
+      severidade={m.severidade === "normal" ? "informativo" : m.severidade}
+    >
       <strong className="font-semibold">
         {m.diasRestantes === 0
           ? "Último dia para indicar o condutor."
@@ -200,7 +196,7 @@ function PainelPrazo({ multa: m }: { multa: MultaDetalhada }) {
       </strong>{" "}
       Prazo até {formatarData(m.prazoIndicacaoEm)}, contado da notificação em{" "}
       {formatarData(m.notificadaEm)}. Passando disso, a multa é paga em dobro.
-    </div>
+    </AlertaCard>
   );
 }
 
@@ -232,18 +228,22 @@ function Indicacao({
       {/* A sugestão vem com a justificativa. Sugestão sem explicação vira
           confirmação no automático — que é exatamente o que não pode acontecer
           quando o efeito é transferir pontos na CNH de alguém. */}
-      <div
-        className={`mt-3 rounded-lg px-3 py-2.5 text-sm ${
-          ambigua || !m.motoristaSugeridoId
-            ? "bg-warn-soft text-warn"
-            : "bg-chip text-chip-ink"
-        }`}
-      >
-        <div className="text-xs font-medium opacity-70">
-          {rotuloOrigemSugestao[m.origemSugestao ?? "nenhuma"]}
+      {ambigua || !m.motoristaSugeridoId ? (
+        <AlertaCard
+          severidade="atencao"
+          titulo={rotuloOrigemSugestao[m.origemSugestao ?? "nenhuma"]}
+          className="mt-3"
+        >
+          {m.explicacaoSugestao}
+        </AlertaCard>
+      ) : (
+        <div className="mt-3 rounded-controle bg-chip px-3 py-2.5 text-sm text-chip-ink">
+          <div className="text-xs font-medium opacity-70">
+            {rotuloOrigemSugestao[m.origemSugestao ?? "nenhuma"]}
+          </div>
+          <p className="mt-1">{m.explicacaoSugestao}</p>
         </div>
-        <p className="mt-1">{m.explicacaoSugestao}</p>
-      </div>
+      )}
 
       <div className="mt-4 space-y-3">
         <Selecao
@@ -271,11 +271,11 @@ function Indicacao({
         )}
 
         {divergiu && (
-          <p className="rounded-lg bg-info-soft px-3 py-2 text-xs text-info">
+          <AlertaCard severidade="informativo" compacto>
             Você está indicando alguém diferente do sugerido. Isso é registrado
             em logsAuditoria — é assim que se descobre se a sugestão automática
             está errando.
-          </p>
+          </AlertaCard>
         )}
 
         <CampoCheckbox
@@ -296,7 +296,7 @@ function Indicacao({
         />
 
         {erro && (
-          <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">{erro}</p>
+          <AlertaCard severidade="critico">{erro}</AlertaCard>
         )}
 
         <div className="flex flex-wrap gap-2">
@@ -419,7 +419,7 @@ function Situacao({ multa: m }: { multa: MultaDetalhada }) {
         </Selecao>
       </div>
       {erro && (
-        <p className="mt-3 rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">{erro}</p>
+        <AlertaCard severidade="critico" className="mt-3">{erro}</AlertaCard>
       )}
     </SectionCard>
   );

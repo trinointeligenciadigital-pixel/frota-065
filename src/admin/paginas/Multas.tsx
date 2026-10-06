@@ -16,6 +16,7 @@ import {
   EmptyState,
   LoadingSkeleton,
   type StatusTone,
+  AlertaCard,
 } from "@/components/patterns";
 import {
   Table,
@@ -91,13 +92,13 @@ export function Multas() {
       )}
 
       {criticas.length > 0 && (
-        <div className="rounded-xl bg-crit-soft px-4 py-3 text-sm text-crit">
+        <AlertaCard severidade="critico">
           <strong className="font-semibold">
             {criticas.length} multa{criticas.length === 1 ? "" : "s"} com prazo
             crítico
           </strong>{" "}
           — 5 dias ou menos para indicar o condutor.
-        </div>
+        </AlertaCard>
       )}
 
       <ActionBar align="between">

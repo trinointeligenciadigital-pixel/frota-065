@@ -12,6 +12,7 @@ import {
   StatusBadge,
   Timeline,
   TimelineItem,
+  AlertaCard,
 } from "@/components/patterns";
 import { formatarData, formatarDataHora } from "../../ui/datas";
 import {
@@ -89,13 +90,13 @@ export function ComodatoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
       </div>
 
       {contrato.status === "ativo" && contrato.diasAtrasoCheckIn > 0 && (
-        <div className="rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn">
+        <AlertaCard severidade="atencao">
           <strong className="font-semibold">
             Check-in atrasado há {contrato.diasAtrasoCheckIn} dia
             {contrato.diasAtrasoCheckIn === 1 ? "" : "s"}.
           </strong>{" "}
           A cadência combinada é de {contrato.checkInCadaDias} dias.
-        </div>
+        </AlertaCard>
       )}
 
       <SectionCard title="Contrato">
@@ -206,13 +207,14 @@ export function ComodatoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
                 </p>
 
                 {c.itens.some((i) => i.situacao !== "ok") && (
-                  <ul className="mt-3 space-y-1.5">
+                  <div className="mt-3 space-y-1.5">
                     {c.itens
                       .filter((i) => i.situacao !== "ok")
                       .map((i) => (
-                        <li
+                        <AlertaCard
                           key={i.chave}
-                          className="rounded-lg bg-crit-soft px-3 py-2 text-xs text-crit"
+                          compacto
+                          severidade={i.gravidade === "critica" ? "critico" : "atencao"}
                         >
                           <span className="font-medium">
                             {rotuloItem.get(i.chave) ?? i.chave}
@@ -220,9 +222,9 @@ export function ComodatoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
                           — {rotuloSituacaoItem[i.situacao]}
                           {i.gravidade ? ` (${rotuloGravidade[i.gravidade]})` : ""}
                           {i.observacao ? `: ${i.observacao}` : ""}
-                        </li>
+                        </AlertaCard>
                       ))}
-                  </ul>
+                  </div>
                 )}
 
                 <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -317,7 +319,7 @@ function Termo({
         }}
       />
       {erro && (
-        <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">{erro}</p>
+        <AlertaCard severidade="critico">{erro}</AlertaCard>
       )}
     </SectionCard>
   );
@@ -464,9 +466,9 @@ function Devolucao({
           />
 
           {erro && (
-            <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">
+            <AlertaCard severidade="critico">
               {erro}
-            </p>
+            </AlertaCard>
           )}
 
           {papel !== "admin" && (

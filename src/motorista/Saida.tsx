@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AlertaCard } from "@/components/patterns";
 import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -268,28 +269,25 @@ export function MotoristaSaida({
 
       {erro &&
         (recusada ? (
-          <div
+          <AlertaCard
+            severidade="critico"
             role="alert"
-            className="rounded-xl border border-crit/30 bg-crit-soft px-4 py-3 text-crit"
-          >
-            <p className="text-sm font-semibold">A saída não foi aberta.</p>
-            <p className="mt-1 text-base font-medium">{erro}</p>
-          </div>
-        ) : (
-          <p
-            role="alert"
-            className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit"
+            titulo="A saída não foi aberta."
           >
             {erro}
-          </p>
+          </AlertaCard>
+        ) : (
+          <AlertaCard severidade="critico" role="alert">
+            {erro}
+          </AlertaCard>
         ))}
 
       {confirmandoHodometroIgual ? (
-        <section className="rounded-xl border border-warn/40 bg-warn-soft p-3">
-          <p className="text-sm font-semibold text-warn">
+        <AlertaCard severidade="atencao" compacto role="alert">
+          <p className="text-sm font-semibold text-ink">
             Hodômetro igual ao do último registro
           </p>
-          <p className="mt-1 text-xs text-warn">
+          <p className="mt-1 text-xs text-ink">
             Confirma que o veículo não rodou nada desde então?
           </p>
           <div className="mt-3 flex gap-2">
@@ -309,7 +307,7 @@ export function MotoristaSaida({
               {enviando ? "Registrando…" : "Confirmar e continuar"}
             </button>
           </div>
-        </section>
+        </AlertaCard>
       ) : (
         <BarraFormulario
           rotuloEnviar={

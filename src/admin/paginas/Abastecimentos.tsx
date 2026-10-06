@@ -17,6 +17,7 @@ import {
   EmptyState,
   LoadingSkeleton,
   type StatusTone,
+  AlertaCard,
 } from "@/components/patterns";
 import { formatarData, inputParaTimestamp, timestampParaInput } from "../../ui/datas";
 import {
@@ -455,8 +456,8 @@ function Correcao({
       {/* Exclusão existe para duplicata — corrigir valor não desfaz linha
           repetida. O motivo vai para o log junto com o registro inteiro. */}
       {excluindo && papel === "admin" && (
-        <div className="space-y-2 rounded-lg bg-crit-soft p-3">
-          <p className="text-sm font-medium text-crit">
+        <AlertaCard severidade="critico" compacto>
+          <p className="text-sm font-medium text-ink">
             Excluir este abastecimento?
           </p>
           <Campo
@@ -481,7 +482,7 @@ function Correcao({
               Voltar
             </Botao>
           </div>
-        </div>
+        </AlertaCard>
       )}
     </div>
   );

@@ -61,7 +61,8 @@ export type FatoDaFila =
   | { tipo: "avaria_critica"; diasEmAberto: number }
   | { tipo: "prazo_multa"; diasParaVencer: number }
   | { tipo: "saida_esquecida"; horasEmAberto: number }
-  | { tipo: "motorista_sem_veiculo" };
+  | { tipo: "motorista_sem_veiculo" }
+  | { tipo: "veiculo_parado" };
 
 export type Classificacao = {
   severidade: Severidade;
@@ -186,6 +187,12 @@ export function classificarFato(fato: FatoDaFila): Classificacao | null {
       };
 
     case "motorista_sem_veiculo":
+      return { severidade: "atencao", categoria: "outro", atrasoDias: 0 };
+
+    case "veiculo_parado":
+      // Carro parado na oficina: não é alarme (alguém já decidiu parar), mas
+      // pede atenção — ninguém abre saída nem recebe o veículo em comodato.
+      // Não entra na Fila do dia; é só o banner do detalhe do veículo.
       return { severidade: "atencao", categoria: "outro", atrasoDias: 0 };
   }
 }

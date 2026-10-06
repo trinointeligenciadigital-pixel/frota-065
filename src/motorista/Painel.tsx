@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AlertaCard } from "@/components/patterns";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { formatarData, formatarDataHora } from "../ui/datas";
@@ -92,15 +93,12 @@ function AvisoSessao({ expiraEm }: { expiraEm: number }) {
   if (minutos > 60 || minutos <= 0) return null;
 
   return (
-    <p
-      role="status"
-      className="rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn"
-    >
+    <AlertaCard severidade="atencao" role="status">
       <strong className="font-semibold">
         Sua sessão vence em {minutos} minuto{minutos === 1 ? "" : "s"}.
       </strong>{" "}
       Termine o que está registrando; depois é só ler o QR e entrar de novo.
-    </p>
+    </AlertaCard>
   );
 }
 
@@ -253,11 +251,11 @@ export function MotoristaPainel({
         {/* Confirmação inline, não modal: o motorista continua vendo onde
             estava, e o custo real da ação fica escrito em vez de subentendido. */}
         {confirmandoSaida && (
-          <section className="rounded-2xl border border-warn/40 bg-warn-soft p-4">
-            <h2 className="text-sm font-semibold text-warn">
+          <AlertaCard severidade="atencao" role="alert">
+            <h2 className="text-sm font-semibold text-ink">
               Encerrar a sessão?
             </h2>
-            <p className="mt-1 text-xs text-warn">
+            <p className="mt-1 text-xs text-ink">
               Para voltar você vai precisar ler o QR do veículo e digitar CPF e
               PIN outra vez.
             </p>
@@ -275,7 +273,7 @@ export function MotoristaPainel({
                 Sair mesmo assim
               </button>
             </div>
-          </section>
+          </AlertaCard>
         )}
 
         {tela !== "painel" && (
@@ -520,10 +518,10 @@ export function MotoristaPainel({
                   // "Recusa explica": nomeia a regra (é concessão por
                   // veículo, não um bloqueio geral) e dá o caminho — nunca só
                   // "sem permissão" parado, sem próximo passo.
-                  <p className="mt-3 rounded-lg bg-info-soft px-3 py-2 text-xs text-info">
+                  <AlertaCard severidade="informativo" compacto className="mt-3">
                     Seu acesso a este veículo não inclui finalizar retorno.
                     Fale com o gestor para liberar.
-                  </p>
+                  </AlertaCard>
                 )}
 
                 {aberta.minha && permissoes.podeLancarDespesa && (
@@ -578,7 +576,7 @@ export function MotoristaPainel({
               <section
                 className={`rounded-2xl border p-4 ${
                   comodato.diasAtrasoCheckIn > 0
-                    ? "border-warn/50 bg-warn-soft/40"
+                    ? "border-warn/50 bg-surface"
                     : "border-line bg-surface"
                 }`}
               >
@@ -634,10 +632,10 @@ export function MotoristaPainel({
                     Fazer check-in
                   </button>
                 ) : (
-                  <p className="mt-3 rounded-lg bg-info-soft px-3 py-2 text-xs text-info">
+                  <AlertaCard severidade="informativo" compacto className="mt-3">
                     Seu acesso a este veículo não inclui check-in de comodato.
                     Fale com o gestor para liberar.
-                  </p>
+                  </AlertaCard>
                 )}
               </section>
             ) : (
@@ -658,20 +656,20 @@ export function MotoristaPainel({
                       Iniciar saída
                     </button>
                     {bloqueioSaida && (
-                      <p
+                      <AlertaCard
                         id="motivo-saida-bloqueada"
+                        severidade="critico"
                         role="status"
-                        className="rounded-xl bg-crit-soft px-4 py-3 text-sm font-medium text-crit"
                       >
                         {bloqueioSaida.mensagem}
-                      </p>
+                      </AlertaCard>
                     )}
                   </>
                 ) : (
-                  <div className="rounded-2xl border border-info/40 bg-info-soft p-4 text-sm text-info">
+                  <AlertaCard severidade="informativo">
                     Seu acesso a este veículo não inclui abrir saída. Fale com
                     o gestor para liberar.
-                  </div>
+                  </AlertaCard>
                 )}
               </section>
             )}

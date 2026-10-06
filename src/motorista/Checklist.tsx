@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AlertaCard } from "@/components/patterns";
 import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -349,20 +350,20 @@ export function MotoristaChecklist({
       </section>
 
       {(faltando.length > 0 || faltaFotoDoProblema) && (
-        <p role="status" className="rounded-lg bg-warn-soft px-3 py-2 text-xs text-warn">
+        <AlertaCard severidade="atencao" compacto role="status">
           {faltando.length > 0 && (
             <>Faltam as fotos: {faltando.map((a) => rotuloAngulo[a]).join(", ")}. </>
           )}
           {faltaFotoDoProblema && (
             <>Tire uma foto do item com avaria ou falta.</>
           )}
-        </p>
+        </AlertaCard>
       )}
 
       {erro && (
-        <p role="alert" className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">
+        <AlertaCard severidade="critico" role="alert">
           {erro}
-        </p>
+        </AlertaCard>
       )}
 
       <BarraFormulario

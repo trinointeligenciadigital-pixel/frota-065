@@ -1,4 +1,5 @@
 import type { Id } from "../../convex/_generated/dataModel";
+import { AlertaCard } from "@/components/patterns";
 import {
   angulosObrigatorios,
   itensChecklistPadrao,
@@ -227,9 +228,9 @@ export function ChecklistComodato({
       </section>
 
       {faltando.length > 0 && (
-        <p className="rounded-lg bg-warn-soft px-3 py-2 text-xs text-warn">
+        <AlertaCard severidade="atencao" compacto>
           Faltam: {faltando.map((a) => rotuloAngulo[a]).join(", ")}.
-        </p>
+        </AlertaCard>
       )}
     </div>
   );

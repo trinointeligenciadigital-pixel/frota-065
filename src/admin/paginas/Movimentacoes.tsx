@@ -4,7 +4,9 @@ import { Link } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, Cartao } from "../../ui/primitives";
-import { PageHeader, FilterBar, FilterPills, StatusBadge, EmptyState, LoadingSkeleton, type StatusTone } from "@/components/patterns";
+import { PageHeader, FilterBar, FilterPills, StatusBadge, EmptyState, LoadingSkeleton, type StatusTone,
+  AlertaCard,
+} from "@/components/patterns";
 import { formatarDataHora } from "../../ui/datas";
 import {
   mensagemErro,
@@ -219,10 +221,10 @@ function LinhaMovimentacao({
       )}
 
       {m.motivoEncerramentoAdmin && (
-        <p className="mt-3 rounded-lg bg-crit-soft p-2.5 text-xs text-crit">
+        <AlertaCard severidade="critico" compacto className="mt-3">
           <span className="font-medium">Encerrada pelo admin:</span>{" "}
           {m.motivoEncerramentoAdmin}
-        </p>
+        </AlertaCard>
       )}
 
       {/* A consulta das despesas só sai quando o gestor pede: são poucos

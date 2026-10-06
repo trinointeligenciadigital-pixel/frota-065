@@ -4,7 +4,9 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, CampoData, Cartao, Selecao } from "../../ui/primitives";
-import { PageHeader } from "@/components/patterns";
+import { PageHeader,
+  AlertaCard,
+} from "@/components/patterns";
 import { formatarData, inputParaTimestamp, timestampParaInput } from "../../ui/datas";
 import { centavosParaTexto, digitosParaCentavos } from "../../ui/moeda";
 import {
@@ -213,18 +215,18 @@ export function MultaForm() {
           />
 
           {prazoPrevisto && (
-            <p className="rounded-lg bg-info-soft px-3 py-2 text-sm text-info">
+            <AlertaCard severidade="informativo">
               Prazo para indicar o condutor:{" "}
               <strong className="font-semibold">
                 {formatarData(prazoPrevisto + 30 * 24 * 60 * 60 * 1000)}
               </strong>
               . Ao salvar, o sistema sugere quem estava com o veículo na data da
               infração — mas a indicação só é gravada quando você confirmar.
-            </p>
+            </AlertaCard>
           )}
 
           {erro && (
-            <p className="rounded-lg bg-crit-soft px-3 py-2 text-sm text-crit">{erro}</p>
+            <AlertaCard severidade="critico">{erro}</AlertaCard>
           )}
 
           <div className="flex gap-3 pt-2">
