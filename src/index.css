@@ -50,6 +50,14 @@
   --color-crit: #c62828; /* 4,55:1 sobre crit-soft */
   --color-crit-soft: #fae3e3;
 
+  /* Barras de gravidade da Fila do dia (3px à esquerda do item). Derivadas das
+     cores atuais — nada de cor nova de marca: o crítico é o vermelho semântico,
+     o atenção é o âmbar da marca em tom de barra (o hover do primário), e o
+     informativo é o cinza do texto secundário clareado. */
+  --color-barra-critico: var(--color-crit);
+  --color-barra-atencao: var(--color-primary-hover);
+  --color-barra-informativo: color-mix(in oklab, var(--color-muted-ink) 55%, white);
+
   /* Elevação — DESIGN.md §4. Rente (sem sombra) é o padrão de tudo que faz
      parte da página; estas três existem só pra dizer que um elemento está
      SOBRE o conteúdo, nunca como decoração de cartão parado. Sempre

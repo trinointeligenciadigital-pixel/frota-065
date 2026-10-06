@@ -5,6 +5,31 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { requireRole, requireSessaoMotorista } from "./lib/auth";
 import { mensagemParaGestor } from "./lib/alertas";
 import { prazoCheckIn, ultimoCheckIn } from "./lib/comodato";
+import type { FatoDaFila } from "./lib/fila";
+import { diasParaVencerCnh } from "./lib/saida";
+import { situacaoPorVencimento } from "./documentos";
+
+const DIA = 24 * 60 * 60 * 1000;
+
+// O motorista pode pegar algum veículo da frota? É o que separa "CNH vencida"
+// que coloca alguém na estrada (crítico) da que ainda é só pendência de
+// cadastro (atenção) — ver lib/fila.ts.
+async function motoristaTemAcesso(
+  ctx: QueryCtx,
+  motoristaId: Id<"motoristas">,
+  agora: number,
+): Promise<boolean> {
+  const concessoes = await ctx.db
+    .query("permissoesVeiculo")
+    .withIndex("by_motorista", (q) => q.eq("motoristaId", motoristaId))
+    .take(50);
+  return concessoes.some(
+    (c) =>
+      c.ativo &&
+      (c.vigenciaInicio === undefined || c.vigenciaInicio <= agora) &&
+      (c.vigenciaFim === undefined || c.vigenciaFim >= agora),
+  );
+}
 
 // Alertas gerados por rotina.
 //
@@ -54,22 +79,66 @@ async function enriquecer(
       // De qual veículo é o alerta, quando é de um veículo: a lista de Veículos
       // conta as pendências de cada carro a partir destas mesmas linhas, em vez
       // de refazer a conta de "o que está vencido" por conta própria.
+      //
+      // E o FATO do alerta, já em dias, para a fila classificar (lib/fila.ts)
+      // sem depender da severidade que o cron gravou de madrugada.
       let veiculoId: Id<"veiculos"> | undefined;
+      let fato: FatoDaFila | undefined;
       if (a.referenciaTabela === "documentos") {
-        veiculoId = (await ctx.db.get(a.referenciaId as Id<"documentos">))
-          ?.veiculoId;
+        const doc = await ctx.db.get(a.referenciaId as Id<"documentos">);
+        veiculoId = doc?.veiculoId;
+        if (doc && agora !== undefined) {
+          const { diasRestantes } = situacaoPorVencimento(doc.vencimentoEm, agora);
+          if (doc.escopo === "motorista") {
+            fato = {
+              tipo: "cnh",
+              diasParaVencer: diasRestantes,
+              motoristaComAcesso: doc.motoristaId
+                ? await motoristaTemAcesso(ctx, doc.motoristaId, agora)
+                : false,
+            };
+          } else {
+            fato = {
+              tipo: "documento_veiculo",
+              documento: doc.tipo,
+              diasParaVencer: diasRestantes,
+            };
+          }
+        }
       } else if (a.referenciaTabela === "manutencoes") {
-        veiculoId = (await ctx.db.get(a.referenciaId as Id<"manutencoes">))
-          ?.veiculoId;
+        const manutencao = await ctx.db.get(a.referenciaId as Id<"manutencoes">);
+        veiculoId = manutencao?.veiculoId;
+        if (manutencao && agora !== undefined) {
+          fato = {
+            tipo: "comprovacao_pendente",
+            diasSemComprovacao: Math.max(
+              0,
+              Math.floor((agora - manutencao.dataEm) / DIA),
+            ),
+          };
+        }
       } else if (a.referenciaTabela === "planosPreventivos") {
         veiculoId = (await ctx.db.get(a.referenciaId as Id<"planosPreventivos">))
           ?.veiculoId;
+      }
+
+      if (a.tipo === "cnh_vencendo" && motorista && agora !== undefined) {
+        if (motorista.cnhValidade !== undefined) {
+          fato = {
+            tipo: "cnh",
+            diasParaVencer: diasParaVencerCnh(motorista.cnhValidade, agora),
+            motoristaComAcesso: await motoristaTemAcesso(ctx, motorista._id, agora),
+          };
+        }
+      } else if (a.tipo === "checkin_atrasado" && diasAtrasoCheckIn !== undefined) {
+        fato = { tipo: "checkin_atrasado", diasAtraso: diasAtrasoCheckIn };
       }
 
       return {
         _id: a._id,
         tipo: a.tipo,
         severidade: a.severidade,
+        fato,
         veiculoId,
         // Na voz de quem lê a fila (o gestor). O texto gravado, na voz do
         // motorista, segue intacto no banco e no push.

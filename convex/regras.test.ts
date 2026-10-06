@@ -12,6 +12,11 @@ import {
 import { situacaoDoPlano } from "./lib/manutencao";
 import { bloqueioDeSaida } from "./lib/saida";
 import { mensagemParaGestor } from "./lib/alertas";
+import {
+  classificarFato,
+  compararNaFila,
+  type FatoDaFila,
+} from "./lib/fila";
 import { corrigirPluralNoTexto, dias, plural } from "./lib/plural";
 import { pendenciasPorVeiculo } from "../src/admin/pendencias";
 
@@ -585,6 +590,128 @@ describe("checklist de saída só existe junto com a saída", () => {
         ...checklistDeSaida(),
       }),
     ).resolves.toBeDefined();
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// Fila do dia — gravidade e ordem. Os testes dão a cada nível um caso próprio:
+// ninguém precisa de dado vencido no banco para ver as barras âmbar e cinza.
+// ─────────────────────────────────────────────────────────────────────────
+describe("fila do dia: severidade", () => {
+  const sev = (f: FatoDaFila) => classificarFato(f)?.severidade;
+
+  test("CRÍTICO: CNH vencida de motorista com acesso, CRLV ou IPVA vencido, revisão vencida", () => {
+    expect(sev({ tipo: "cnh", diasParaVencer: -19, motoristaComAcesso: true })).toBe("critico");
+    expect(sev({ tipo: "documento_veiculo", documento: "crlv", diasParaVencer: -51 })).toBe("critico");
+    expect(sev({ tipo: "documento_veiculo", documento: "ipva", diasParaVencer: -72 })).toBe("critico");
+    expect(sev({ tipo: "revisao", vencida: true, diasParaVencer: -98 })).toBe("critico");
+    // e um revisão vencida só por km (sem data) também
+    expect(sev({ tipo: "revisao", vencida: true })).toBe("critico");
+  });
+
+  test("ATENÇÃO: check-in atrasado, comprovação pendente, vence em até 15 dias", () => {
+    expect(sev({ tipo: "checkin_atrasado", diasAtraso: 78 })).toBe("atencao");
+    expect(sev({ tipo: "comprovacao_pendente", diasSemComprovacao: 73 })).toBe("atencao");
+    expect(sev({ tipo: "comprovacao_pendente", diasSemComprovacao: 400 })).toBe("atencao"); // nunca vira crítico
+    expect(sev({ tipo: "documento_veiculo", documento: "seguro", diasParaVencer: 15 })).toBe("atencao");
+    expect(sev({ tipo: "cnh", diasParaVencer: 10, motoristaComAcesso: true })).toBe("atencao");
+    expect(sev({ tipo: "cnh", diasParaVencer: 0, motoristaComAcesso: true })).toBe("atencao"); // vence hoje
+  });
+
+  test("INFORMATIVO: vence entre 16 e 30 dias", () => {
+    expect(sev({ tipo: "documento_veiculo", documento: "crlv", diasParaVencer: 16 })).toBe("informativo");
+    expect(sev({ tipo: "documento_veiculo", documento: "ipva", diasParaVencer: 25 })).toBe("informativo");
+    expect(sev({ tipo: "cnh", diasParaVencer: 30, motoristaComAcesso: true })).toBe("informativo");
+  });
+
+  test("os limites: 15 é atenção, 16 é informativo, 30 é informativo, 31 fica fora da fila", () => {
+    const doc = (d: number): FatoDaFila => ({ tipo: "documento_veiculo", documento: "crlv", diasParaVencer: d });
+    expect(sev(doc(15))).toBe("atencao");
+    expect(sev(doc(16))).toBe("informativo");
+    expect(sev(doc(30))).toBe("informativo");
+    expect(classificarFato(doc(31))).toBeNull();
+  });
+
+  test("os casos de borda: CNH vencida sem acesso a veículo é só atenção; seguro vencido não é crítico", () => {
+    expect(sev({ tipo: "cnh", diasParaVencer: -5, motoristaComAcesso: false })).toBe("atencao");
+    expect(sev({ tipo: "documento_veiculo", documento: "seguro", diasParaVencer: -5 })).toBe("atencao");
+    expect(sev({ tipo: "documento_veiculo", documento: "licenciamento", diasParaVencer: -5 })).toBe("atencao");
+  });
+
+  test("os sinais ao vivo: avaria crítica e prazo de multa são críticos; saída esquecida só passa de 96h", () => {
+    expect(sev({ tipo: "avaria_critica", diasEmAberto: 2 })).toBe("critico");
+    expect(sev({ tipo: "prazo_multa", diasParaVencer: 3 })).toBe("critico");
+    expect(sev({ tipo: "saida_esquecida", horasEmAberto: 40 })).toBe("atencao");
+    expect(sev({ tipo: "saida_esquecida", horasEmAberto: 97 })).toBe("critico");
+    expect(sev({ tipo: "motorista_sem_veiculo" })).toBe("atencao");
+  });
+});
+
+describe("fila do dia: ordem", () => {
+  type Item = { id: string; fato: FatoDaFila };
+  const ordenar = (itens: Item[]) =>
+    itens
+      .map((i) => ({ id: i.id, classe: classificarFato(i.fato)! }))
+      .sort((a, b) => compararNaFila(a.classe, b.classe))
+      .map((i) => i.id);
+
+  test("crítico antes de atenção antes de informativo", () => {
+    expect(
+      ordenar([
+        { id: "info", fato: { tipo: "documento_veiculo", documento: "crlv", diasParaVencer: 20 } },
+        { id: "atencao", fato: { tipo: "checkin_atrasado", diasAtraso: 3 } },
+        { id: "critico", fato: { tipo: "avaria_critica", diasEmAberto: 1 } },
+      ]),
+    ).toEqual(["critico", "atencao", "info"]);
+  });
+
+  test("dentro do crítico: CNH vencida, depois documento do veículo, depois revisão, depois o resto", () => {
+    expect(
+      ordenar([
+        { id: "avaria", fato: { tipo: "avaria_critica", diasEmAberto: 400 } },
+        { id: "revisao", fato: { tipo: "revisao", vencida: true, diasParaVencer: -98 } },
+        { id: "crlv", fato: { tipo: "documento_veiculo", documento: "crlv", diasParaVencer: -51 } },
+        { id: "cnh", fato: { tipo: "cnh", diasParaVencer: -19, motoristaComAcesso: true } },
+      ]),
+    ).toEqual(["cnh", "crlv", "revisao", "avaria"]);
+  });
+
+  test("desempate pelo maior atraso: o IPVA de 72 dias antes do CRLV de 51", () => {
+    expect(
+      ordenar([
+        { id: "crlv-51", fato: { tipo: "documento_veiculo", documento: "crlv", diasParaVencer: -51 } },
+        { id: "ipva-72", fato: { tipo: "documento_veiculo", documento: "ipva", diasParaVencer: -72 } },
+      ]),
+    ).toEqual(["ipva-72", "crlv-51"]);
+  });
+
+  test("entre os que ainda vão vencer, o que vence primeiro vem antes", () => {
+    expect(
+      ordenar([
+        { id: "em-14", fato: { tipo: "documento_veiculo", documento: "seguro", diasParaVencer: 14 } },
+        { id: "em-3", fato: { tipo: "documento_veiculo", documento: "seguro", diasParaVencer: 3 } },
+      ]),
+    ).toEqual(["em-3", "em-14"]);
+  });
+
+  test("a fila real do dev: CNH vencida na frente de toda revisão vencida", () => {
+    expect(
+      ordenar([
+        { id: "revisao-98", fato: { tipo: "revisao", vencida: true, diasParaVencer: -98 } },
+        { id: "comprovacao-73", fato: { tipo: "comprovacao_pendente", diasSemComprovacao: 73 } },
+        { id: "checkin-78", fato: { tipo: "checkin_atrasado", diasAtraso: 78 } },
+        { id: "cnh-19", fato: { tipo: "cnh", diasParaVencer: -19, motoristaComAcesso: true } },
+        { id: "crlv-51", fato: { tipo: "documento_veiculo", documento: "crlv", diasParaVencer: -51 } },
+        { id: "ipva-72", fato: { tipo: "documento_veiculo", documento: "ipva", diasParaVencer: -72 } },
+      ]),
+    ).toEqual([
+      "cnh-19",
+      "ipva-72",
+      "crlv-51",
+      "revisao-98",
+      "checkin-78",
+      "comprovacao-73",
+    ]);
   });
 });
 

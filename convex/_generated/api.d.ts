@@ -28,6 +28,7 @@ import type * as lib_auth from "../lib/auth.js";
 import type * as lib_checklist from "../lib/checklist.js";
 import type * as lib_comodato from "../lib/comodato.js";
 import type * as lib_cpf from "../lib/cpf.js";
+import type * as lib_fila from "../lib/fila.js";
 import type * as lib_hodometro from "../lib/hodometro.js";
 import type * as lib_manutencao from "../lib/manutencao.js";
 import type * as lib_movimentacao from "../lib/movimentacao.js";
@@ -77,6 +78,7 @@ declare const fullApi: ApiFromModules<{
   "lib/checklist": typeof lib_checklist;
   "lib/comodato": typeof lib_comodato;
   "lib/cpf": typeof lib_cpf;
+  "lib/fila": typeof lib_fila;
   "lib/hodometro": typeof lib_hodometro;
   "lib/manutencao": typeof lib_manutencao;
   "lib/movimentacao": typeof lib_movimentacao;
