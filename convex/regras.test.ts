@@ -278,6 +278,33 @@ describe("saída bloqueada: regra única da tela e do servidor", () => {
     });
   });
 
+  test("a query antiga (app instalado) devolve o primeiro motivo da MESMA regra, ou null", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+
+    const livre = await t.query(api.movimentacoes.bloqueioDeSaidaDaSessao, {
+      token: "sessao-joao",
+      agora: Date.now(),
+    });
+    expect(livre).toBeNull();
+
+    await comodatoDaAna(t, base);
+    await t.run(async (ctx) => {
+      await ctx.db.patch(base.veiculoId, { status: "manutencao" });
+    });
+    const antiga = await t.query(api.movimentacoes.bloqueioDeSaidaDaSessao, {
+      token: "sessao-joao",
+      agora: Date.now(),
+    });
+    const nova = await t.query(api.acoesMotorista.bloqueios, {
+      token: "sessao-joao",
+      agora: Date.now(),
+    });
+    expect(antiga).toEqual(nova?.saida[0]);
+    expect(antiga?.motivo).toBe("manutencao");
+  });
+
   test("veículo parado para manutenção: bloqueia na tela e recusa na mutation", async () => {
     const t = convexTest(schema, modules);
     const base = await cenario(t);

@@ -287,6 +287,31 @@ export const encerrar = mutation({
   },
 });
 
+// @deprecated — só para o app já instalado. O painel do motorista é um PWA com
+// cache: quem ainda roda a versão anterior chama ESTA função, e removê-la antes
+// de todos atualizarem derrubaria o painel deles. É derivada da MESMA regra
+// (acoesMotorista.bloqueios → saida), não uma segunda cópia; devolve o primeiro
+// motivo ou null, como antes. Remover alguns dias depois do deploy do frontend.
+export const bloqueioDeSaidaDaSessao = query({
+  args: { token: v.string(), agora: v.number() },
+  handler: async (ctx, args) => {
+    let contexto;
+    try {
+      contexto = await requireSessaoMotorista(ctx, args.token);
+    } catch {
+      return null;
+    }
+    const veiculo = await ctx.db.get(contexto.veiculoId);
+    if (!veiculo) return null;
+    const bloqueios = await bloqueiosDaAcao(ctx, "saida", {
+      motorista: contexto.motorista,
+      veiculo,
+      agora: args.agora,
+    });
+    return bloqueios[0] ?? null;
+  },
+});
+
 // A movimentação aberta do veículo da sessão — é o que decide se o painel do
 // motorista mostra "Iniciar saída" ou "Finalizar retorno".
 export const minhaAberta = query({
