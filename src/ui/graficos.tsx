@@ -562,9 +562,9 @@ export function BarrasHorizontais({
       {itens.map((item) => (
         <li key={item.rotulo} className="grid grid-cols-[auto_1fr_auto] items-center gap-3">
           <span className="font-mono text-xs text-ink">{item.rotulo}</span>
-          <span className="h-3 w-full overflow-hidden rounded-[4px] bg-chip">
+          <span className="h-3 w-full overflow-hidden rounded-pilula bg-chip">
             <span
-              className="block h-full rounded-r-[4px]"
+              className="block h-full rounded-r-pilula"
               style={{
                 width: `${Math.max(2, (item.valor / maximo) * 100)}%`,
                 background: cor,

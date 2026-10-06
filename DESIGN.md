@@ -27,7 +27,7 @@ colors:
 typography:
   display:
     fontFamily: "ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
-    fontSize: "1.5rem"
+    fontSize: "1.75rem"
     fontWeight: 600
     lineHeight: 1.2
     letterSpacing: "-0.02em"
@@ -38,7 +38,7 @@ typography:
     lineHeight: 1.4
   title:
     fontFamily: "ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
-    fontSize: "0.875rem"
+    fontSize: "1rem"
     fontWeight: 600
     lineHeight: 1.4
   body:
@@ -69,8 +69,7 @@ typography:
 rounded:
   sm: "8px"
   md: "12px"
-  lg: "16px"
-  full: "9999px"
+  full: "999px"
 spacing:
   xs: "4px"
   sm: "8px"
@@ -104,14 +103,14 @@ components:
   button-touch-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.sm}"
     padding: "14px 16px"
     height: "52px"
     typography: "{typography.body-touch}"
   button-touch-secondary:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.sm}"
     padding: "14px 16px"
     height: "52px"
   input:
@@ -123,7 +122,7 @@ components:
   input-touch:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.sm}"
     padding: "12px 16px"
     height: "48px"
     typography: "{typography.body-touch}"
@@ -133,7 +132,7 @@ components:
     padding: "20px"
   card-touch:
     backgroundColor: "{colors.surface}"
-    rounded: "{rounded.lg}"
+    rounded: "{rounded.md}"
     padding: "16px"
   chip:
     backgroundColor: "{colors.chip}"
@@ -166,7 +165,7 @@ Este sistema rejeita, por escrito: o **SaaS genérico dos anos 2020** (gradiente
 - Duas escalas do mesmo vocabulário — compacta para o painel, de toque para a rua.
 - Tipografia de sistema, uma família só; monoespaçada reservada para o que se confere (placa, hodômetro, dinheiro).
 - Estado sempre em palavras, nunca só em cor.
-- Profundidade por camada semântica, não por sombra decorativa.
+- Profundidade em três níveis (sm, md, lg), sempre com sombra de duas camadas tingida do azul-marinho do trilho — nunca preto, nunca sombra avulsa.
 
 ## 2. Colors
 
@@ -213,12 +212,14 @@ Não existe. Uma marca, um acento. Cores adicionais neste sistema são semântic
 **Character:** a fonte do aparelho, sem opinião própria — carrega título, rótulo, dado e botão sem chamar atenção para si. Ela carrega zero bytes de download, o que numa tela aberta com sinal fraco na estrada é decisão de produto, não de estética. A monoespaçada é o único contraste tipográfico do sistema, e ele é funcional: marca o que existe para ser conferido dígito a dígito.
 
 ### Hierarchy
-- **Display** (600, 1.5rem, -0.02em): título de página no painel e placa no cabeçalho do celular. Teto do sistema — não existe tipo maior que este.
+- **Display** (600, 1.75rem, -0.02em): título de página no painel e placa no cabeçalho do celular.
+- **KPI** (600, 1.75rem; 2rem no KPI grande, tabular-nums): o número de um cartão de indicador. Teto do sistema, junto do título de página.
 - **Headline** (600, 1.125rem): título de tela no fluxo do motorista e nome em destaque.
-- **Title** (600, 0.875rem): cabeçalho de cartão e de seção. Mesmo tamanho do corpo, distinguido só por peso.
+- **Title** (600, 1rem): título de cartão e de seção.
 - **Body** (400, 0.875rem): texto do painel. Prosa longa em 65–75ch; tabela e dado podem passar disso.
 - **Body-touch** (400, 1rem): corpo do fluxo do motorista. Um degrau acima porque a tela está a meio metro do olho, no sol, em movimento.
-- **Label** (500, 0.75rem, cor grafite): rótulo de campo, metadado, legenda. Nunca em maiúsculas com espaçamento largo.
+- **Label** (500, 0.75rem, cor grafite): rótulo, metadado, legenda. É o piso: **nada abaixo de 12px** em lugar nenhum. Rótulo de campo de formulário é 0.875rem.
+- **Cabeçalho de tabela** (600, 0.75rem, grafite, CAIXA ALTA, 0,04em): a única maiúscula do sistema.
 - **Data** (mono, 500, 0.875rem): hodômetro, quilometragem, dinheiro. Alinhado à direita quando em coluna.
 - **Plate** (mono, 600, 1.5rem, 0.05em): a placa do veículo. É o identificador que a pessoa confere contra o para-brisa.
 
@@ -226,60 +227,65 @@ Não existe. Uma marca, um acento. Cores adicionais neste sistema são semântic
 
 **A Regra do Número Conferível.** Tudo que alguém vai comparar com o mundo físico — placa, hodômetro, valor, número de contrato — sai em monoespaçada. Tudo que se lê sem conferir sai na sans. A fonte é o aviso de que aquele campo tem uma fonte de verdade fora da tela.
 
-**A Regra do Rótulo Silencioso.** Rótulos são cinza grafite, 0.75rem, peso 500, caixa normal. Nada de maiúsculas com tracking largo acima de cada seção: aquilo é enfeite de landing page, e aqui só rouba espaço de leitura.
+**A Regra do Rótulo Silencioso.** Rótulos são cinza grafite, 0.75rem, peso 500, caixa normal. Nada de maiúsculas com tracking largo acima de cada seção: aquilo é enfeite de landing page, e aqui só rouba espaço de leitura. A exceção é uma só — o cabeçalho de coluna de tabela, que é caixa alta de 12px para se distinguir dos dados que encabeça.
 
-**A Regra do Teto.** 1.5rem é o maior tipo do sistema, em qualquer viewport. Escala fixa em rem, nunca `clamp()`: o usuário está numa tarefa, não numa página de venda.
+**A Regra do Teto.** 2rem (KPI grande) é o maior tipo do sistema, em qualquer viewport. Escala fixa em rem, nunca `clamp()`: o usuário está numa tarefa, não numa página de venda. Os tamanhos moram como tokens em `index.css` (`text-titulo-pagina`, `titulo-card`, `corpo`, `legenda`, `kpi`, `kpi-grande`).
 
 ## 4. Elevation
 
-Este sistema **era** plano por omissão (duas sombras no aplicativo inteiro) e passa a ser em camadas por decisão. Superfície de conteúdo continua plana — borda de 1px e tom de fundo bastam para separar cartão de página. Sombra passa a existir para uma coisa só: dizer que um elemento está **sobre** o conteúdo, não dentro dele. Toda sombra é tingida de carvão (`#101820`), nunca preto puro, para não sujar o papel frio.
+Três níveis, cada um com **duas** camadas de sombra: uma de contato (curta e nítida, ancora o objeto na superfície) e uma de ambiente (longa e suave, diz a que altura ele está). Tingidas do azul-marinho do trilho (`#0c1e29`) em baixa opacidade — nunca preto puro, nunca sombra dura. (Esta seção substitui a versão anterior, que mantinha cartões rentes e tinha só três sombras avulsas.)
 
 ### Shadow Vocabulary
-- **Rente** (`box-shadow: none`): cartões, campos, listas, tabelas. O estado padrão de tudo que faz parte da página.
-- **Apoiado** (`box-shadow: 0 1px 2px rgba(16, 24, 32, 0.06)`): barras fixas que passam por cima do conteúdo ao rolar — cabeçalho do celular, topo do painel.
-- **Sobreposto** (`box-shadow: 0 8px 24px -8px rgba(16, 24, 32, 0.18)`): menu, popover, seletor, dica. Some quando o elemento fecha.
-- **Flutuante** (`box-shadow: 0 24px 48px -12px rgba(16, 24, 32, 0.28)`): diálogo, folha inferior no celular, confirmação destrutiva.
+- **sm** (`0 1px 2px rgba(12,30,41,.08), 0 1px 3px rgba(12,30,41,.05)`): cartões em repouso, KPIs, alertas, estados vazios.
+- **md** (`0 2px 4px -1px rgba(12,30,41,.08), 0 8px 16px -4px rgba(12,30,41,.12)`): cartão clicável em hover (sobe de sm para md em 150ms), menu, popover, tooltip, balão de gráfico, menu do usuário.
+- **lg** (`0 4px 8px -2px rgba(12,30,41,.10), 0 24px 48px -12px rgba(12,30,41,.22)`): gaveta do celular, diálogo, confirmação destrutiva.
+
+Os nomes antigos — `apoiado`, `sobreposto`, `flutuante` — seguem como apelidos de sm, md e lg. Tokens: `--shadow-sm|md|lg` em `index.css`.
 
 ### Z-index Scale
 Semântica, nunca número arbitrário: `dropdown: 10` · `sticky: 20` · `modal-backdrop: 30` · `modal: 40` · `toast: 50` · `tooltip: 60`. Nada de `999`.
 
 ### Named Rules
 
-**A Regra do Rente por Padrão.** Cartão parado não tem sombra. Se um cartão ganhou sombra, ele está mentindo sobre estar flutuando — a resposta certa é borda, tom de superfície ou espaço.
+**A Regra dos Três Níveis.** Só existem sm, md e lg. Sombra avulsa, com valor escrito na classe, é erro.
 
-**A Regra da Camada Única.** Borda de 1px **ou** sombra, nunca os dois no mesmo elemento como decoração. O par borda-fina-mais-sombra-difusa é o cartão-fantasma; ele não tem função e denuncia geração automática.
+**A Regra do Toque.** Em tela de toque não existe hover: o cartão clicável não sobe; só escurece 5% enquanto o dedo está sobre ele, sem sombra. A regra vale pelo `@media (hover: hover)` da utilidade `cartao-clicavel`.
+
+**A Regra da Borda Fina.** Cartão em repouso tem borda de 1px (`line` a 70%) e sombra **sm** — a sombra de 1–3px de desfoque separa o cartão do papel sem virar decoração. Borda com **md** ou **lg** num elemento parado é o cartão-fantasma: md e lg são de quem está sobre o conteúdo.
 
 ## 5. Components
 
 Caráter geral: **discreto até precisar**. Em repouso, contorno tênue e nenhum peso; em foco, seleção ou erro, afirmação inequívoca. Densidade alta sem parecer poluído.
 
-Todo componente existe em duas escalas. A **compacta** (`button-primary`, `input`, `card`) é o padrão do painel do gestor. A **de toque** (`button-touch-*`, `input-touch`, `card-touch`) é o padrão do fluxo do motorista: altura mínima de 48px, raio um degrau maior, corpo em 1rem. Escolher a escala é escolher o território — misturar as duas na mesma tela é erro.
+Todo componente existe em duas escalas. A **compacta** (`button-primary`, `input`, `card`) é o padrão do painel do gestor: controles de **40px**. A **de toque** (`button-touch-*`, `input-touch`, `card-touch`) é o padrão do fluxo do motorista: altura mínima de 48px e corpo em 1rem. No painel aberto no celular, controles sobem para **44px**. Escolher a escala é escolher o território — misturar as duas na mesma tela é erro.
 
 ### Buttons
-- **Shape:** canto suave (8px compacto, 12px de toque). Pílula só em selo, nunca em botão.
-- **Primary:** ouro `#ffc300` com texto carvão, `8px 14px` compacto / `14px 16px` de toque, peso 600. Um por tela.
-- **Hover / Focus:** fundo para ouro fosco `#e0aa00` em 150ms; foco visível em anel `primary/50` de 2px, nunca removido.
+- **Shape:** canto de 8px (`rounded-controle`). Pílula só em selo, nunca em botão.
+- **Primary:** ouro `#ffc300` com texto carvão, 40px (44px no celular), peso 600, ícone de 18px à esquerda nas ações principais. Um por tela.
+- **Estados:** hover escurece para ouro fosco `#e0aa00` em 150ms; pressionado afunda 1px; foco por teclado em anel âmbar de 2px com respiro de 2px (sem o respiro o anel some em volta do primário, que também é âmbar).
 - **Secondary:** folha branca, borda `line` de 1px, texto carvão. É o botão de "voltar", "cancelar", "ver".
 - **Danger:** fundo `crit-soft`, texto `crit`, borda `crit/30`. Encerramento administrativo, exclusão, redefinição de PIN.
-- **Ghost:** só texto grafite, fundo em hover. Ações terciárias dentro de linhas de lista.
-- **Disabled:** opacidade 50% e cursor bloqueado — e o motivo dito em texto perto do botão, nunca só o botão morto.
+- **Ghost:** só texto grafite, fundo em hover. Ações terciárias dentro de linhas de lista; o ⋯ de linha de tabela é um ghost de 40/44px.
+- **Disabled:** cinza neutro (`chip`/`chip-ink`) — nunca o ouro a 50% — e o motivo dito em texto perto do botão, nunca só o botão morto.
 
 ### Chips
-- **Style:** pílula (`9999px`), `2px 8px`, 0.75rem peso 500. Neutro em `chip`/`chip-ink`; semântico usa o par cor-sobre-suave.
+- **Style:** pílula (`999px`), **22px de altura**, 0.75rem peso 600, `px-2.5`. Neutro em `chip`/`chip-ink`; semântico usa o par cor-sobre-suave, todos ≥4,5:1.
 - **State:** o selo carrega a palavra do estado ("aberta", "atrasado", "encerrado"), nunca só a cor.
 
 ### Cards / Containers
-- **Corner Style:** 12px no painel, 16px no celular. Teto absoluto de 16px — 24px ou mais neste sistema é erro.
+- **Corner Style:** 12px (`rounded-card`), no painel e no celular. Teto absoluto: 12px.
 - **Background:** folha `#ffffff` sobre papel `#f4f5f4`.
-- **Shadow Strategy:** rente (ver Elevation). Sem sombra em repouso.
-- **Border:** 1px `line`, contorno inteiro. Faixa colorida lateral é proibida.
-- **Internal Padding:** 20px no painel, 16px no celular; 12px em cartões aninhados numa lista.
+- **Shadow Strategy:** **sm** em repouso; **md** em hover quando clicável, só com mouse (ver Elevation).
+- **Border:** 1px `line` a 70%, contorno inteiro.
+- **Internal Padding:** 20–24px; gaps de 16–24px entre cartões; 32px entre seções (grade de 8px).
+- **Larguras:** 1200px (`max-w-ampla`) para Painel, Análise e listas; 880px (`max-w-leitura`) para formulários e detalhes. Abaixo de 1100px o conteúdo ocupa a largura toda, com 16–24px de margem.
 
 ### Inputs / Fields
-- **Style:** folha branca, borda `line` de 1px, 8px compacto / 12px de toque. Rótulo acima, em `label` grafite.
-- **Focus:** borda vira `primary` e anel de 2px `primary/25`. É o único lugar do sistema onde o ouro aparece sem ser uma ação.
+- **Style:** folha branca, borda `line` de 1px, 8px de raio, **40px de altura (44px no celular)**. Rótulo ACIMA, 14px medium em carvão. Fonte de 16px no celular — abaixo disso o Safari do iPhone dá zoom ao focar o campo.
+- **Focus:** borda carvão + anel âmbar de 2px. A borda escura garante o contraste (o âmbar sozinho some sobre o branco); o âmbar leva a marca.
 - **Numérico:** campo de hodômetro e de dinheiro em monoespaçada, alinhado ao centro (hodômetro) ou à direita (dinheiro), com `inputMode="numeric"` — teclado de dígitos, nunca alfabético.
-- **Error:** mensagem em `crit` sobre `crit-soft` logo abaixo do campo, em texto. Borda vermelha sozinha não conta.
+- **Ajuda:** 12px cinza logo abaixo do campo. Some quando há erro.
+- **Error:** ícone + mensagem em `crit`, em texto, logo abaixo do campo, ligados ao controle por `aria-describedby`; borda `crit`. Borda vermelha sozinha não conta.
 - **Placeholder:** grafite em 4,5:1. Placeholder apagado é ilegível no sol e não é opção.
 
 ### Navigation
@@ -288,10 +294,25 @@ Todo componente existe em duas escalas. A **compacta** (`button-primary`, `input
 
 ### Estado de tela (componente-assinatura)
 Toda superfície declara os quatro estados, e nenhum deles é um spinner no meio do conteúdo:
-- **Carregando:** esqueleto com a forma do conteúdo que vem. Texto "Carregando…" só onde o bloco é de uma linha.
-- **Vazio:** ensina a interface e diz o que fazer — *"Nenhuma movimentação em aberto — toda a frota está na garagem."*
+- **Carregando:** esqueleto com **o mesmo desenho** do que vem (`tabela`: cabeçalho + linhas de 52px; `pagina`: título, quatro KPIs e dois cartões), para a tela não pular quando o dado chega. Texto "Carregando…" só onde o bloco é de uma linha.
+- **Vazio:** ícone de 18px num círculo neutro, título, uma linha de ajuda que diz o que aparece ali e como fazer aparecer, e a ação quando há uma. *"Nenhum comodato ativo — toda a frota está no uso comum. [Novo comodato]"*. Um vazio sem ação é um beco sem saída.
 - **Erro:** diz qual regra impediu, por quê, e o caminho. Nunca "ocorreu um erro".
 - **Rede:** enviando, falhou, tentar de novo — sempre visível, com o rascunho preservado para o retry não exigir refazer o trabalho.
+
+### Alertas (AlertaCard)
+Cartão branco com barra lateral de **3px** na cor da gravidade, ícone de 18px e texto em carvão. A gravidade vem de uma função só (`convex/lib/fila.ts`: crítico, atenção, informativo) — a mesma da Fila do dia. Substitui os blocos rosa, amarelo e azul que gritavam a página inteira; o fundo tingido fica só em selo e em botão destrutivo.
+
+### Tabelas
+Linha de **52px**, hover de fundo, cabeçalho de 12px caixa alta cinza, números à direita em tabular (`numero` em TableHead/TableCell). O ⋯ de ações fica sempre visível no celular e em telas de toque; com mouse, aparece no hover ou no foco da linha e permanece com o menu aberto.
+
+### Avisos e confirmações
+Aviso (toast) dura **4s**; ação com volta (inativar, reativar, ajustar) traz "Desfazer", que roda a mutation inversa. Ação destrutiva (Inativar, Rotacionar QR) pede confirmação com **uma frase** de consequência — e nenhuma gravação acontece antes do "sim".
+
+### Movimento
+Três durações: **120ms** para a página entrar (fade), **150ms** para hover, foco e pressionado, **200ms** para o que abre sobre a tela. `prefers-reduced-motion` zera tudo, inclusive a rolagem por script.
+
+### Ícones
+Um só conjunto (Lucide), **18px**, traço **1,75**, definidos uma vez no `LucideProvider` de `main.tsx`. Exceções deliberadas: setinha de breadcrumb e glifo dentro de pílula (12px), marca do checkbox e ícone de mensagem de erro de campo (16px).
 
 ## 6. Do's and Don'ts
 
@@ -302,20 +323,20 @@ Toda superfície declara os quatro estados, e nenhum deles é um spinner no meio
 - **Do** escolher uma escala por território: compacta no painel, de toque (≥48px de altura) no fluxo do motorista.
 - **Do** manter o piso de 4,5:1 em corpo e placeholder, medido contra o fundo real — inclusive texto semântico sobre seu fundo suave.
 - **Do** declarar os quatro estados de tela (carregando, vazio, erro, rede) antes de considerar uma superfície pronta.
-- **Do** manter sombra só para o que flutua sobre o conteúdo, sempre tingida de carvão.
+- **Do** usar sm para o que repousa, md para o que sobe ou abre sobre o conteúdo e lg para o que cobre a tela — sempre as duas camadas, sempre tingidas do azul-marinho.
 - **Do** alinhar o `theme-color` do `index.html` ao carvão `#0c1e29` — hoje está `#0f172a`, que não é cor deste sistema.
-- **Do** dar transição de 150–250ms com saída suave em mudança de estado, e alternativa em `prefers-reduced-motion`.
+- **Do** dar transição de 120–200ms (página 120, hover 150, overlay 200) com saída suave, e alternativa em `prefers-reduced-motion`.
 
 ### Don't:
 - **Don't** parecer **SaaS genérico dos anos 2020**: gradiente, hero de métrica gigante, grade de cards idênticos com ícone e título, ilustração de pessoinha.
 - **Don't** parecer **sistema de gestão antigo**: cinza sobre cinza, mil campos na mesma tela, tudo com o mesmo peso.
 - **Don't** parecer **app consumer fofo**: ilustração, confete, mascote, emoji, comemoração a cada ação — corrói a credibilidade de um registro que serve de prova.
 - **Don't** parecer **planilha com botão**: tabela crua sem hierarquia, sem estado, sem vazio que ensina.
-- **Don't** usar `border-left` ou `border-right` acima de 1px como faixa colorida em cartão, alerta ou item de lista.
+- **Don't** usar `border-left` ou `border-right` acima de 1px como faixa colorida — salvo a barra de 3px do AlertaCard e dos itens da Fila do dia, que é a gravidade (crítico, atenção, informativo) e nada mais.
 - **Don't** usar gradiente em texto (`background-clip: text`), vidro fosco decorativo ou sombra colorida.
-- **Don't** passar de 16px de raio em cartão, seção ou campo. 24px, 32px e 40px são erro neste sistema.
-- **Don't** combinar borda de 1px com sombra difusa de 16px ou mais no mesmo elemento.
-- **Don't** escrever rótulo em maiúsculas com espaçamento largo acima de cada seção.
+- **Don't** passar de 12px de raio em cartão, seção ou campo. Existem três raios — 8, 12 e pílula — e só eles.
+- **Don't** combinar borda de 1px com sombra md ou lg num elemento parado.
+- **Don't** escrever rótulo em maiúsculas com espaçamento largo acima de cada seção (a exceção é o cabeçalho de coluna de tabela).
 - **Don't** clarear o grafite `#586069` "para elegância" — abaixo de 4,5:1 o texto some no sol.
 - **Don't** usar spinner no meio do conteúdo onde cabe um esqueleto.
 - **Don't** animar entrada de seção por reflexo; movimento aqui comunica mudança de estado, não coreografia.
