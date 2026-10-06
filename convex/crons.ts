@@ -525,7 +525,13 @@ export const revisarVencimentos = internalMutation({
           const doc = await ctx.db.get(
             alerta.referenciaId as Doc<"documentos">["_id"],
           );
-          resolver = !doc || doc.status === "renovado";
+          // Renovado, apagado — ou VIGENTE de novo. O terceiro caso é o da data
+          // corrigida: quem edita o vencimento (erro de digitação, data certa
+          // lida do CRLV) não renova nada, só conserta o dado, e o documento
+          // volta a "vigente". Sem isto o alerta "venceu há 52 dias" ficava
+          // aberto para sempre ao lado de um documento em dia. O status acima
+          // já foi atualizado nesta mesma rodada, então este é o valor vivo.
+          resolver = !doc || doc.status === "renovado" || doc.status === "vigente";
         } else if (alerta.referenciaTabela === "multas") {
           const multa = await ctx.db.get(
             alerta.referenciaId as Doc<"multas">["_id"],

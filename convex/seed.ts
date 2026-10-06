@@ -1,7 +1,10 @@
 import { ConvexError, v } from "convex/values";
 import { internalAction, internalMutation } from "./_generated/server";
+import type { MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
+import { situacaoPorVencimento } from "./documentos";
+import { registrarLog } from "./lib/auditoria";
 import { criarHashPin } from "./lib/pin";
 import { gerarToken } from "./lib/token";
 
@@ -17,16 +20,230 @@ import { gerarToken } from "./lib/token";
 //     npx convex run seed:popular
 //     npx convex run seed:limpar
 //
-// PIN fixo e conhecido (123456) porque o objetivo é entrar rápido. Isso é
+// PIN fixo e conhecido (159753) porque o objetivo é entrar rápido. Isso é
 // exatamente o que não pode existir em produção — daí a recusa quando já houver
-// movimentação real no banco.
+// movimentação real no banco E a trava de ambiente logo abaixo. (Não é 123456:
+// a validação de PIN recusa sequências, e o seed tem que entregar um PIN que o
+// próprio sistema aceitaria.)
+//
+// As DATAS são sempre relativas a hoje. Um seed que grava "vence em 12 dias" uma
+// vez só envelhece: meses depois o banco de desenvolvimento amanhece com CNH,
+// IPVA e revisão vencidos há meses, a Fila toda vermelha, e ninguém sabe se é
+// bug ou dado velho. `popular` e `atualizarDatas` reescrevem as datas a cada
+// execução.
 
-const PIN_DEV = "123456";
+const PIN_DEV = "159753";
 const DIA_MS = 24 * 60 * 60 * 1000;
+const HORA_MS = 60 * 60 * 1000;
+
+// Só estes deployments podem ser semeados ou limpos, E só se tiverem a variável
+// SEED_DEV_PERMITIDO=sim (`npx convex env set SEED_DEV_PERMITIDO sim`, feito só
+// no dev). Produção não tem nenhuma das duas coisas — recusa por padrão.
+const DEPLOYMENTS_DE_DESENVOLVIMENTO = ["usable-bandicoot-954"];
+
+function exigirDesenvolvimento() {
+  const url = process.env.CONVEX_CLOUD_URL ?? "";
+  const eDev = DEPLOYMENTS_DE_DESENVOLVIMENTO.some((d) => url.includes(d));
+  if (!eDev || process.env.SEED_DEV_PERMITIDO !== "sim") {
+    throw new ConvexError(
+      "Recusado: este deployment não é o de desenvolvimento liberado para seed. Nada foi alterado.",
+    );
+  }
+}
+
+// A validade de CNH e de documento é guardada ao meio-dia (Cuiabá, UTC−4) do dia
+// impresso, e o app conta "dias restantes" com Math.ceil. Para a tela mostrar
+// EXATAMENTE `dias`, a validade precisa cair em (agora + (dias−1) dias,
+// agora + dias dias] — o meio-dia que cumpre isso.
+function validadeComDias(agora: number, dias: number): number {
+  const c = new Date(agora - 4 * HORA_MS);
+  const meioDia = (d: number) =>
+    Date.UTC(c.getUTCFullYear(), c.getUTCMonth(), c.getUTCDate() + d, 16, 0, 0);
+  let alvo = meioDia(dias - 1);
+  if (alvo <= agora + (dias - 1) * DIA_MS) alvo = meioDia(dias);
+  return alvo;
+}
+
+// O retrato do demo, em dias a partir de hoje. Uma CNH vencendo em 10 dias e um
+// documento vencendo em 25 (a Fila mostra os dois); o resto em dia, e uma
+// revisão em dia, uma próxima. Nada vencido: vencido é cenário de teste, não o
+// estado de repouso do banco.
+const CNH_DO_DEMO = [
+  { cpf: "52998224725", dias: 10 }, // João Batista da Silva
+  { cpf: "16899535009", dias: 400 }, // Ana Paula Ribeiro
+];
+
+const DOCUMENTOS_DO_DEMO: {
+  placa: string;
+  tipo: "crlv" | "ipva" | "seguro";
+  dias: number;
+  identificador: string;
+  emissora?: string;
+}[] = [
+  { placa: "QBX2A18", tipo: "crlv", dias: 300, identificador: "2026000123456" },
+  { placa: "QBX2A18", tipo: "ipva", dias: 180, identificador: "IPVA-2026" },
+  { placa: "QBX2A18", tipo: "seguro", dias: 210, identificador: "AP-99881234", emissora: "Porto Seguro" },
+  { placa: "RTA5E09", tipo: "crlv", dias: 280, identificador: "2026000654321" },
+  { placa: "RTA5E09", tipo: "ipva", dias: 25, identificador: "IPVA-2026" }, // o vencendo em 25 dias
+  { placa: "RTA5E09", tipo: "seguro", dias: 150, identificador: "AP-99885678", emissora: "Porto Seguro" },
+  { placa: "QAB1C23", tipo: "crlv", dias: 320, identificador: "2026000789012" },
+  { placa: "QAB1C23", tipo: "ipva", dias: 240, identificador: "IPVA-2026" },
+  { placa: "QAB1C23", tipo: "seguro", dias: 190, identificador: "AP-99889012", emissora: "Tokio Marine" },
+];
+
+const PLANOS_DO_DEMO = [
+  // Em dia: feita há 60 dias, 3.000 km rodados — faltam 7.000 km e 120 dias.
+  { placa: "QBX2A18", tipoServico: "Troca de óleo e filtro", intervaloKm: 10_000, intervaloDias: 180, rodadosDesdeUltima: 3_000, ultimaHaDias: 60 },
+  // Em dia: feita há 200 dias — faltam 40.000 km e 165 dias.
+  { placa: "RTA5E09", tipoServico: "Correia dentada", intervaloKm: 60_000, intervaloDias: 365, rodadosDesdeUltima: 20_000, ultimaHaDias: 200 },
+  // Próxima: faltam 300 km — a janela de aviso, sem estar vencida.
+  { placa: "QAB1C23", tipoServico: "Troca de óleo e filtro", intervaloKm: 10_000, intervaloDias: 180, rodadosDesdeUltima: 9_700, ultimaHaDias: 150 },
+];
+
+// Reescreve as datas do demo relativas a `agora`. Idempotente: cria o que falta
+// e corrige o que existe. Não mexe em hodômetro, movimentação nem em nada que
+// seja histórico de uso.
+async function sincronizarDatas(
+  ctx: MutationCtx,
+  empresaId: Id<"empresas">,
+  agora: number,
+) {
+  const resumo = {
+    cnh: [] as string[],
+    documentos: 0,
+    planos: 0,
+    comodato: false,
+    manutencaoPendente: false,
+  };
+
+  for (const c of CNH_DO_DEMO) {
+    const motorista = await ctx.db
+      .query("motoristas")
+      .withIndex("by_empresa_cpf", (q) =>
+        q.eq("empresaId", empresaId).eq("cpf", c.cpf),
+      )
+      .first();
+    if (!motorista) continue;
+    await ctx.db.patch(motorista._id, { cnhValidade: validadeComDias(agora, c.dias) });
+    resumo.cnh.push(`${motorista.nome}: ${c.dias} dias`);
+  }
+
+  const veiculoPorPlaca = new Map<string, Doc<"veiculos">>();
+  for (const placa of new Set([
+    ...DOCUMENTOS_DO_DEMO.map((d) => d.placa),
+    ...PLANOS_DO_DEMO.map((p) => p.placa),
+  ])) {
+    const v = await ctx.db
+      .query("veiculos")
+      .withIndex("by_empresa_placa", (q) =>
+        q.eq("empresaId", empresaId).eq("placa", placa),
+      )
+      .first();
+    if (v) veiculoPorPlaca.set(placa, v);
+  }
+
+  for (const d of DOCUMENTOS_DO_DEMO) {
+    const veiculo = veiculoPorPlaca.get(d.placa);
+    if (!veiculo) continue;
+    const vencimentoEm = validadeComDias(agora, d.dias);
+    const { status } = situacaoPorVencimento(vencimentoEm, agora);
+    const existentes = await ctx.db
+      .query("documentos")
+      .withIndex("by_veiculo", (q) => q.eq("veiculoId", veiculo._id))
+      .collect();
+    const atual = existentes.find((x) => x.tipo === d.tipo && x.status !== "renovado");
+    if (atual) {
+      await ctx.db.patch(atual._id, { vencimentoEm, status });
+    } else {
+      await ctx.db.insert("documentos", {
+        empresaId,
+        escopo: "veiculo",
+        veiculoId: veiculo._id,
+        tipo: d.tipo,
+        identificador: d.identificador,
+        emissora: d.emissora,
+        vencimentoEm,
+        responsavelFinanceiro: "empresa",
+        status,
+      });
+    }
+    resumo.documentos++;
+  }
+
+  for (const p of PLANOS_DO_DEMO) {
+    const veiculo = veiculoPorPlaca.get(p.placa);
+    if (!veiculo) continue;
+    const ultimaEmKm = Math.max(0, veiculo.hodometroAtual - p.rodadosDesdeUltima);
+    const ultimaEmData = agora - p.ultimaHaDias * DIA_MS;
+    const campos = {
+      intervaloKm: p.intervaloKm,
+      intervaloDias: p.intervaloDias,
+      ultimaEmKm,
+      ultimaEmData,
+      proximaEmKm: ultimaEmKm + p.intervaloKm,
+      proximaEmData: ultimaEmData + p.intervaloDias * DIA_MS,
+      ativo: true,
+    };
+    const existentes = await ctx.db
+      .query("planosPreventivos")
+      .withIndex("by_veiculo", (q) => q.eq("veiculoId", veiculo._id))
+      .collect();
+    const atual = existentes.find((x) => x.tipoServico === p.tipoServico);
+    if (atual) {
+      await ctx.db.patch(atual._id, campos);
+    } else {
+      await ctx.db.insert("planosPreventivos", {
+        empresaId,
+        veiculoId: veiculo._id,
+        tipoServico: p.tipoServico,
+        responsavelFinanceiro: "empresa",
+        ...campos,
+      });
+    }
+    resumo.planos++;
+  }
+
+  // O comodato do demo (Ana em RTA5E09) e o serviço dela sem comprovante: sem
+  // refresh, o contrato "aberto em 02/08 sem nenhum check-in" amanhece com
+  // atraso de meses e a Fila ganha dois itens críticos que são só dado velho.
+  // O contrato fica aberto há 5 dias (o primeiro check-in vence em 2, sem
+  // atraso) e a manutenção pendente é de 11 dias atrás. Um check-in de verdade
+  // precisa de foto no armazenamento, que uma mutation não consegue gravar.
+  const rta = veiculoPorPlaca.get("RTA5E09");
+  if (rta) {
+    const contratos = await ctx.db
+      .query("contratosComodato")
+      .withIndex("by_veiculo_inicio", (q) => q.eq("veiculoId", rta._id))
+      .collect();
+    const contrato = contratos.find(
+      (c) => c.numero === "CMD-2026-001" && c.status === "ativo",
+    );
+    if (contrato) {
+      await ctx.db.patch(contrato._id, { inicioEm: agora - 5 * DIA_MS });
+      resumo.comodato = true;
+    }
+    const servicos = await ctx.db
+      .query("manutencoes")
+      .withIndex("by_veiculo_data", (q) => q.eq("veiculoId", rta._id))
+      .collect();
+    const pastilhas = servicos.find(
+      (m) =>
+        m.descricao === "Troca das pastilhas de freio dianteiras" &&
+        m.statusComprovacao === "pendente",
+    );
+    if (pastilhas) {
+      await ctx.db.patch(pastilhas._id, { dataEm: agora - 11 * DIA_MS });
+      resumo.manutencaoPendente = true;
+    }
+  }
+
+  return resumo;
+}
 
 export const popular = internalMutation({
   args: { confirmo: v.optional(v.boolean()) },
   handler: async (ctx, args) => {
+    exigirDesenvolvimento();
     const empresa = await ctx.db
       .query("empresas")
       .withIndex("by_ativo", (q) => q.eq("ativo", true))
@@ -132,7 +349,7 @@ export const popular = internalMutation({
         perfilId: perfilInterno._id,
         cnhNumero: "04212345678",
         cnhCategoria: "D",
-        cnhValidade: agora + 45 * 24 * 60 * 60 * 1000, // vencendo: exercita o aviso
+        cnhValidade: agora + 45 * DIA_MS, // ajustada por sincronizarDatas
       },
       {
         nome: "Ana Paula Ribeiro",
@@ -142,7 +359,7 @@ export const popular = internalMutation({
         perfilId: perfilRevendedor._id,
         cnhNumero: "04298765432",
         cnhCategoria: "B",
-        cnhValidade: agora + 400 * 24 * 60 * 60 * 1000,
+        cnhValidade: agora + 400 * DIA_MS, // ajustada por sincronizarDatas
       },
     ];
 
@@ -253,52 +470,6 @@ export const popular = internalMutation({
       }
     }
 
-    // ── Documentos: um vencendo e um vencido, de propósito ──────────────
-    // Seed com tudo em dia não testa nada. Estes dois exercitam o caminho do
-    // alerta e deixam a tela de documentos com o que ela precisa mostrar.
-    const documentos = [
-      {
-        veiculoId: veiculoIds[0],
-        tipo: "crlv" as const,
-        identificador: "2026000123456",
-        vencimentoEm: agora + 12 * DIA_MS, // vencendo
-      },
-      {
-        veiculoId: veiculoIds[1],
-        tipo: "ipva" as const,
-        identificador: "IPVA-2026",
-        vencimentoEm: agora - 9 * DIA_MS, // vencido
-      },
-      {
-        veiculoId: veiculoIds[0],
-        tipo: "seguro" as const,
-        identificador: "AP-99881234",
-        emissora: "Porto Seguro",
-        vencimentoEm: agora + 210 * DIA_MS, // vigente
-      },
-    ];
-
-    for (const d of documentos) {
-      if (!d.veiculoId) continue;
-      const jaTem = await ctx.db
-        .query("documentos")
-        .withIndex("by_veiculo", (q) => q.eq("veiculoId", d.veiculoId))
-        .collect();
-      if (jaTem.some((x) => x.tipo === d.tipo)) continue;
-
-      await ctx.db.insert("documentos", {
-        empresaId: empresa._id,
-        escopo: "veiculo",
-        veiculoId: d.veiculoId,
-        tipo: d.tipo,
-        identificador: d.identificador,
-        emissora: "emissora" in d ? d.emissora : undefined,
-        vencimentoEm: d.vencimentoEm,
-        responsavelFinanceiro: "empresa",
-        status: d.vencimentoEm < agora ? "vencido" : "vigente",
-      });
-    }
-
     // ── Abastecimentos: dois tanques cheios, para o km/l existir ────────
     // Um abastecimento sozinho não produz consumo — ele é a base do próximo.
     // Com só um no banco, a tela de combustível nasce vazia e parece quebrada.
@@ -351,58 +522,6 @@ export const popular = internalMutation({
       }
     }
 
-    // ── Manutenção: um plano perto de vencer e um já vencido ───────────
-    // Seed com tudo em dia não testa nada. O primeiro plano vence por KM com o
-    // prazo em dia — o caso que a planilha erra, porque ela só conta um dos
-    // dois. O segundo já venceu por tempo.
-    const planosSeed = [
-      {
-        veiculoId: veiculoIds[0],
-        tipoServico: "Troca de óleo e filtro",
-        intervaloKm: 10_000,
-        intervaloDias: 180,
-        atrasoKm: 9_800, // faltam 200 km: dentro da janela de aviso
-        ultimaHaDias: 150,
-      },
-      {
-        veiculoId: veiculoIds[1],
-        tipoServico: "Correia dentada",
-        intervaloKm: 60_000,
-        intervaloDias: 365,
-        atrasoKm: 20_000, // longe pelo km…
-        ultimaHaDias: 400, // …e vencido pelo tempo
-      },
-    ];
-
-    for (const p of planosSeed) {
-      if (!p.veiculoId) continue;
-      const jaTem = await ctx.db
-        .query("planosPreventivos")
-        .withIndex("by_veiculo", (q) => q.eq("veiculoId", p.veiculoId))
-        .collect();
-      if (jaTem.some((x) => x.tipoServico === p.tipoServico)) continue;
-
-      const veiculo = await ctx.db.get(p.veiculoId);
-      if (!veiculo) continue;
-
-      const ultimaEmKm = Math.max(0, veiculo.hodometroAtual - p.atrasoKm);
-      const ultimaEmData = agora - p.ultimaHaDias * DIA_MS;
-
-      await ctx.db.insert("planosPreventivos", {
-        empresaId: empresa._id,
-        veiculoId: p.veiculoId,
-        tipoServico: p.tipoServico,
-        intervaloKm: p.intervaloKm,
-        intervaloDias: p.intervaloDias,
-        ultimaEmKm,
-        ultimaEmData,
-        proximaEmKm: ultimaEmKm + p.intervaloKm,
-        proximaEmData: ultimaEmData + p.intervaloDias * DIA_MS,
-        responsavelFinanceiro: "empresa",
-        ativo: true,
-      });
-    }
-
     // Um serviço pago pelo motorista e ainda sem comprovante: é o estado que a
     // fila de conferência do gestor existe para resolver.
     if (veiculoIds[1] && motoristaIds[1]) {
@@ -434,6 +553,9 @@ export const popular = internalMutation({
     // `ctx.storage.store` (a foto é obrigatória) só existe em actions, e esta
     // é uma internalMutation.
 
+    // Documentos, planos preventivos e CNH: sempre relativos a hoje.
+    const datas = await sincronizarDatas(ctx, empresa._id, agora);
+
     // Os links do QR, que é o que se abre no celular para testar.
     const veiculos = await Promise.all(veiculoIds.map((id) => ctx.db.get(id)));
     const links = veiculos
@@ -446,12 +568,177 @@ export const popular = internalMutation({
     return {
       empresa: empresa.nome,
       criados,
+      datas,
       pinDeTodos: PIN_DEV,
       cpfs: pessoas.map((p) => ({ nome: p.nome, cpf: p.cpf })),
       links,
     };
   },
 });
+
+// Reescreve só as datas (CNH, documentos, planos) relativas a hoje, sem criar
+// veículo nem motorista. É o que se roda quando o banco de desenvolvimento
+// "envelheceu":
+//
+//     npx convex run seed:atualizarDatas
+//     npx convex run crons:revisarVencimentos   (regera status e alertas)
+export const atualizarDatas = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    exigirDesenvolvimento();
+    const empresa = await ctx.db
+      .query("empresas")
+      .withIndex("by_ativo", (q) => q.eq("ativo", true))
+      .first();
+    if (!empresa) throw new ConvexError("Nenhuma empresa ativa.");
+    return await sincronizarDatas(ctx, empresa._id, Date.now());
+  },
+});
+
+// Apaga resíduos de TESTE por id — nunca por varredura. Cada registro é
+// conferido contra a assinatura de um registro de teste antes de sair; se um id
+// aponta para algo que não parece teste, a mutation inteira para e nada é
+// apagado. Existe porque o app não oferece exclusão de movimentação e o que um
+// teste automatizado deixa para trás (saída, checklist, fotos) precisa de um
+// jeito auditável de sair do desenvolvimento.
+//
+//     npx convex run seed:removerResiduosDeTeste '{"movimentacoes":["…"], …}'
+export const removerResiduosDeTeste = internalMutation({
+  args: {
+    movimentacoes: v.optional(v.array(v.id("movimentacoes"))),
+    checklists: v.optional(v.array(v.id("checklists"))),
+    avarias: v.optional(v.array(v.id("avarias"))),
+    motoristas: v.optional(v.array(v.id("motoristas"))),
+    arquivos: v.optional(v.array(v.id("_storage"))),
+  },
+  handler: async (ctx, args) => {
+    exigirDesenvolvimento();
+    const EH_TESTE = /^teste automatizado/i;
+    const recusar = (que: string) => {
+      throw new ConvexError(
+        `Recusado: ${que} não tem cara de registro de teste. Nada foi apagado.`,
+      );
+    };
+
+    const idsMovimentacao = new Set<string>(args.movimentacoes ?? []);
+    const removidos = { movimentacoes: 0, checklists: 0, avarias: 0, motoristas: 0, sessoes: 0, acessos: 0, arquivos: 0 };
+    let empresaId: Id<"empresas"> | null = null;
+
+    // 1. Conferência de TUDO antes de apagar qualquer coisa.
+    for (const id of args.movimentacoes ?? []) {
+      const m = await ctx.db.get(id);
+      if (!m) recusar(`a movimentação ${id} (já não existe)`);
+      const motorista = await ctx.db.get(m!.motoristaId);
+      if (!EH_TESTE.test(m!.destino) || !EH_TESTE.test(motorista?.nome ?? "")) {
+        recusar(`a movimentação ${id}`);
+      }
+      empresaId = m!.empresaId;
+    }
+    for (const id of args.checklists ?? []) {
+      const c = await ctx.db.get(id);
+      if (!c) recusar(`o checklist ${id} (já não existe)`);
+      // Ou pertence a uma movimentação de teste que sai junto, ou é órfão
+      // (sem movimentação e sem contrato) — nunca o checklist de uma saída ou de
+      // um comodato que existem de verdade.
+      const deTeste = c!.movimentacaoId && idsMovimentacao.has(c!.movimentacaoId);
+      const orfao = !c!.movimentacaoId && !c!.contratoId;
+      if (!deTeste && !orfao) recusar(`o checklist ${id}`);
+      empresaId = c!.empresaId;
+    }
+    for (const id of args.avarias ?? []) {
+      const a = await ctx.db.get(id);
+      if (!a) recusar(`a avaria ${id} (já não existe)`);
+      if (!EH_TESTE.test(a!.descricao)) recusar(`a avaria ${id}`);
+      empresaId = a!.empresaId;
+    }
+    for (const id of args.motoristas ?? []) {
+      const m = await ctx.db.get(id);
+      if (!m) recusar(`o motorista ${id} (já não existe)`);
+      if (!EH_TESTE.test(m!.nome) || m!.ativo) recusar(`o motorista ${id}`);
+      empresaId = m!.empresaId;
+    }
+
+    // 2. Apaga, de dentro para fora.
+    for (const id of args.checklists ?? []) {
+      const c = (await ctx.db.get(id))!;
+      for (const f of c.fotos ?? []) {
+        if (f.storageId) await ctx.storage.delete(f.storageId).catch(() => {});
+      }
+      await ctx.db.delete(id);
+      removidos.checklists++;
+    }
+    for (const id of args.movimentacoes ?? []) {
+      const m = (await ctx.db.get(id))!;
+      for (const f of [m.fotoPainelSaidaId, m.fotoPainelRetornoId]) {
+        if (f) await ctx.storage.delete(f).catch(() => {});
+      }
+      await ctx.db.delete(id);
+      removidos.movimentacoes++;
+    }
+    for (const id of args.avarias ?? []) {
+      const a = (await ctx.db.get(id))!;
+      await ctx.storage.delete(a.fotoId).catch(() => {});
+      await ctx.db.delete(id);
+      removidos.avarias++;
+    }
+    for (const id of args.motoristas ?? []) {
+      const sessoes = await ctx.db
+        .query("sessoesMotorista")
+        .withIndex("by_motorista", (q) => q.eq("motoristaId", id))
+        .collect();
+      for (const x of sessoes) {
+        await ctx.db.delete(x._id);
+        removidos.sessoes++;
+      }
+      const acessos = await ctx.db
+        .query("permissoesVeiculo")
+        .withIndex("by_motorista", (q) => q.eq("motoristaId", id))
+        .collect();
+      for (const x of acessos) {
+        await ctx.db.delete(x._id);
+        removidos.acessos++;
+      }
+      await ctx.db.delete(id);
+      removidos.motoristas++;
+    }
+    // Arquivos soltos: só se nada mais aponta para eles.
+    for (const id of args.arquivos ?? []) {
+      const usado = await arquivoEmUso(ctx, id);
+      if (usado) recusar(`o arquivo ${id} (ainda é usado por ${usado})`);
+      await ctx.storage.delete(id).catch(() => {});
+      removidos.arquivos++;
+    }
+
+    if (empresaId) {
+      await registrarLog(ctx, {
+        empresaId,
+        tabela: "seed",
+        registroId: "limpeza-de-desenvolvimento",
+        acao: "alterar",
+        autorTipo: "sistema",
+        autorId: "seed:limpeza-dev",
+        depois: { removido: true, ...removidos },
+      });
+    }
+    return removidos;
+  },
+});
+
+// Algum registro ainda aponta para este arquivo? Varre as tabelas que guardam
+// arquivo — pequeno, dev-only, e prefere pecar por recusar.
+async function arquivoEmUso(ctx: MutationCtx, id: Id<"_storage">): Promise<string | null> {
+  const procura = (valor: unknown): boolean =>
+    valor === id ||
+    (Array.isArray(valor) && valor.some(procura)) ||
+    (!!valor && typeof valor === "object" && Object.values(valor).some(procura));
+  const tabelas = ["movimentacoes", "checklists", "avarias", "abastecimentos", "manutencoes", "documentos", "multas", "despesasViagem", "checkIns"] as const;
+  for (const t of tabelas) {
+    for (const linha of await ctx.db.query(t).collect()) {
+      if (procura(linha)) return `${t}/${linha._id}`;
+    }
+  }
+  return null;
+}
 
 // Avaria: um registro aberto, pra tela `/avarias` não nascer vazia.
 //
@@ -464,6 +751,7 @@ export const popular = internalMutation({
 export const popularAvaria = internalAction({
   args: {},
   handler: async (ctx): Promise<{ avariaId: Id<"avarias"> }> => {
+    exigirDesenvolvimento(); // antes de gravar o arquivo, para não deixar órfão
     const fotoId = await ctx.storage.store(
       new Blob(["foto de seed — avaria de desenvolvimento"]),
     );
@@ -476,6 +764,7 @@ export const popularAvaria = internalAction({
 export const inserirAvariaSeed = internalMutation({
   args: { fotoId: v.id("_storage") },
   handler: async (ctx, args) => {
+    exigirDesenvolvimento();
     const empresa = await ctx.db
       .query("empresas")
       .withIndex("by_ativo", (q) => q.eq("ativo", true))
@@ -530,6 +819,7 @@ export const inserirAvariaSeed = internalMutation({
 export const limpar = internalMutation({
   args: {},
   handler: async (ctx) => {
+    exigirDesenvolvimento();
     const empresa = await ctx.db
       .query("empresas")
       .withIndex("by_ativo", (q) => q.eq("ativo", true))

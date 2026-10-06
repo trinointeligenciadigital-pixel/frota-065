@@ -371,6 +371,72 @@ describe("saída bloqueada: regra única da tela e do servidor", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────
+// Alerta de documento: dá baixa quando o documento volta a estar em dia.
+// O caso real: o dev tinha "CRLV de QBX2A18 venceu há 52 dias" aberto ao lado
+// de um CRLV com 320 dias, porque a data foi corrigida (não renovada) e a baixa
+// só olhava "renovado".
+// ─────────────────────────────────────────────────────────────────────────
+describe("alerta de documento: baixa automática", () => {
+  async function comCrlv(vencimentoEm: number) {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    const documentoId = await t.run(async (ctx) => {
+      return await ctx.db.insert("documentos", {
+        empresaId: base.empresaId,
+        escopo: "veiculo",
+        veiculoId: base.veiculoId,
+        tipo: "crlv",
+        vencimentoEm,
+        responsavelFinanceiro: "empresa",
+        status: "vigente",
+      });
+    });
+    return { t, documentoId };
+  }
+  const alertasDoDocumento = (
+    t: ReturnType<typeof convexTest>,
+    documentoId: Id<"documentos">,
+  ) =>
+    t.run(async (ctx) =>
+      (await ctx.db.query("alertas").collect()).filter(
+        (a) => a.referenciaId === documentoId,
+      ),
+    );
+
+  test("vencido gera alerta; corrigir a data para o futuro e rodar o cron resolve", async () => {
+    const { t, documentoId } = await comCrlv(Date.now() - 52 * DIA);
+
+    await t.mutation(internal.crons.revisarVencimentos, {});
+    const aberto = await alertasDoDocumento(t, documentoId);
+    expect(aberto).toHaveLength(1);
+    expect(aberto[0].tipo).toBe("documento_vencido");
+    expect(aberto[0].resolvidoEm).toBeUndefined();
+
+    // A data estava errada: quem edita não renova nada, só conserta o dado.
+    await t.run(async (ctx) => {
+      await ctx.db.patch(documentoId, { vencimentoEm: Date.now() + 320 * DIA });
+    });
+    await t.mutation(internal.crons.revisarVencimentos, {});
+
+    const depois = await alertasDoDocumento(t, documentoId);
+    expect(depois).toHaveLength(1);
+    expect(depois[0].resolvidoEm).toBeDefined();
+  });
+
+  test("documento ainda vencendo mantém o alerta aberto", async () => {
+    const { t, documentoId } = await comCrlv(Date.now() + 12 * DIA);
+
+    await t.mutation(internal.crons.revisarVencimentos, {});
+    await t.mutation(internal.crons.revisarVencimentos, {});
+
+    const alertas = await alertasDoDocumento(t, documentoId);
+    expect(alertas).toHaveLength(1);
+    expect(alertas[0].tipo).toBe("documento_vencendo");
+    expect(alertas[0].resolvidoEm).toBeUndefined();
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
 // Veículo em comodato com OUTRA pessoa: saída, abastecimento e manutenção
 // ficam bloqueados — só o comodatário lança. Avaria nunca. Uma função para a
 // tela e para o servidor (lib/acoesDoMotorista.ts), com TODOS os motivos.
