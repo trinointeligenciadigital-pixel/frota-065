@@ -1,6 +1,6 @@
 import type { Doc } from "../_generated/dataModel";
 import { corrigirPluralNoTexto, dias } from "./plural";
-import { diasParaVencerCnh } from "./saida";
+import { diasParaVencerCnh } from "./acoesDoMotorista";
 
 // Quem lê a fila do dia é o gestor, mas o alerta nasce para quem ele avisa: o
 // da CNH e o do check-in atrasado são gravados para o MOTORISTA ("Sua CNH

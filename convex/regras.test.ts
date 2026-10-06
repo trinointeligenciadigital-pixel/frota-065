@@ -10,7 +10,7 @@ import {
   sugerirCondutor,
 } from "./lib/multas";
 import { situacaoDoPlano } from "./lib/manutencao";
-import { bloqueioDeSaida } from "./lib/saida";
+import { bloqueiosDaAcao } from "./lib/acoesDoMotorista";
 import { mensagemParaGestor } from "./lib/alertas";
 import {
   classificarFato,
@@ -259,14 +259,13 @@ describe("saída bloqueada: regra única da tela e do servidor", () => {
     await abrirSessao(t, base, base.joao, "sessao-joao");
     await comodatoDaAna(t, base);
 
-    const bloqueio = await t.query(api.movimentacoes.bloqueioDeSaidaDaSessao, {
+    const bloqueios = await t.query(api.acoesMotorista.bloqueios, {
       token: "sessao-joao",
       agora: Date.now(),
     });
-    expect(bloqueio).toEqual({
-      motivo: "comodato",
-      mensagem: "Veículo em comodato com Ana.",
-    });
+    expect(bloqueios?.saida).toEqual([
+      { motivo: "comodato", mensagem: "Veículo em comodato com Ana." },
+    ]);
 
     // A recusa é a mesma mensagem e carrega o código que a tela usa para
     // trocar "Iniciar saída" por "Voltar".
@@ -274,7 +273,7 @@ describe("saída bloqueada: regra única da tela e do servidor", () => {
       data: {
         codigo: "SAIDA_BLOQUEADA",
         motivo: "comodato",
-        mensagem: bloqueio?.mensagem,
+        mensagem: bloqueios?.saida[0].mensagem,
       },
     });
   });
@@ -287,14 +286,17 @@ describe("saída bloqueada: regra única da tela e do servidor", () => {
       await ctx.db.patch(base.veiculoId, { status: "manutencao" });
     });
 
-    const bloqueio = await t.query(api.movimentacoes.bloqueioDeSaidaDaSessao, {
+    const bloqueios = await t.query(api.acoesMotorista.bloqueios, {
       token: "sessao-joao",
       agora: Date.now(),
     });
-    expect(bloqueio?.motivo).toBe("manutencao");
+    expect(bloqueios?.saida.map((b) => b.motivo)).toEqual(["manutencao"]);
 
     await expect(tentarAbrir(t)).rejects.toMatchObject({
-      data: { codigo: "SAIDA_BLOQUEADA", mensagem: bloqueio?.mensagem },
+      data: {
+        codigo: "SAIDA_BLOQUEADA",
+        mensagem: bloqueios?.saida[0].mensagem,
+      },
     });
   });
 
@@ -303,11 +305,16 @@ describe("saída bloqueada: regra única da tela e do servidor", () => {
     const base = await cenario(t);
     await abrirSessao(t, base, base.joao, "sessao-joao");
 
-    const bloqueio = await t.query(api.movimentacoes.bloqueioDeSaidaDaSessao, {
+    const bloqueios = await t.query(api.acoesMotorista.bloqueios, {
       token: "sessao-joao",
       agora: Date.now(),
     });
-    expect(bloqueio).toBeNull();
+    expect(bloqueios).toEqual({
+      saida: [],
+      abastecimento: [],
+      manutencao: [],
+      avaria: [],
+    });
     await tentarAbrir(t);
   });
 
@@ -319,11 +326,11 @@ describe("saída bloqueada: regra única da tela e do servidor", () => {
       await ctx.db.patch(base.joao, { cnhValidade: Date.now() - 40 * DIA });
     });
 
-    const bloqueio = await t.query(api.movimentacoes.bloqueioDeSaidaDaSessao, {
+    const bloqueios = await t.query(api.acoesMotorista.bloqueios, {
       token: "sessao-joao",
       agora: Date.now(),
     });
-    expect(bloqueio).toBeNull();
+    expect(bloqueios?.saida).toEqual([]);
     await tentarAbrir(t); // não lança
   });
 
@@ -338,13 +345,15 @@ describe("saída bloqueada: regra única da tela e do servidor", () => {
       await ctx.db.patch(base.joao, { cnhValidade: validade });
       const joao = (await ctx.db.get(base.joao))!;
       const veiculo = (await ctx.db.get(base.veiculoId))!;
-      const consulta = (agora: number) =>
-        bloqueioDeSaida(ctx, {
-          motorista: joao,
-          veiculo,
-          agora,
-          bloquearCnhVencida: true,
-        });
+      const consulta = async (agora: number) =>
+        (
+          await bloqueiosDaAcao(ctx, "saida", {
+            motorista: joao,
+            veiculo,
+            agora,
+            bloquearCnhVencida: true,
+          })
+        )[0] ?? null;
       return {
         // 17/09 às 17h Cuiabá (21h UTC): já passou o dia seguinte ao meio-dia.
         vencida: await consulta(Date.UTC(2026, 8, 17, 21, 0, 0)),
@@ -358,6 +367,225 @@ describe("saída bloqueada: regra única da tela e do servidor", () => {
       mensagem: "CNH vencida em 16/09. Procure o gestor.",
     });
     expect(resultado.venceHoje).toBeNull();
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// Veículo em comodato com OUTRA pessoa: saída, abastecimento e manutenção
+// ficam bloqueados — só o comodatário lança. Avaria nunca. Uma função para a
+// tela e para o servidor (lib/acoesDoMotorista.ts), com TODOS os motivos.
+// ─────────────────────────────────────────────────────────────────────────
+describe("ações do motorista em veículo em comodato", () => {
+  async function comodatoDaAna(
+    t: ReturnType<typeof convexTest>,
+    base: Awaited<ReturnType<typeof cenario>>,
+  ) {
+    await t.run(async (ctx) => {
+      await ctx.db.insert("contratosComodato", {
+        empresaId: base.empresaId,
+        numero: "C-010",
+        veiculoId: base.veiculoId,
+        motoristaId: base.ana,
+        inicioEm: Date.now() - 10 * DIA,
+        hodometroEntrega: 100_000,
+        status: "ativo",
+        manutencaoPorConta: "comodatario",
+        combustivelPorConta: "comodatario",
+        multasPorConta: "comodatario",
+        seguroPorConta: "empresa",
+        documentacaoPorConta: "empresa",
+        avariasPorConta: "comodatario",
+        checkInCadaDias: 7,
+        abertoPor: "clerk_admin",
+      });
+    });
+  }
+
+  const abastecer = (t: ReturnType<typeof convexTest>, token: string) =>
+    t.mutation(api.abastecimentos.registrar, {
+      token,
+      hodometro: 100_100,
+      litros: 40,
+      valorTotal: 24_000,
+      tipoCombustivel: "diesel",
+      tanqueCheio: true,
+    });
+
+  const lancarManutencao = (t: ReturnType<typeof convexTest>, token: string) =>
+    t.mutation(api.manutencoes.registrar, {
+      token,
+      tipo: "corretiva",
+      descricao: "Troca das pastilhas de freio",
+      hodometro: 100_100,
+    });
+
+  test("outra pessoa: saída, abastecimento e manutenção bloqueados, avaria livre — a tela e o servidor dizem o mesmo", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+    await comodatoDaAna(t, base);
+
+    const bloqueios = await t.query(api.acoesMotorista.bloqueios, {
+      token: "sessao-joao",
+      agora: Date.now(),
+    });
+    expect(bloqueios?.saida.map((b) => b.motivo)).toEqual(["comodato"]);
+    expect(bloqueios?.abastecimento).toEqual([
+      {
+        motivo: "comodato",
+        mensagem:
+          "Veículo em comodato com Ana. Só o comodatário registra abastecimento.",
+      },
+    ]);
+    expect(bloqueios?.manutencao).toEqual([
+      {
+        motivo: "comodato",
+        mensagem:
+          "Veículo em comodato com Ana. Só o comodatário registra manutenção.",
+      },
+    ]);
+    expect(bloqueios?.avaria).toEqual([]);
+
+    // O servidor recusa com o mesmo texto que a tela mostra, e não grava nada.
+    await expect(abastecer(t, "sessao-joao")).rejects.toMatchObject({
+      data: {
+        codigo: "ACAO_BLOQUEADA",
+        mensagem: bloqueios?.abastecimento[0].mensagem,
+      },
+    });
+    await expect(lancarManutencao(t, "sessao-joao")).rejects.toMatchObject({
+      data: {
+        codigo: "ACAO_BLOQUEADA",
+        mensagem: bloqueios?.manutencao[0].mensagem,
+      },
+    });
+    const gravado = await t.run(async (ctx) => ({
+      abastecimentos: (await ctx.db.query("abastecimentos").collect()).length,
+      manutencoes: (await ctx.db.query("manutencoes").collect()).length,
+      hodometro: (await ctx.db.get(base.veiculoId))?.hodometroAtual,
+    }));
+    expect(gravado).toEqual({
+      abastecimentos: 0,
+      manutencoes: 0,
+      hodometro: 100_000, // a recusa vem antes de avançar o hodômetro
+    });
+  });
+
+  test("avaria nunca é bloqueada, mesmo em comodato de outra pessoa", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+    await comodatoDaAna(t, base);
+
+    const fotoId = await t.run(
+      async (ctx) => await ctx.storage.store(new Blob(["foto"])),
+    );
+    await t.mutation(api.avarias.registrar, {
+      token: "sessao-joao",
+      descricao: "Retrovisor quebrado no estacionamento",
+      gravidade: "leve",
+      fotoId,
+    });
+
+    const avarias = await t.run(
+      async (ctx) => (await ctx.db.query("avarias").collect()).length,
+    );
+    expect(avarias).toBe(1);
+  });
+
+  test("o comodatário lança abastecimento e manutenção normalmente", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.ana, "sessao-ana");
+    await comodatoDaAna(t, base);
+
+    const bloqueios = await t.query(api.acoesMotorista.bloqueios, {
+      token: "sessao-ana",
+      agora: Date.now(),
+    });
+    expect(bloqueios?.abastecimento).toEqual([]);
+    expect(bloqueios?.manutencao).toEqual([]);
+    expect(bloqueios?.avaria).toEqual([]);
+    // A saída continua fora do fluxo dele: o dele é o check-in.
+    expect(bloqueios?.saida.map((b) => b.motivo)).toEqual(["comodato"]);
+
+    await abastecer(t, "sessao-ana");
+    await lancarManutencao(t, "sessao-ana");
+    const gravado = await t.run(async (ctx) => ({
+      abastecimentos: (await ctx.db.query("abastecimentos").collect()).length,
+      manutencoes: (await ctx.db.query("manutencoes").collect()).length,
+    }));
+    expect(gravado).toEqual({ abastecimentos: 1, manutencoes: 1 });
+  });
+
+  test("sem comodato, qualquer motorista com acesso abastece e lança manutenção (nada mudou)", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+
+    await abastecer(t, "sessao-joao");
+    await lancarManutencao(t, "sessao-joao");
+  });
+
+  test("vários motivos: todos aparecem, um por linha, na tela e no erro do servidor", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+    await comodatoDaAna(t, base);
+    await t.run(async (ctx) => {
+      await ctx.db.patch(base.veiculoId, { status: "manutencao" });
+    });
+
+    const bloqueios = await t.query(api.acoesMotorista.bloqueios, {
+      token: "sessao-joao",
+      agora: Date.now(),
+    });
+    // Na ordem do que o motorista resolve: o que é do veículo, oficina antes de comodato.
+    expect(bloqueios?.saida).toEqual([
+      {
+        motivo: "manutencao",
+        mensagem: "Veículo parado para manutenção. Procure o gestor.",
+      },
+      { motivo: "comodato", mensagem: "Veículo em comodato com Ana." },
+    ]);
+
+    await expect(
+      t.mutation(api.movimentacoes.abrir, {
+        token: "sessao-joao",
+        tipoUso: "interno",
+        destino: "Centro",
+        hodometroSaida: 100_500,
+      }),
+    ).rejects.toMatchObject({
+      data: {
+        codigo: "SAIDA_BLOQUEADA",
+        motivos: ["manutencao", "comodato"],
+        mensagem:
+          "Veículo parado para manutenção. Procure o gestor.\nVeículo em comodato com Ana.",
+      },
+    });
+  });
+
+  test("com a chave de CNH ligada, os três motivos da saída aparecem juntos", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await comodatoDaAna(t, base);
+
+    const motivos = await t.run(async (ctx) => {
+      await ctx.db.patch(base.joao, { cnhValidade: Date.now() - 40 * DIA });
+      await ctx.db.patch(base.veiculoId, { status: "manutencao" });
+      const joao = (await ctx.db.get(base.joao))!;
+      const veiculo = (await ctx.db.get(base.veiculoId))!;
+      return (
+        await bloqueiosDaAcao(ctx, "saida", {
+          motorista: joao,
+          veiculo,
+          agora: Date.now(),
+          bloquearCnhVencida: true,
+        })
+      ).map((b) => b.motivo);
+    });
+    expect(motivos).toEqual(["cnh_vencida", "manutencao", "comodato"]);
   });
 });
 

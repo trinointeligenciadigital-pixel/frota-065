@@ -274,7 +274,7 @@ export function MotoristaSaida({
             role="alert"
             titulo="A saída não foi aberta."
           >
-            {erro}
+            <span className="whitespace-pre-line">{erro}</span>
           </AlertaCard>
         ) : (
           <AlertaCard severidade="critico" role="alert">

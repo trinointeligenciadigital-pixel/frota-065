@@ -9,7 +9,7 @@ import {
 } from "./lib/auth";
 import { registrarLog } from "./lib/auditoria";
 import { avancarHodometro } from "./lib/hodometro";
-import { bloqueioDeSaida, exigirSaidaLiberada } from "./lib/saida";
+import { bloqueiosDaAcao, exigirAcaoLiberada } from "./lib/acoesDoMotorista";
 import { gravarChecklist, preenchimentoChecklist } from "./lib/checklist";
 import {
   movimentacaoAbertaDoMotorista,
@@ -72,10 +72,15 @@ export const abrir = mutation({
     }
 
     // A mesma função que a tela usa para desabilitar o botão (ver
-    // lib/saida.ts): manutenção, comodato e — quando a chave estiver ligada —
-    // CNH vencida.
-    exigirSaidaLiberada(
-      await bloqueioDeSaida(ctx, { motorista, veiculo, agora: Date.now() }),
+    // lib/acoesDoMotorista.ts): manutenção, comodato e — quando a chave estiver
+    // ligada — CNH vencida. Recusa com TODOS os motivos, um por linha.
+    exigirAcaoLiberada(
+      "saida",
+      await bloqueiosDaAcao(ctx, "saida", {
+        motorista,
+        veiculo,
+        agora: Date.now(),
+      }),
     );
 
     const destino = args.destino.trim();
@@ -279,29 +284,6 @@ export const encerrar = mutation({
     return {
       kmPercorridos: args.hodometroRetorno - aberta.hodometroSaida,
     };
-  },
-});
-
-// Por que o botão "Iniciar saída" está (ou não) liberado. Roda a MESMA função
-// que `abrir` usa para recusar, então o que a tela promete é o que a mutation
-// cumpre. `agora` vem do cliente: query não lê relógio (o resultado ficaria
-// preso em cache com a hora de quando foi calculado).
-export const bloqueioDeSaidaDaSessao = query({
-  args: { token: v.string(), agora: v.number() },
-  handler: async (ctx, args) => {
-    let contexto;
-    try {
-      contexto = await requireSessaoMotorista(ctx, args.token);
-    } catch {
-      return null;
-    }
-    const veiculo = await ctx.db.get(contexto.veiculoId);
-    if (!veiculo) return null;
-    return await bloqueioDeSaida(ctx, {
-      motorista: contexto.motorista,
-      veiculo,
-      agora: args.agora,
-    });
   },
 });
 

@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { classificarFato } from "../../convex/lib/fila";
+import { MotivosDoBloqueio } from "./MotivosDoBloqueio";
 import { AlertaCard } from "@/components/patterns";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
@@ -102,6 +104,38 @@ function AvisoSessao({ expiraEm }: { expiraEm: number }) {
   );
 }
 
+// O cartão da CNH do próprio motorista. A gravidade sai da mesma função da Fila
+// do gestor (convex/lib/fila.ts), então "vencida" é crítico aqui como é lá. O
+// motorista é avisado mais cedo que o gestor: de 31 a 60 dias ainda é um aviso
+// informativo (a Fila só olha até 30), e acima disso o cartão é só informação.
+function AvisoDaCnh({ dias, validade }: { dias: number; validade: string }) {
+  const titulo =
+    dias < 0
+      ? "Sua CNH está vencida."
+      : dias === 0
+        ? "Sua CNH vence hoje."
+        : dias <= 60
+          ? `Sua CNH vence em ${dias} dia${dias === 1 ? "" : "s"}.`
+          : "CNH em dia.";
+
+  if (dias > 60) {
+    return (
+      <section className="rounded-card border border-line/70 bg-surface px-4 py-3 text-sm text-ink shadow-sm">
+        <strong className="font-semibold">{titulo}</strong> Validade: {validade}.
+      </section>
+    );
+  }
+
+  const gravidade =
+    classificarFato({ tipo: "cnh", diasParaVencer: dias, motoristaComAcesso: true })
+      ?.severidade ?? "informativo";
+  return (
+    <AlertaCard severidade={gravidade}>
+      <strong className="font-semibold">{titulo}</strong> Validade: {validade}.
+    </AlertaCard>
+  );
+}
+
 export function MotoristaPainel({
   sessao,
   tokenSessao,
@@ -117,13 +151,17 @@ export function MotoristaPainel({
   // passou — quem entrega a hora é o cliente, uma vez, na montagem.
   const [agora] = useState(() => Date.now());
   const aberta = useQuery(api.movimentacoes.minhaAberta, { token: tokenSessao });
-  // Por que a saída está (ou não) liberada. É a MESMA função que a mutation
-  // `abrir` usa para recusar (convex/lib/saida.ts) — o botão nunca promete o
-  // que o servidor vai negar no último clique. undefined = ainda verificando.
-  const bloqueioSaida = useQuery(api.movimentacoes.bloqueioDeSaidaDaSessao, {
+  // Por que cada ação está (ou não) liberada. É a MESMA função que as
+  // mutations usam para recusar (convex/lib/acoesDoMotorista.ts) — o botão nunca
+  // promete o que o servidor vai negar no último clique. Cada ação traz a LISTA
+  // de motivos, vazia quando liberada. undefined = ainda verificando.
+  const bloqueios = useQuery(api.acoesMotorista.bloqueios, {
     token: tokenSessao,
     agora,
   });
+  const bloqueioSaida = bloqueios?.saida;
+  const bloqueioAbastecimento = bloqueios?.abastecimento ?? [];
+  const bloqueioManutencao = bloqueios?.manutencao ?? [];
   const comodato = useQuery(api.comodatos.meuAtivo, {
     token: tokenSessao,
     agora,
@@ -161,9 +199,9 @@ export function MotoristaPainel({
   // tentativa anterior interrompida). Ver decisão no plano: o escopo é a
   // sessão de login, não "o dia" — fechar a sessão limpa o rascunho.
   function iniciarSaida() {
-    // Verificando (undefined) ou bloqueada (objeto): o botão já está
+    // Verificando (undefined) ou bloqueada (com motivos): o botão já está
     // desabilitado, isto só fecha a porta caso o clique chegue por outro caminho.
-    if (bloqueioSaida !== null) return;
+    if (bloqueioSaida === undefined || bloqueioSaida.length > 0) return;
     const draft = lerRascunho<{
       checklistPendente?: PreenchimentoDoChecklist | null;
     }>(chaveRascunhoSaida);
@@ -430,28 +468,10 @@ export function MotoristaPainel({
                 vista, não só quando já virou problema. Os documentos do
                 veículo (revisão, IPVA, seguro) são do gestor e saíram daqui. */}
             {motorista.cnhValidade !== undefined && diasCnh !== null && (
-              <section
-                className={`rounded-2xl px-4 py-3 text-sm ${
-                  diasCnh < 0
-                    ? "bg-crit-soft text-crit"
-                    : diasCnh <= 30
-                      ? "bg-warn-soft text-warn"
-                      : diasCnh <= 60
-                        ? "bg-info-soft text-info"
-                        : "border border-line bg-surface text-ink"
-                }`}
-              >
-                <strong className="font-semibold">
-                  {diasCnh < 0
-                    ? "Sua CNH está vencida."
-                    : diasCnh === 0
-                      ? "Sua CNH vence hoje."
-                      : diasCnh <= 60
-                        ? `Sua CNH vence em ${diasCnh} dia${diasCnh === 1 ? "" : "s"}.`
-                        : "CNH em dia."}
-                </strong>{" "}
-                Validade: {formatarData(motorista.cnhValidade)}.
-              </section>
+              <AvisoDaCnh
+                dias={diasCnh}
+                validade={formatarData(motorista.cnhValidade)}
+              />
             )}
 
             {/* Comprovante rejeitado é do motorista resolver: o dinheiro é
@@ -461,14 +481,11 @@ export function MotoristaPainel({
               .filter((m) => m.minha && m.statusComprovacao === "rejeitada")
               .slice(0, 2)
               .map((m) => (
-                <section
-                  key={m._id}
-                  className="rounded-2xl bg-crit-soft px-4 py-3 text-sm text-crit"
-                >
+                <AlertaCard key={m._id} severidade="atencao">
                   <strong className="font-semibold">Comprovante rejeitado:</strong>{" "}
                   {m.descricao} ({formatarData(m.dataEm)}) —{" "}
                   {m.motivoRejeicao ?? "fale com o gestor"}.
-                </section>
+                </AlertaCard>
               ))}
 
             {aberta === undefined ? (
@@ -647,23 +664,22 @@ export function MotoristaPainel({
                         para quando a ação está mesmo liberada. */}
                     <button
                       onClick={iniciarSaida}
-                      disabled={bloqueioSaida !== null}
+                      disabled={
+                        bloqueioSaida === undefined || bloqueioSaida.length > 0
+                      }
                       aria-describedby={
-                        bloqueioSaida ? "motivo-saida-bloqueada" : undefined
+                        bloqueioSaida && bloqueioSaida.length > 0
+                          ? "motivo-saida-bloqueada"
+                          : undefined
                       }
                       className="w-full rounded-lg bg-primary px-4 py-4 text-base font-semibold text-on-primary disabled:cursor-not-allowed disabled:bg-chip disabled:text-chip-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                     >
                       Iniciar saída
                     </button>
-                    {bloqueioSaida && (
-                      <AlertaCard
-                        id="motivo-saida-bloqueada"
-                        severidade="critico"
-                        role="status"
-                      >
-                        {bloqueioSaida.mensagem}
-                      </AlertaCard>
-                    )}
+                    <MotivosDoBloqueio
+                      id="motivo-saida-bloqueada"
+                      motivos={bloqueioSaida ?? []}
+                    />
                   </>
                 ) : (
                   <AlertaCard severidade="informativo">
@@ -690,29 +706,57 @@ export function MotoristaPainel({
             )}
 
             {/* Abastecer não depende de saída aberta: veículo em comodato
-                abastece sem movimentação nenhuma. */}
+                abastece sem movimentação nenhuma — mas só o comodatário. Para
+                os outros o botão fica desabilitado, com o motivo embaixo. */}
             {permissoes.podeAbastecer && (
-              <button
-                onClick={() => setTela("abastecimento")}
-                className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-              >
-                Registrar abastecimento
-              </button>
+              <div className="space-y-2">
+                <button
+                  onClick={() => setTela("abastecimento")}
+                  disabled={bloqueioAbastecimento.length > 0}
+                  aria-describedby={
+                    bloqueioAbastecimento.length > 0
+                      ? "motivo-abastecimento-bloqueado"
+                      : undefined
+                  }
+                  className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink disabled:cursor-not-allowed disabled:bg-chip disabled:text-chip-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                >
+                  Registrar abastecimento
+                </button>
+                <MotivosDoBloqueio
+                  id="motivo-abastecimento-bloqueado"
+                  motivos={bloqueioAbastecimento}
+                />
+              </div>
             )}
 
             {/* Manutenção também não depende de saída aberta: o carro vai à
-                oficina parado, e sob comodato quem o leva é o revendedor. */}
+                oficina parado, e sob comodato quem o leva é o comodatário —
+                para os outros, desabilitado com o motivo embaixo. */}
             {permissoes.podeSolicitarManutencao && (
-              <button
-                onClick={() => setTela("manutencao")}
-                className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-              >
-                Registrar manutenção
-              </button>
+              <div className="space-y-2">
+                <button
+                  onClick={() => setTela("manutencao")}
+                  disabled={bloqueioManutencao.length > 0}
+                  aria-describedby={
+                    bloqueioManutencao.length > 0
+                      ? "motivo-manutencao-bloqueada"
+                      : undefined
+                  }
+                  className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink disabled:cursor-not-allowed disabled:bg-chip disabled:text-chip-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                >
+                  Registrar manutenção
+                </button>
+                <MotivosDoBloqueio
+                  id="motivo-manutencao-bloqueada"
+                  motivos={bloqueioManutencao}
+                />
+              </div>
             )}
 
-            {/* Avaria também não depende de saída aberta — "aconteceu agora"
-                não espera a próxima saída para ser relatado. */}
+            {/* Avaria NUNCA é bloqueada pelo veículo, pelo comodato ou pela
+                oficina — "aconteceu agora" não espera a próxima saída nem a
+                vez de quem tem o contrato para ser relatado. Só some se o
+                perfil não tem a permissão (o servidor recusaria igual). */}
             {permissoes.podeComunicarAvaria && (
               <button
                 onClick={() => setTela("avaria")}

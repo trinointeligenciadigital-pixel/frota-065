@@ -13,7 +13,7 @@ import {
   itemChecklist,
   nivelCombustivelChecklist,
 } from "./lib/checklist";
-import { bloqueioDeSaida, exigirSaidaLiberada } from "./lib/saida";
+import { bloqueiosDaAcao, exigirAcaoLiberada } from "./lib/acoesDoMotorista";
 
 // Os validadores do formulário e a gravação moram em lib/checklist.ts: a
 // mutation abaixo e a `movimentacoes.abrir` (que grava o checklist de saída
@@ -61,8 +61,9 @@ export const registrar = mutation({
     // à parte é o do próprio comodatário, que não sai mas registra o checklist
     // do carro que é dele (é a única porta de entrada dele para o checklist).
     if (args.tipo === "saida") {
-      exigirSaidaLiberada(
-        await bloqueioDeSaida(ctx, {
+      exigirAcaoLiberada(
+        "saida",
+        await bloqueiosDaAcao(ctx, "saida", {
           motorista,
           veiculo,
           agora: Date.now(),

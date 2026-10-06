@@ -8,6 +8,7 @@ import {
   requireSessaoMotorista,
 } from "./lib/auth";
 import { registrarLog } from "./lib/auditoria";
+import { bloqueiosDaAcao, exigirAcaoLiberada } from "./lib/acoesDoMotorista";
 import { contratoAtivoDoVeiculo, contratoCobrindo } from "./lib/comodato";
 import { avancarHodometro } from "./lib/hodometro";
 import { movimentacaoAbertaDoVeiculo } from "./lib/movimentacao";
@@ -387,6 +388,17 @@ export const registrar = mutation({
 
     const veiculo = await ctx.db.get(veiculoId);
     if (!veiculo) throw new ConvexError("Veículo não encontrado.");
+
+    // Veículo em comodato: só o comodatário lança. A mesma função que a tela
+    // usa para desabilitar o botão (lib/acoesDoMotorista.ts).
+    exigirAcaoLiberada(
+      "manutencao",
+      await bloqueiosDaAcao(ctx, "manutencao", {
+        motorista,
+        veiculo,
+        agora: Date.now(),
+      }),
+    );
 
     const descricao = descricaoValida(args.descricao);
     if (args.valor !== undefined) validarValor(args.valor);

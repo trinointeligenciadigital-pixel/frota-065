@@ -6,7 +6,7 @@ import { requireRole, requireSessaoMotorista } from "./lib/auth";
 import { mensagemParaGestor } from "./lib/alertas";
 import { prazoCheckIn, ultimoCheckIn } from "./lib/comodato";
 import type { FatoDaFila } from "./lib/fila";
-import { diasParaVencerCnh } from "./lib/saida";
+import { diasParaVencerCnh } from "./lib/acoesDoMotorista";
 import { situacaoPorVencimento } from "./documentos";
 
 const DIA = 24 * 60 * 60 * 1000;
