@@ -10,6 +10,7 @@ import {
 import { registrarLog } from "./lib/auditoria";
 import { avancarHodometro } from "./lib/hodometro";
 import { bloqueioDeSaida, exigirSaidaLiberada } from "./lib/saida";
+import { gravarChecklist, preenchimentoChecklist } from "./lib/checklist";
 import {
   movimentacaoAbertaDoMotorista,
   movimentacaoAbertaDoVeiculo,
@@ -40,9 +41,15 @@ export const abrir = mutation({
     combustivelSaida: v.optional(nivelCombustivel),
     fotoPainelSaidaId: v.optional(v.id("_storage")),
     observacoesSaida: v.optional(v.string()),
-    // Checklist de saída preenchido antes de abrir esta movimentação. Nasce
-    // sem movimentacaoId (a movimentação ainda não existe quando o checklist é
-    // registrado) — o vínculo é feito aqui, depois que ela é criada.
+    // O checklist de saída, preenchido ANTES e guardado no aparelho até aqui.
+    // Chega junto com o pedido de saída e é gravado na mesma transação: se a
+    // saída for recusada por qualquer motivo (comodato, oficina, hodômetro,
+    // destino em branco, outra saída aberta), o checklist também não existe.
+    // Antes ele era gravado primeiro e a saída recusada depois — sobrava no
+    // banco o checklist "Saída" de uma saída que nunca aconteceu.
+    checklist: v.optional(preenchimentoChecklist),
+    // Legado: checklist já gravado por uma versão antiga da tela. Só é
+    // vinculado se for válido; novos pedidos mandam `checklist`.
     checklistId: v.optional(v.id("checklists")),
   },
   handler: async (ctx, args) => {
@@ -105,6 +112,18 @@ export const abrir = mutation({
       );
     }
 
+    // O checklist de saída só pode vir de quem pode preenchê-lo: a permissão de
+    // sair não implica a de preencher checklist.
+    if (args.checklist) {
+      await requirePermissao(
+        ctx,
+        motorista._id,
+        veiculoId,
+        "podePreencherChecklist",
+      );
+    }
+
+    const hodometroAntes = veiculo.hodometroAtual;
     await avancarHodometro(ctx, veiculo, args.hodometroSaida, "hodômetro de saída");
 
     // Regra 6a — a hora é do servidor. iniciadaEm alimenta a identificação do
@@ -130,8 +149,26 @@ export const abrir = mutation({
       status: args.tipoUso === "viagem" ? "em_viagem" : "em_uso",
     });
 
-    // Vínculo best-effort: um checklist inválido (outro veículo, já vinculado,
-    // tipo errado) não pode travar a saída em si — só deixa de amarrar.
+    // Mesma transação da saída: qualquer erro daqui para cima desfaz tudo.
+    if (args.checklist) {
+      await gravarChecklist(ctx, {
+        motorista,
+        veiculo,
+        tipo: "saida",
+        movimentacaoId,
+        hodometro: args.checklist.hodometro,
+        nivelCombustivel: args.checklist.nivelCombustivel,
+        itens: args.checklist.itens,
+        fotos: args.checklist.fotos,
+        // O checklist foi preenchido antes e o veículo acabou de avançar para
+        // o hodômetro da saída: confere contra o de ANTES.
+        hodometroMinimo: hodometroAntes,
+      });
+    }
+
+    // Vínculo best-effort (legado): um checklist inválido (outro veículo, já
+    // vinculado, tipo errado) não pode travar a saída em si — só deixa de
+    // amarrar.
     if (args.checklistId) {
       const checklist = await ctx.db.get(args.checklistId);
       if (

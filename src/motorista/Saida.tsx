@@ -9,6 +9,7 @@ import {
   opcoesCombustivel,
 } from "../ui/labels";
 import { inputParaTimestamp } from "../ui/datas";
+import type { PreenchimentoDoChecklist } from "./Checklist";
 import { FotoCampo } from "./FotoCampo";
 import { Segmentado } from "./Segmentado";
 import { AvisoRascunho, BarraFormulario } from "./BarraFormulario";
@@ -30,10 +31,10 @@ type Rascunho = {
   combustivel: Nivel | "";
   fotoId: Id<"_storage"> | null;
   observacoes: string;
-  // Preenchido pelo Painel quando o checklist de saída foi concluído antes de
-  // chegar aqui (avulso ou em cadeia a partir de "Iniciar saída"). Viaja no
-  // mesmo rascunho para sobreviver a um recarregamento no meio do formulário.
-  checklistIdPendente: Id<"checklists"> | null;
+  // O checklist de saída preenchido antes de chegar aqui, ainda NÃO gravado.
+  // Viaja no mesmo rascunho para sobreviver a um recarregamento, e segue junto
+  // com o pedido de saída (uma transação só no servidor).
+  checklistPendente: PreenchimentoDoChecklist | null;
 };
 
 // Saída do veículo. Mobile-first: o hodômetro é o campo que importa e vem
@@ -53,7 +54,11 @@ export function MotoristaSaida({
 }) {
   const abrir = useMutation(api.movimentacoes.abrir);
   const rascunho = useRascunhoInicial<Rascunho>(chaveRascunho);
-  const [retomado] = useState(() => temConteudo(rascunho));
+  // O checklist que acabou de ser preenchido é o motivo de estar aqui, não um
+  // formulário "retomado": o aviso só fala do que o motorista já digitou aqui.
+  const [retomado] = useState(() =>
+    temConteudo({ ...rascunho, checklistPendente: undefined }),
+  );
   const [viagem, setViagem] = useState(rascunho.viagem ?? false);
   const [destino, setDestino] = useState(rascunho.destino ?? "");
   const [cidadeDestino, setCidadeDestino] = useState(
@@ -72,8 +77,8 @@ export function MotoristaSaida({
     rascunho.fotoId ?? null,
   );
   const [observacoes, setObservacoes] = useState(rascunho.observacoes ?? "");
-  const [checklistIdPendente] = useState<Id<"checklists"> | null>(
-    rascunho.checklistIdPendente ?? null,
+  const [checklistPendente] = useState<PreenchimentoDoChecklist | null>(
+    rascunho.checklistPendente ?? null,
   );
   const [erro, setErro] = useState<string | null>(null);
   // A recusa do servidor é algo que preencher de novo não resolve (veículo em
@@ -96,7 +101,7 @@ export function MotoristaSaida({
     combustivel,
     fotoId,
     observacoes,
-    checklistIdPendente,
+    checklistPendente,
   });
 
   // Sair de um formulário que o servidor não vai aceitar leva o rascunho junto:
@@ -124,7 +129,7 @@ export function MotoristaSaida({
         combustivelSaida: combustivel || undefined,
         fotoPainelSaidaId: fotoId ?? undefined,
         observacoesSaida: observacoes || undefined,
-        checklistId: checklistIdPendente ?? undefined,
+        checklist: checklistPendente ?? undefined,
       });
       limparRascunho(chaveRascunho);
       aoConcluir();
@@ -319,7 +324,10 @@ export function MotoristaSaida({
           // Recusado, não há trabalho a proteger: o formulário nunca será
           // aceito, então Cancelar não pergunta se pode descartar.
           temTrabalho={
-            !recusada && (Boolean(destino.trim()) || fotoId !== null)
+            !recusada &&
+            (Boolean(destino.trim()) ||
+              fotoId !== null ||
+              checklistPendente !== null)
           }
           aoCancelar={sairDoFormulario}
         />

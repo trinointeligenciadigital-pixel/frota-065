@@ -357,6 +357,238 @@ describe("saída bloqueada: regra única da tela e do servidor", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────
+// O checklist de saída só existe junto com a saída. O caso real: o João (CNH
+// vencida) enviou o checklist de saída da RTA5E09, que estava em comodato com
+// outra pessoa; o servidor gravou o checklist e só DEPOIS recusou a saída.
+// Sobrou no banco "Saída · 122.780 km · João" de uma saída que não aconteceu —
+// e num comodato isso é prova falsa.
+// ─────────────────────────────────────────────────────────────────────────
+describe("checklist de saída só existe junto com a saída", () => {
+  async function comodatoDaAna(
+    t: ReturnType<typeof convexTest>,
+    base: Awaited<ReturnType<typeof cenario>>,
+  ) {
+    await t.run(async (ctx) => {
+      await ctx.db.insert("contratosComodato", {
+        empresaId: base.empresaId,
+        numero: "C-007",
+        veiculoId: base.veiculoId,
+        motoristaId: base.ana,
+        inicioEm: Date.now() - 10 * DIA,
+        hodometroEntrega: 100_000,
+        status: "ativo",
+        manutencaoPorConta: "comodatario",
+        combustivelPorConta: "comodatario",
+        multasPorConta: "comodatario",
+        seguroPorConta: "empresa",
+        documentacaoPorConta: "empresa",
+        avariasPorConta: "comodatario",
+        checkInCadaDias: 7,
+        abertoPor: "clerk_admin",
+      });
+    });
+  }
+
+  const checklistDeSaida = (hodometro = 100_000) => ({
+    tipo: "saida" as const,
+    hodometro,
+    itens: [{ chave: "pneus", situacao: "ok" as const }],
+    fotos: [],
+  });
+
+  const preenchimento = (hodometro = 100_000) => ({
+    hodometro,
+    itens: [{ chave: "pneus", situacao: "ok" as const }],
+    fotos: [],
+  });
+
+  async function contagens(t: ReturnType<typeof convexTest>) {
+    return await t.run(async (ctx) => ({
+      checklists: (await ctx.db.query("checklists").collect()).length,
+      movimentacoes: (await ctx.db.query("movimentacoes").collect()).length,
+    }));
+  }
+
+  test("comodato com outra pessoa + CNH vencida: gravar o checklist pela API falha e não deixa registro", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+    await comodatoDaAna(t, base);
+    await t.run(async (ctx) => {
+      await ctx.db.patch(base.joao, { cnhValidade: Date.now() - 40 * DIA });
+    });
+
+    await expect(
+      t.mutation(api.checklists.registrar, {
+        token: "sessao-joao",
+        ...checklistDeSaida(),
+      }),
+    ).rejects.toMatchObject({
+      data: { codigo: "SAIDA_BLOQUEADA", motivo: "comodato" },
+    });
+
+    expect(await contagens(t)).toEqual({ checklists: 0, movimentacoes: 0 });
+  });
+
+  test("veículo parado para manutenção: o checklist de saída também é recusado e nada é gravado", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+    await t.run(async (ctx) => {
+      await ctx.db.patch(base.veiculoId, { status: "manutencao" });
+    });
+
+    await expect(
+      t.mutation(api.checklists.registrar, {
+        token: "sessao-joao",
+        ...checklistDeSaida(),
+      }),
+    ).rejects.toMatchObject({
+      data: { codigo: "SAIDA_BLOQUEADA", motivo: "manutencao" },
+    });
+    expect(await contagens(t)).toEqual({ checklists: 0, movimentacoes: 0 });
+  });
+
+  test("motorista sem acesso ao veículo: recusado, nada gravado", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+    await t.run(async (ctx) => {
+      const concessao = await ctx.db
+        .query("permissoesVeiculo")
+        .withIndex("by_motorista_veiculo", (q) =>
+          q.eq("motoristaId", base.joao).eq("veiculoId", base.veiculoId),
+        )
+        .first();
+      await ctx.db.patch(concessao!._id, { ativo: false });
+    });
+
+    await expect(
+      t.mutation(api.checklists.registrar, {
+        token: "sessao-joao",
+        ...checklistDeSaida(),
+      }),
+    ).rejects.toThrow();
+    expect(await contagens(t)).toEqual({ checklists: 0, movimentacoes: 0 });
+  });
+
+  test("saída pedida COM checklist em veículo de comodato alheio: nem saída nem checklist", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+    await comodatoDaAna(t, base);
+
+    await expect(
+      t.mutation(api.movimentacoes.abrir, {
+        token: "sessao-joao",
+        tipoUso: "interno",
+        destino: "Centro",
+        hodometroSaida: 100_500,
+        checklist: preenchimento(),
+      }),
+    ).rejects.toMatchObject({ data: { codigo: "SAIDA_BLOQUEADA" } });
+
+    expect(await contagens(t)).toEqual({ checklists: 0, movimentacoes: 0 });
+    const veiculo = await t.run(async (ctx) => ctx.db.get(base.veiculoId));
+    expect(veiculo?.hodometroAtual).toBe(100_000);
+  });
+
+  test("a saída falha por outro motivo (hodômetro menor, destino em branco): o checklist não sobra", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+
+    await expect(
+      t.mutation(api.movimentacoes.abrir, {
+        token: "sessao-joao",
+        tipoUso: "interno",
+        destino: "Centro",
+        hodometroSaida: 99_000, // menor que os 100.000 do veículo
+        checklist: preenchimento(),
+      }),
+    ).rejects.toThrow();
+    await expect(
+      t.mutation(api.movimentacoes.abrir, {
+        token: "sessao-joao",
+        tipoUso: "interno",
+        destino: "   ",
+        hodometroSaida: 100_500,
+        checklist: preenchimento(),
+      }),
+    ).rejects.toThrow();
+
+    expect(await contagens(t)).toEqual({ checklists: 0, movimentacoes: 0 });
+  });
+
+  test("saída aceita: checklist e saída nascem juntos, o checklist amarrado à saída", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+
+    const { movimentacaoId } = await t.mutation(api.movimentacoes.abrir, {
+      token: "sessao-joao",
+      tipoUso: "interno",
+      destino: "Centro",
+      hodometroSaida: 100_500,
+      // O checklist foi preenchido com o hodômetro de ANTES (100.000): é
+      // conferido contra o valor anterior à saída, não contra o novo.
+      checklist: preenchimento(100_000),
+    });
+
+    const gravados = await t.run(async (ctx) => ctx.db.query("checklists").collect());
+    expect(gravados).toHaveLength(1);
+    expect(gravados[0]).toMatchObject({
+      tipo: "saida",
+      movimentacaoId,
+      motoristaId: base.joao,
+      hodometro: 100_000,
+    });
+    const veiculo = await t.run(async (ctx) => ctx.db.get(base.veiculoId));
+    expect(veiculo?.hodometroAtual).toBe(100_500);
+  });
+
+  test("o comodatário registra o checklist do carro dele (avulso), mas não abre saída", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.ana, "sessao-ana");
+    await comodatoDaAna(t, base);
+
+    await expect(
+      t.mutation(api.checklists.registrar, {
+        token: "sessao-ana",
+        ...checklistDeSaida(),
+      }),
+    ).resolves.toBeDefined();
+    expect((await contagens(t)).checklists).toBe(1);
+
+    await expect(
+      t.mutation(api.movimentacoes.abrir, {
+        token: "sessao-ana",
+        tipoUso: "interno",
+        destino: "Centro",
+        hodometroSaida: 100_500,
+      }),
+    ).rejects.toMatchObject({ data: { codigo: "SAIDA_BLOQUEADA" } });
+  });
+
+  test("CNH vencida SOZINHA, com o veículo disponível, hoje NÃO recusa o checklist (mesma regra da saída, chave desligada)", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await abrirSessao(t, base, base.joao, "sessao-joao");
+    await t.run(async (ctx) => {
+      await ctx.db.patch(base.joao, { cnhValidade: Date.now() - 40 * DIA });
+    });
+
+    await expect(
+      t.mutation(api.checklists.registrar, {
+        token: "sessao-joao",
+        ...checklistDeSaida(),
+      }),
+    ).resolves.toBeDefined();
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
 // Plural e voz dos alertas — texto que o gestor lê todo dia
 // ─────────────────────────────────────────────────────────────────────────
 describe("plural correto", () => {

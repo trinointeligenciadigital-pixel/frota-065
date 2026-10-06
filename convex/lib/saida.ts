@@ -66,11 +66,19 @@ export async function bloqueioDeSaida(
     veiculo,
     agora,
     bloquearCnhVencida = BLOQUEAR_SAIDA_COM_CNH_VENCIDA,
+    comodatoProprioPermitido = false,
   }: {
     motorista: Doc<"motoristas">;
     veiculo: Doc<"veiculos">;
     agora: number;
     bloquearCnhVencida?: boolean;
+    /**
+     * O comodatário não SAI com o carro que é dele, mas registra o checklist
+     * dele — é a única porta de entrada que ele tem para o checklist. Quem
+     * pergunta "posso gravar um checklist de saída?" liga isto; quem pergunta
+     * "posso abrir uma saída?" não.
+     */
+    comodatoProprioPermitido?: boolean;
   },
 ): Promise<BloqueioSaida | null> {
   if (
@@ -97,6 +105,7 @@ export async function bloqueioDeSaida(
   const contrato = await contratoAtivoDoVeiculo(ctx, veiculo._id);
   if (contrato) {
     if (contrato.motoristaId === motorista._id) {
+      if (comodatoProprioPermitido) return null;
       return {
         motivo: "comodato",
         mensagem:

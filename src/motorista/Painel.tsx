@@ -14,7 +14,7 @@ import {
 } from "../ui/labels";
 import { MotoristaSaida } from "./Saida";
 import { MotoristaRetorno } from "./Retorno";
-import { MotoristaChecklist } from "./Checklist";
+import { MotoristaChecklist, type PreenchimentoDoChecklist } from "./Checklist";
 import { MotoristaCheckIn } from "./CheckIn";
 import { MotoristaDespesa } from "./Despesa";
 import { MotoristaAbastecimento } from "./Abastecimento";
@@ -24,7 +24,6 @@ import { MotoristaMultas } from "./Multas";
 import { AvisoPush } from "./AvisoPush";
 import { formatarMoeda } from "../ui/moeda";
 import { escreverCampoRascunho, lerRascunho } from "./rascunho";
-import type { Id } from "../../convex/_generated/dataModel";
 
 type Sessao = {
   expiraEm: number;
@@ -167,10 +166,10 @@ export function MotoristaPainel({
     // Verificando (undefined) ou bloqueada (objeto): o botão já está
     // desabilitado, isto só fecha a porta caso o clique chegue por outro caminho.
     if (bloqueioSaida !== null) return;
-    const draft = lerRascunho<{ checklistIdPendente?: Id<"checklists"> | null }>(
-      chaveRascunhoSaida,
-    );
-    if (draft.checklistIdPendente) {
+    const draft = lerRascunho<{
+      checklistPendente?: PreenchimentoDoChecklist | null;
+    }>(chaveRascunhoSaida);
+    if (draft.checklistPendente) {
       setTela("saida");
     } else {
       setChecklistParaSaida(true);
@@ -313,25 +312,24 @@ export function MotoristaPainel({
             hodometroAtual={veiculo.hodometroAtual}
             movimentacaoId={aberta?._id}
             chaveRascunho={`${veiculo.placa}:checklist:${aberta ? "retorno" : "saida"}`}
-            aoConcluir={({ checklistId, avarias }) => {
-              const mensagem =
-                avarias > 0
-                  ? `Checklist registrado com ${avarias} item${avarias === 1 ? "" : "s"} para o gestor ver.`
-                  : "Checklist registrado.";
-              // Só saída (não retorno) alimenta o rascunho que a próxima
-              // "Iniciar saída" vai conferir — e só aqui existe o encadeamento
-              // direto pro formulário, quando veio de "Iniciar saída".
-              if (!aberta) {
+            // Vindo de "Iniciar saída", o checklist NÃO é gravado agora: fica
+            // no rascunho e segue junto com o pedido de saída, numa transação
+            // só. Se a saída for recusada, ele nunca chega a existir.
+            adiarGravacao={!aberta && checklistParaSaida}
+            aoConcluir={({ avarias, preenchimento }) => {
+              if (preenchimento) {
                 escreverCampoRascunho(chaveRascunhoSaida, {
-                  checklistIdPendente: checklistId,
+                  checklistPendente: preenchimento,
                 });
-              }
-              if (checklistParaSaida) {
                 setChecklistParaSaida(false);
                 setTela("saida");
-              } else {
-                voltar(mensagem);
+                return;
               }
+              voltar(
+                avarias > 0
+                  ? `Checklist registrado com ${avarias} item${avarias === 1 ? "" : "s"} para o gestor ver.`
+                  : "Checklist registrado.",
+              );
             }}
             aoCancelar={() => setTela("painel")}
           />

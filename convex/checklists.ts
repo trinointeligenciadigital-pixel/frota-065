@@ -7,63 +7,17 @@ import {
   requireRole,
   requireSessaoMotorista,
 } from "./lib/auth";
-import { registrarLog } from "./lib/auditoria";
-import { validarHodometro } from "./lib/hodometro";
+import {
+  fotoChecklist,
+  gravarChecklist,
+  itemChecklist,
+  nivelCombustivelChecklist,
+} from "./lib/checklist";
+import { bloqueioDeSaida, exigirSaidaLiberada } from "./lib/saida";
 
-const anguloFoto = v.union(
-  v.literal("frente"),
-  v.literal("traseira"),
-  v.literal("lateral_esq"),
-  v.literal("lateral_dir"),
-  v.literal("hodometro"),
-  v.literal("pneus"),
-  v.literal("avaria"),
-  v.literal("outro"),
-);
-
-const nivelCombustivel = v.union(
-  v.literal("reserva"),
-  v.literal("1/4"),
-  v.literal("1/2"),
-  v.literal("3/4"),
-  v.literal("cheio"),
-);
-
-const itemChecklist = v.object({
-  chave: v.string(),
-  situacao: v.union(
-    v.literal("ok"),
-    v.literal("avaria"),
-    v.literal("ausente"),
-  ),
-  gravidade: v.optional(
-    v.union(v.literal("leve"), v.literal("media"), v.literal("critica")),
-  ),
-  observacao: v.optional(v.string()),
-  fotoId: v.optional(v.id("_storage")),
-});
-
-// TRANSPLANTE v1.0 — os 6 ângulos que entrega e devolução de comodato exigem.
-// É a única defesa contra a foto inconclusiva na hora de discutir avaria: sem
-// eles a mutation rejeita, o contrato não abre e a devolução não fecha.
-// Em saida e retorno de uso comum, foto e checklist seguem opcionais (v1.1).
-const ANGULOS_OBRIGATORIOS = [
-  "frente",
-  "traseira",
-  "lateral_esq",
-  "lateral_dir",
-  "hodometro",
-  "pneus",
-] as const;
-
-const rotuloAngulo: Record<string, string> = {
-  frente: "frente",
-  traseira: "traseira",
-  lateral_esq: "lateral esquerda",
-  lateral_dir: "lateral direita",
-  hodometro: "hodômetro",
-  pneus: "pneus",
-};
+// Os validadores do formulário e a gravação moram em lib/checklist.ts: a
+// mutation abaixo e a `movimentacoes.abrir` (que grava o checklist de saída
+// junto com a saída) passam pela mesma função.
 
 export const registrar = mutation({
   args: {
@@ -77,9 +31,9 @@ export const registrar = mutation({
     movimentacaoId: v.optional(v.id("movimentacoes")),
     contratoId: v.optional(v.id("contratosComodato")),
     hodometro: v.number(),
-    nivelCombustivel: v.optional(nivelCombustivel),
+    nivelCombustivel: v.optional(nivelCombustivelChecklist),
     itens: v.array(itemChecklist),
-    fotos: v.array(v.object({ storageId: v.id("_storage"), angulo: anguloFoto })),
+    fotos: v.array(fotoChecklist),
     observacao: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -99,75 +53,35 @@ export const registrar = mutation({
       throw new ConvexError("Veículo não encontrado.");
     }
 
-    const exigeSeisAngulos =
-      args.tipo === "entrega" || args.tipo === "devolucao";
-    if (exigeSeisAngulos) {
-      const presentes = new Set(args.fotos.map((f) => f.angulo));
-      const faltando = ANGULOS_OBRIGATORIOS.filter((a) => !presentes.has(a));
-      if (faltando.length > 0) {
-        throw new ConvexError(
-          `Faltam fotos obrigatórias: ${faltando.map((a) => rotuloAngulo[a]).join(", ")}.`,
-        );
-      }
+    // Um checklist de SAÍDA é a prova do estado do carro na hora em que ele
+    // sai. Gravá-lo para quem não pode sair (veículo em comodato com outra
+    // pessoa, parado na oficina, motorista sem acesso) deixaria no banco o
+    // registro de uma saída que nunca aconteceu — e, num comodato, isso vira
+    // prova falsa. Vale a mesma regra de elegibilidade da saída; o único caso
+    // à parte é o do próprio comodatário, que não sai mas registra o checklist
+    // do carro que é dele (é a única porta de entrada dele para o checklist).
+    if (args.tipo === "saida") {
+      exigirSaidaLiberada(
+        await bloqueioDeSaida(ctx, {
+          motorista,
+          veiculo,
+          agora: Date.now(),
+          comodatoProprioPermitido: true,
+        }),
+      );
     }
 
-    // O hodômetro do checklist não avança o veículo — quem avança é a
-    // movimentação. Aqui ele só não pode estar abaixo do atual, senão a foto do
-    // painel e o número registrado contariam histórias diferentes.
-    validarHodometro(args.hodometro, veiculo.hodometroAtual);
-
-    // O vínculo com a movimentação é conferido, não aceito de boca: um
-    // movimentacaoId de outro veículo penduraria o checklist na saída errada.
-    if (args.movimentacaoId) {
-      const movimentacao = await ctx.db.get(args.movimentacaoId);
-      if (!movimentacao || movimentacao.veiculoId !== veiculoId) {
-        throw new ConvexError("Movimentação inválida para este veículo.");
-      }
-    }
-    if (args.contratoId) {
-      const contrato = await ctx.db.get(args.contratoId);
-      if (!contrato || contrato.veiculoId !== veiculoId) {
-        throw new ConvexError("Contrato inválido para este veículo.");
-      }
-    }
-
-    const agora = Date.now();
-    const checklistId = await ctx.db.insert("checklists", {
-      empresaId: veiculo.empresaId,
-      veiculoId,
-      motoristaId: motorista._id,
+    return await gravarChecklist(ctx, {
+      motorista,
+      veiculo,
+      tipo: args.tipo,
       movimentacaoId: args.movimentacaoId,
       contratoId: args.contratoId,
-      tipo: args.tipo,
       hodometro: args.hodometro,
       nivelCombustivel: args.nivelCombustivel,
-      itens: args.itens.map((item) => ({
-        ...item,
-        observacao: item.observacao?.trim() || undefined,
-      })),
+      itens: args.itens,
       fotos: args.fotos,
-      registradoPor: motorista._id,
-      registradoEm: agora,
     });
-
-    const avarias = args.itens.filter((i) => i.situacao !== "ok");
-    await registrarLog(ctx, {
-      empresaId: veiculo.empresaId,
-      tabela: "checklists",
-      registroId: checklistId,
-      acao: "criar",
-      autorTipo: "motorista",
-      autorId: motorista._id,
-      depois: {
-        placa: veiculo.placa,
-        tipo: args.tipo,
-        hodometro: args.hodometro,
-        fotos: args.fotos.length,
-        avarias: avarias.length,
-      },
-    });
-
-    return { checklistId, avarias: avarias.length };
   },
 });
 

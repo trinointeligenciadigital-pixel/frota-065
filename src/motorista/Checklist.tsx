@@ -48,6 +48,19 @@ type EstadoItem = {
   observacao?: string;
 };
 
+/** O preenchimento pronto para o servidor — o que `movimentacoes.abrir` recebe. */
+export type PreenchimentoDoChecklist = {
+  hodometro: number;
+  nivelCombustivel?: Nivel;
+  itens: {
+    chave: string;
+    situacao: Situacao;
+    gravidade?: Gravidade;
+    observacao?: string;
+  }[];
+  fotos: { storageId: Id<"_storage">; angulo: AnguloFoto }[];
+};
+
 type Rascunho = {
   hodometro: string;
   combustivel: Nivel | "";
@@ -61,6 +74,7 @@ export function MotoristaChecklist({
   hodometroAtual,
   movimentacaoId,
   chaveRascunho,
+  adiarGravacao = false,
   aoConcluir,
   aoCancelar,
 }: {
@@ -69,9 +83,16 @@ export function MotoristaChecklist({
   hodometroAtual: number;
   movimentacaoId?: Id<"movimentacoes">;
   chaveRascunho: string;
+  /**
+   * Não grava no servidor: entrega o preenchimento a quem chamou. É o checklist
+   * que antecede a saída — ele só passa a existir junto com a saída aceita
+   * (`movimentacoes.abrir`), nunca antes.
+   */
+  adiarGravacao?: boolean;
   aoConcluir: (resultado: {
-    checklistId: Id<"checklists">;
+    checklistId?: Id<"checklists">;
     avarias: number;
+    preenchimento?: PreenchimentoDoChecklist;
   }) => void;
   aoCancelar: () => void;
 }) {
@@ -148,10 +169,7 @@ export function MotoristaChecklist({
     setErro(null);
     setEnviando(true);
     try {
-      const { checklistId, avarias } = await registrar({
-        token,
-        tipo,
-        movimentacaoId,
+      const preenchimento: PreenchimentoDoChecklist = {
         hodometro: Number(hodometro),
         nivelCombustivel: combustivel || undefined,
         itens: itensChecklistPadrao.map((i) => ({
@@ -171,9 +189,23 @@ export function MotoristaChecklist({
             storageId: id as Id<"_storage">,
             angulo: angulo as AnguloFoto,
           })),
+      };
+      const avarias = preenchimento.itens.filter((i) => i.situacao !== "ok").length;
+
+      if (adiarGravacao) {
+        limparRascunho(chaveRascunho);
+        aoConcluir({ avarias, preenchimento });
+        return;
+      }
+
+      const resultado = await registrar({
+        token,
+        tipo,
+        movimentacaoId,
+        ...preenchimento,
       });
       limparRascunho(chaveRascunho);
-      aoConcluir({ checklistId, avarias });
+      aoConcluir({ checklistId: resultado.checklistId, avarias: resultado.avarias });
     } catch (err) {
       setErro(mensagemErro(err));
       setEnviando(false);

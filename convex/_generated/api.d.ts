@@ -25,6 +25,7 @@ import type * as empresas from "../empresas.js";
 import type * as lib_alertas from "../lib/alertas.js";
 import type * as lib_auditoria from "../lib/auditoria.js";
 import type * as lib_auth from "../lib/auth.js";
+import type * as lib_checklist from "../lib/checklist.js";
 import type * as lib_comodato from "../lib/comodato.js";
 import type * as lib_cpf from "../lib/cpf.js";
 import type * as lib_hodometro from "../lib/hodometro.js";
@@ -73,6 +74,7 @@ declare const fullApi: ApiFromModules<{
   "lib/alertas": typeof lib_alertas;
   "lib/auditoria": typeof lib_auditoria;
   "lib/auth": typeof lib_auth;
+  "lib/checklist": typeof lib_checklist;
   "lib/comodato": typeof lib_comodato;
   "lib/cpf": typeof lib_cpf;
   "lib/hodometro": typeof lib_hodometro;
