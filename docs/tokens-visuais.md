@@ -115,7 +115,14 @@ acusa.
 
 **Foco por teclado.** Percorridos com a tecla Tab, comparando o estilo de cada
 controle focado com o de repouso: 455 controles em 17 rotas a 1440px, 200 a 390px
-e os controles do login e do início do motorista — **nenhum sem indicador de foco
-visível**. A auditoria foi testada com um botão sem foco injetado e o acusa. O
-foco dos campos é borda carvão + anel âmbar de 2px; o dos botões, anel âmbar de
-2px com respiro de 2px.
+e os controles do login e do início do motorista — **nenhum sem alguma mudança
+visual ao receber foco**. A auditoria foi testada com um botão sem foco injetado e
+o acusa. Atenção ao que isto NÃO mede: o *contraste* do indicador.
+
+- **Admin:** o foco dos campos é borda carvão + anel âmbar de 2px (17,89:1 a
+  borda); o dos botões, anel âmbar de 2px com respiro de 2px.
+- **Fluxo do motorista (pendente):** os campos ainda usam a borda dourada de antes
+  (`#ffc300` sobre branco, ~1,6:1) com anel a 25%, e os botões, anel a 50% sem
+  respiro — o indicador existe, mas é fraco ao sol. A crítica de 06/10/2026
+  (`.impeccable/critique/`) registra isto como P2; o ajuste (borda carvão + anel
+  âmbar, como no admin) não foi feito.
