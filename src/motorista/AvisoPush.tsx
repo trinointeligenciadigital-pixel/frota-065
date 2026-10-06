@@ -136,7 +136,7 @@ export function AvisoPush({ token }: { token: string }) {
           type="button"
           disabled={ocupado}
           onClick={() => void ativar()}
-          className="shrink-0 rounded-lg bg-primary px-3.5 py-2 text-sm font-semibold text-on-primary transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-chip disabled:text-chip-ink disabled:hover:bg-chip focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+          className="min-h-11 shrink-0 rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-chip disabled:text-chip-ink disabled:hover:bg-chip focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
         >
           {ocupado ? "Ativando…" : "Ativar"}
         </button>

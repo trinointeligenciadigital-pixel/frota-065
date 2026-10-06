@@ -122,17 +122,25 @@ export function FotoCampo({
       </div>
 
       {erro && (
-        <AlertaCard severidade="critico" compacto className="mt-2">
+        <AlertaCard
+          severidade="critico"
+          compacto
+          className="mt-2"
+          // Botão de verdade e de 44px: o link sublinhado dentro da frase tinha
+          // a altura de uma linha de texto, ~20px, para tocar com o polegar.
+          acao={
+            arquivoPendente ? (
+              <button
+                type="button"
+                onClick={() => void enviar(arquivoPendente)}
+                className="min-h-11 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              >
+                Tentar de novo
+              </button>
+            ) : undefined
+          }
+        >
           {erro}
-          {arquivoPendente && (
-            <button
-              type="button"
-              onClick={() => void enviar(arquivoPendente)}
-              className="ml-2 rounded-md font-semibold underline focus:outline-none focus-visible:ring-2 focus-visible:ring-crit/50"
-            >
-              tentar de novo
-            </button>
-          )}
         </AlertaCard>
       )}
     </div>
