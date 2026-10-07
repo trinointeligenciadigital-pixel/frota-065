@@ -1,10 +1,10 @@
 import { rolarAoTopo } from "@/lib/movimento";
-import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { useId, useState } from "react";
 import { useAgora } from "@/lib/agora";
 import { useMutation, useQuery } from "convex/react";
 import { Link, useLocation } from "react-router-dom";
-import { CalendarClock, Plus, Wrench } from "lucide-react";
+import { CalendarClock, ExternalLink, Plus, Wrench } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, Cartao, Selecao, Selo } from "../../ui/primitives";
@@ -18,6 +18,7 @@ import {
   AlertaCard,
 } from "@/components/patterns";
 import { Checkbox } from "@/components/ui/checkbox";
+import { cn } from "@/lib/utils";
 import {
   formatarData,
   inputParaTimestamp,
@@ -83,6 +84,12 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
   // Seleção em lote — só faz sentido pra aprovar (rejeitar exige motivo por
   // item, não dá pra fazer em massa sem virar recusa vazia).
   const [selecionados, setSelecionados] = useState<Set<Id<"manutencoes">>>(
+    () => new Set(),
+  );
+  // Notas que o gestor abriu nesta sessão. "Comprovar" e a seleção em lote só
+  // liberam depois disso: aprovar é dizer "conferi a nota", e a nota tem de
+  // estar na tela para ser conferida.
+  const [notasVistas, setNotasVistas] = useState<Set<Id<"manutencoes">>>(
     () => new Set(),
   );
   const aprovarLote = useMutation(api.manutencoes.aprovarComprovacao);
@@ -304,6 +311,10 @@ export function Manutencao({ papel }: { papel: "admin" | "gestor" }) {
                 papel={papel}
                 selecionada={selecionados.has(m._id)}
                 aoAlternarSelecao={() => alternarSelecao(m._id)}
+                notaVista={notasVistas.has(m._id)}
+                aoVerNota={() =>
+                  setNotasVistas((atual) => new Set(atual).add(m._id))
+                }
               />
             ))}
           </div>
@@ -924,6 +935,7 @@ type Item = {
   responsavelFinanceiro: string;
   statusComprovacao: string;
   motivoRejeicao?: string;
+  comprovanteUrl: string | null;
 };
 
 function LinhaManutencao({
@@ -931,12 +943,17 @@ function LinhaManutencao({
   papel,
   selecionada,
   aoAlternarSelecao,
+  notaVista,
+  aoVerNota,
 }: {
   item: Item;
   papel: "admin" | "gestor";
   selecionada: boolean;
   aoAlternarSelecao: () => void;
+  notaVista: boolean;
+  aoVerNota: () => void;
 }) {
+  const idAjuda = useId();
   const aprovar = useMutation(api.manutencoes.aprovarComprovacao);
   const [editando, setEditando] = useState(false);
   const [rejeitando, setRejeitando] = useState(false);
@@ -961,15 +978,35 @@ function LinhaManutencao({
 
   const pendente = m.statusComprovacao === "pendente";
 
+  // O que o gestor precisa fazer antes de comprovar, em texto. Serviço com valor
+  // tem nota para conferir; sem a nota anexada não há o que comprovar — resta
+  // rejeitar pedindo a nota. Sem valor lançado, não há nota a exigir.
+  const exigeNota = (m.valor ?? 0) > 0;
+  const semNota = exigeNota && !m.comprovanteUrl;
+  const aguardaAbrir = exigeNota && !semNota && !notaVista;
+  const podeComprovar = !semNota && !aguardaAbrir;
+  const ajuda = semNota
+    ? "Sem nota anexada. Rejeite para pedir a nota a quem lançou."
+    : aguardaAbrir
+      ? "Abra a nota para poder comprovar."
+      : exigeNota
+        ? `A nota confere com ${formatarMoeda(m.valor!)}?`
+        : "Sem valor lançado: não há nota a conferir.";
+
   return (
     <Cartao className="p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           {pendente && (
             <Checkbox
-              checked={selecionada}
+              checked={selecionada && podeComprovar}
+              disabled={!podeComprovar}
               onCheckedChange={() => aoAlternarSelecao()}
-              aria-label={`Selecionar manutenção de ${m.placa} pra aprovação em lote`}
+              aria-label={
+                podeComprovar
+                  ? `Selecionar manutenção de ${m.placa} pra aprovação em lote`
+                  : `Manutenção de ${m.placa}: ${ajuda}`
+              }
               className="mt-1 shrink-0"
             />
           )}
@@ -1030,6 +1067,17 @@ function LinhaManutencao({
                 Rejeitada: {m.motivoRejeicao}
               </p>
             )}
+            {!pendente && m.comprovanteUrl && (
+              <a
+                href={m.comprovanteUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-ink underline underline-offset-2 hover:text-primary"
+              >
+                Ver nota
+                <ExternalLink aria-hidden className="size-3.5" />
+              </a>
+            )}
           </div>
         </div>
 
@@ -1052,11 +1100,24 @@ function LinhaManutencao({
           editável no mesmo lugar viria marcado por quem lançou. */}
       {pendente && !editando && (
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-          <span className="text-xs text-muted-ink">
-            Conferiu a nota deste serviço?
-          </span>
+          {m.comprovanteUrl && (
+            <a
+              href={m.comprovanteUrl}
+              target="_blank"
+              rel="noreferrer"
+              onClick={aoVerNota}
+              className={cn(
+                buttonVariants({ variant: "outline" }),
+                "border-line bg-surface text-ink hover:bg-ground",
+              )}
+            >
+              Ver nota
+              <ExternalLink aria-hidden data-icon="inline-end" />
+            </a>
+          )}
           <Botao
-            disabled={ocupado}
+            disabled={ocupado || !podeComprovar}
+            aria-describedby={idAjuda}
             onClick={() => executar(() => aprovar({ manutencaoId: m._id }))}
           >
             Comprovar
@@ -1070,6 +1131,9 @@ function LinhaManutencao({
           >
             {rejeitando ? "Voltar" : "Rejeitar"}
           </Botao>
+          <span id={idAjuda} className="text-xs text-muted-ink">
+            {ajuda}
+          </span>
         </div>
       )}
 

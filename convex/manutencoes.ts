@@ -567,16 +567,23 @@ function somarPorResponsavel(itens: Doc<"manutencoes">[]) {
 async function enriquecer(ctx: QueryCtx, itens: Doc<"manutencoes">[]) {
   return await Promise.all(
     itens.map(async (m) => {
-      const [veiculo, motorista, plano] = await Promise.all([
+      const [veiculo, motorista, plano, comprovanteUrl] = await Promise.all([
         ctx.db.get(m.veiculoId),
         m.motoristaId ? ctx.db.get(m.motoristaId) : Promise.resolve(null),
         m.planoId ? ctx.db.get(m.planoId) : Promise.resolve(null),
+        m.comprovanteId
+          ? ctx.storage.getUrl(m.comprovanteId)
+          : Promise.resolve(null),
       ]);
       return {
         ...m,
         placa: veiculo?.placa ?? "—",
         motoristaNome: motorista?.nome ?? "Lançado pelo painel",
         planoServico: plano?.tipoServico,
+        // O gestor aprova "a nota" — a tela precisa mostrar a nota. Sem este
+        // link, o botão "Comprovar" pedia uma conferência que não dava para
+        // fazer ali. `null` = nada anexado (ou arquivo já apagado).
+        comprovanteUrl,
       };
     }),
   );

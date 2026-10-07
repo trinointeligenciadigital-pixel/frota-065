@@ -2028,6 +2028,62 @@ describe("comprovação de manutenção", () => {
     const manutencao = await t.run(async (ctx) => ctx.db.get(manutencaoId));
     expect(manutencao?.statusComprovacao).toBe("pendente");
   });
+
+  test("o gestor recebe o link da nota que vai comprovar", async () => {
+    const t = convexTest(schema, modules);
+    const base = await cenario(t);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("usuarios", {
+        clerkId: "clerk_admin",
+        empresaId: base.empresaId,
+        nome: "Gestora",
+        email: "gestora@065.com.br",
+        papel: "admin",
+        ativo: true,
+      });
+    });
+    const comoAdmin = t.withIdentity({ subject: "clerk_admin" });
+
+    const comprovanteId = await t.run(async (ctx) =>
+      ctx.storage.store(new Blob(["nota"])),
+    );
+    const lancar = (comprovante?: typeof comprovanteId) =>
+      t.run(async (ctx) =>
+        ctx.db.insert("manutencoes", {
+          empresaId: base.empresaId,
+          veiculoId: base.veiculoId,
+          motoristaId: base.ana,
+          tipo: "corretiva",
+          descricao: comprovante ? "Com nota" : "Sem nota",
+          dataEm: Date.now() - DIA,
+          hodometro: 100_400,
+          valor: 48_000,
+          responsavelFinanceiro: "comodatario",
+          statusComprovacao: "pendente",
+          comprovanteId: comprovante,
+          registradoPor: base.ana,
+        }),
+      );
+    await lancar(comprovanteId);
+    await lancar();
+
+    const { itens } = await comoAdmin.query(api.manutencoes.listar, {});
+    const comNota = itens.find((m) => m.descricao === "Com nota");
+    const semNota = itens.find((m) => m.descricao === "Sem nota");
+
+    // A tela só libera "Comprovar" depois de abrir este link; sem nota
+    // anexada vem `null`, e a tela diz isso em vez de pedir uma conferência
+    // impossível.
+    expect(comNota?.comprovanteUrl).toEqual(expect.stringContaining("http"));
+    expect(semNota?.comprovanteUrl).toBeNull();
+
+    const doVeiculo = await comoAdmin.query(api.manutencoes.porVeiculo, {
+      veiculoId: base.veiculoId,
+    });
+    expect(
+      doVeiculo.itens.find((m) => m.descricao === "Com nota")?.comprovanteUrl,
+    ).toEqual(expect.stringContaining("http"));
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────
