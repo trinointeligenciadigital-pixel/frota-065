@@ -301,6 +301,37 @@ body {
   animation: entrada-de-pagina var(--duracao-pagina) ease-out;
 }
 
+/* Foco por teclado do fluxo do motorista. O anel dourado a 50% de antes media
+   ~1,2:1 sobre o papel e some ao sol (WCAG 1.4.11 pede 3:1). Aqui o indicador é
+   carvão: contorno de 2px com respiro de 2px nos botões, borda carvão + anel
+   âmbar nos campos — a mesma regra do admin. O ouro fica como marca, não como o
+   único sinal.
+     foco-toque        botão ou link sobre fundo claro
+     foco-toque-claro  botão sobre o carvão do cabeçalho
+     foco-campo        campo de texto (vale também para o toque: o campo
+                       focado é o que está recebendo o que se digita) */
+@utility foco-toque {
+  outline: none;
+  &:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+@utility foco-toque-claro {
+  outline: none;
+  &:focus-visible {
+    outline: 2px solid var(--color-rail-ink);
+    outline-offset: 2px;
+  }
+}
+@utility foco-campo {
+  outline: none;
+  &:focus {
+    border-color: var(--color-ink);
+    box-shadow: 0 0 0 2px var(--color-primary);
+  }
+}
+
 /* O ⋯ da linha de tabela. Com mouse (hover real + ponteiro fino) fica oculto até
    a linha receber o ponteiro ou o foco — a tabela respira. Sem mouse, no celular
    ou no tablet, não existe hover: o botão fica sempre visível. Oculto é só

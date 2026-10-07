@@ -111,7 +111,7 @@ export function MotoristaMultas({
                   }
                 }}
                 disabled={ocupado === m._id}
-                className="mt-3 min-h-12 w-full rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                className="mt-3 min-h-12 w-full rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink disabled:opacity-50 foco-toque"
               >
                 {ocupado === m._id ? "Registrando…" : "Estou ciente"}
               </button>

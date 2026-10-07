@@ -10,8 +10,9 @@ import {
 } from "../ui/labels";
 import { centavosParaTexto, digitosParaCentavos, formatarMoeda } from "../ui/moeda";
 import { FotoCampo } from "./FotoCampo";
+import { QuemPagou } from "./QuemPagou";
 import { Segmentado } from "./Segmentado";
-import { AvisoRascunho, BarraFormulario } from "./BarraFormulario";
+import { AvisoRascunho, BarraFormulario, faltandoDe } from "./BarraFormulario";
 import {
   limparRascunho,
   temConteudo,
@@ -23,7 +24,7 @@ type Rascunho = {
   categoria: CategoriaDespesa;
   centavos: number;
   descricao: string;
-  porMinhaConta: boolean;
+  porMinhaConta: boolean | null;
   comprovanteId: Id<"_storage"> | null;
 };
 
@@ -53,8 +54,8 @@ export function MotoristaDespesa({
   );
   const [centavos, setCentavos] = useState(rascunho.centavos ?? 0);
   const [descricao, setDescricao] = useState(rascunho.descricao ?? "");
-  const [porMinhaConta, setPorMinhaConta] = useState(
-    rascunho.porMinhaConta ?? false,
+  const [porMinhaConta, setPorMinhaConta] = useState<boolean | null>(
+    rascunho.porMinhaConta ?? null,
   );
   const [comprovanteId, setComprovanteId] = useState<Id<"_storage"> | null>(
     rascunho.comprovanteId ?? null,
@@ -71,10 +72,11 @@ export function MotoristaDespesa({
   });
 
   const precisaDescricao = categoria === "outro" && !descricao.trim();
+  const podeEnviar = centavos > 0 && !precisaDescricao && porMinhaConta !== null;
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
-    if (centavos <= 0 || precisaDescricao) return;
+    if (!podeEnviar) return;
     setErro(null);
     setEnviando(true);
     try {
@@ -83,7 +85,7 @@ export function MotoristaDespesa({
         categoria,
         valor: centavos,
         descricao: descricao.trim() || undefined,
-        responsavelFinanceiro: porMinhaConta ? "motorista" : "empresa",
+        responsavelFinanceiro: porMinhaConta === true ? "motorista" : "empresa",
         comprovanteId: comprovanteId ?? undefined,
       });
       limparRascunho(chaveRascunho);
@@ -107,10 +109,10 @@ export function MotoristaDespesa({
       />
 
       <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted-ink">
+        <span className="text-sm font-medium text-ink">
           Valor <span className="text-crit">*</span>
         </span>
-        <div className="flex items-center rounded-xl border border-line bg-surface px-4 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25">
+        <div className="flex items-center rounded-xl border border-line bg-surface px-4 focus-within:border-ink focus-within:ring-2 focus-within:ring-primary">
           <span className="text-lg text-muted-ink">R$</span>
           <input
             value={centavosParaTexto(centavos)}
@@ -123,7 +125,7 @@ export function MotoristaDespesa({
       </label>
 
       <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted-ink">
+        <span className="text-sm font-medium text-ink">
           Descrição{" "}
           {categoria === "outro" ? (
             <span className="text-crit">*</span>
@@ -139,7 +141,7 @@ export function MotoristaDespesa({
               ? "O que foi esta despesa?"
               : "Praça do km 120, almoço em Rondonópolis…"
           }
-          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted-ink foco-campo"
         />
       </label>
 
@@ -150,31 +152,11 @@ export function MotoristaDespesa({
         aoEnviar={setComprovanteId}
       />
 
-      <button
-        type="button"
-        onClick={() => setPorMinhaConta((v) => !v)}
-        className={`flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
-          porMinhaConta
-            ? "border-line bg-surface text-ink"
-            : "border-primary/40 bg-primary/5 text-ink"
-        }`}
-      >
-        <span>
-          <span className="font-medium">
-            {porMinhaConta ? "Foi por minha conta" : "A empresa reembolsa"}
-          </span>
-          <span className="mt-0.5 block text-xs text-muted-ink">
-            Toque para trocar. O gestor pode reclassificar depois.
-          </span>
-        </span>
-        <span
-          className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
-            porMinhaConta ? "bg-chip text-chip-ink" : "bg-info-soft text-info"
-          }`}
-        >
-          {porMinhaConta ? "minha" : "empresa"}
-        </span>
-      </button>
+      <QuemPagou
+        porMinhaConta={porMinhaConta}
+        aoMudar={setPorMinhaConta}
+        rotuloEmpresa="A empresa reembolsa"
+      />
 
       {erro && (
         <AlertaCard severidade="critico" role="alert">
@@ -186,7 +168,12 @@ export function MotoristaDespesa({
         rotuloEnviar={`Lançar ${formatarMoeda(centavos)}`}
         rotuloEnviando="Lançando…"
         enviando={enviando}
-        podeEnviar={centavos > 0 && !precisaDescricao}
+        podeEnviar={podeEnviar}
+        faltando={faltandoDe([
+          [!(centavos > 0), "valor"],
+          [precisaDescricao, "descrição"],
+          [porMinhaConta === null, "quem pagou"],
+        ])}
         temTrabalho={centavos > 0 || comprovanteId !== null}
         aoCancelar={() => {
           limparRascunho(chaveRascunho);

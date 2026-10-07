@@ -56,6 +56,12 @@ export type MotivoBloqueio = "cnh_vencida" | "manutencao" | "comodato";
 export type Bloqueio = {
   motivo: MotivoBloqueio;
   mensagem: string;
+  /**
+   * O que fazer a respeito, em uma frase. Opcional: "Procure o gestor." já está
+   * na mensagem de oficina e de CNH. Igual nas ações que bloqueiam pelo mesmo
+   * motivo, para a tela mostrá-lo uma vez só em vez de repeti-lo por botão.
+   */
+  caminho?: string;
 };
 
 export type BloqueiosPorAcao = Record<AcaoDoMotorista, Bloqueio[]>;
@@ -78,6 +84,9 @@ function dataCurta(ms: number): string {
   const mes = String(d.getUTCMonth() + 1).padStart(2, "0");
   return `${dia}/${mes}`;
 }
+
+const CAMINHO_COMODATO_DE_OUTRA_PESSOA =
+  "Saída, abastecimento e manutenção ficam com o comodatário. Você ainda pode comunicar avaria.";
 
 type Parametros = {
   motorista: Doc<"motoristas">;
@@ -146,18 +155,18 @@ export async function bloqueiosDasAcoes(
     } else {
       const comodatario = await ctx.db.get(contrato.motoristaId);
       const com = comodatario?.nome ?? "outra pessoa";
-      saida.push({
+      // A mesma mensagem e o mesmo caminho nas três ações: o motorista lê um
+      // bloco só ("o carro é do comodatário"), não três cadeados repetindo a
+      // frase. O que ele AINDA pode fazer (avaria) vem junto, para o bloqueio
+      // não ser só um não.
+      const bloqueio: Bloqueio = {
         motivo: "comodato",
         mensagem: `Veículo em comodato com ${com}.`,
-      });
-      abastecimento.push({
-        motivo: "comodato",
-        mensagem: `Veículo em comodato com ${com}. Só o comodatário registra abastecimento.`,
-      });
-      manutencao.push({
-        motivo: "comodato",
-        mensagem: `Veículo em comodato com ${com}. Só o comodatário registra manutenção.`,
-      });
+        caminho: CAMINHO_COMODATO_DE_OUTRA_PESSOA,
+      };
+      saida.push(bloqueio);
+      abastecimento.push(bloqueio);
+      manutencao.push(bloqueio);
     }
   }
 
@@ -173,8 +182,12 @@ export async function bloqueiosDaAcao(
 }
 
 // O texto que a tela mostra e o erro carrega: um motivo por linha.
+export function textoDoBloqueio(b: Bloqueio): string {
+  return b.caminho ? `${b.mensagem} ${b.caminho}` : b.mensagem;
+}
+
 export function mensagemDosBloqueios(bloqueios: Bloqueio[]): string {
-  return bloqueios.map((b) => b.mensagem).join("\n");
+  return bloqueios.map(textoDoBloqueio).join("\n");
 }
 
 // O erro que a mutation lança. Vai como objeto (e não como texto puro) para a
@@ -194,6 +207,6 @@ export function exigirAcaoLiberada(
     motivo: bloqueios[0].motivo,
     motivos: bloqueios.map((b) => b.motivo),
     mensagem: mensagemDosBloqueios(bloqueios),
-    mensagens: bloqueios.map((b) => b.mensagem),
+    mensagens: bloqueios.map(textoDoBloqueio),
   });
 }

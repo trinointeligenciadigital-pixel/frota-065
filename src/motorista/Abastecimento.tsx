@@ -16,8 +16,9 @@ import {
   formatarMoeda,
 } from "../ui/moeda";
 import { FotoCampo } from "./FotoCampo";
+import { QuemPagou } from "./QuemPagou";
 import { Segmentado } from "./Segmentado";
-import { AvisoRascunho, BarraFormulario } from "./BarraFormulario";
+import { AvisoRascunho, BarraFormulario, faltandoDe } from "./BarraFormulario";
 import {
   limparRascunho,
   temConteudo,
@@ -75,7 +76,7 @@ export function MotoristaAbastecimento({
   const rascunho = useRascunhoInicial<Rascunho>(chaveRascunho);
   const [retomado] = useState(() => temConteudo(rascunho));
   const [hodometro, setHodometro] = useState(
-    rascunho.hodometro ?? String(hodometroAtual),
+    rascunho.hodometro ?? "",
   );
   const [litros, setLitros] = useState(rascunho.litros ?? "");
   const [centavos, setCentavos] = useState(rascunho.centavos ?? 0);
@@ -159,7 +160,7 @@ export function MotoristaAbastecimento({
       <AvisoRascunho visivel={retomado} />
 
       <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted-ink">
+        <span className="text-sm font-medium text-ink">
           Hodômetro (km) <span className="text-crit">*</span>
         </span>
         <input
@@ -167,7 +168,8 @@ export function MotoristaAbastecimento({
           onChange={(e) => setHodometro(e.target.value.replace(/\D/g, ""))}
           inputMode="numeric"
           required
-          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          placeholder={String(hodometroAtual)}
+          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink placeholder:text-muted-ink foco-campo"
         />
         <span className="text-xs text-muted-ink">
           Último registrado: {hodometroAtual.toLocaleString("pt-BR")} km. Não
@@ -177,7 +179,7 @@ export function MotoristaAbastecimento({
 
       <div className="grid grid-cols-2 gap-3">
         <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-muted-ink">
+          <span className="text-sm font-medium text-ink">
             Litros <span className="text-crit">*</span>
           </span>
           <input
@@ -192,15 +194,15 @@ export function MotoristaAbastecimento({
             // sob sol forte — a única diferença era a cor, que é exatamente o
             // que o piso de contraste do sistema existe para não deixar sumir.
             placeholder="00,00"
-            className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+            className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink placeholder:text-muted-ink foco-campo"
           />
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-muted-ink">
+          <span className="text-sm font-medium text-ink">
             Valor pago <span className="text-crit">*</span>
           </span>
-          <div className="flex items-center rounded-xl border border-line bg-surface px-3 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25">
+          <div className="flex items-center rounded-xl border border-line bg-surface px-3 focus-within:border-ink focus-within:ring-2 focus-within:ring-primary">
             <span className="text-sm text-muted-ink">R$</span>
             <input
               // Vazio de verdade em 0 — "0,00" como valor real parecia um
@@ -231,14 +233,14 @@ export function MotoristaAbastecimento({
           deixar passar num abastecimento parcial, e a conta só fecha entre
           dois enchimentos completos de verdade. */}
       <div className="space-y-1.5">
-        <span className="block text-xs font-medium text-muted-ink">
+        <span className="block text-sm font-medium text-ink">
           Tanque <span className="text-crit">*</span>
         </span>
         <button
           type="button"
           onClick={() => setTanqueCheio(true)}
           aria-pressed={tanqueCheio === true}
-          className={`flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+          className={`flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left transition foco-toque ${
             tanqueCheio === true
               ? "border-primary/40 bg-primary/5"
               : "border-line bg-surface"
@@ -266,7 +268,7 @@ export function MotoristaAbastecimento({
           type="button"
           onClick={() => setTanqueCheio(false)}
           aria-pressed={tanqueCheio === false}
-          className={`flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+          className={`flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left transition foco-toque ${
             tanqueCheio === false
               ? "border-primary/40 bg-primary/5"
               : "border-line bg-surface"
@@ -305,7 +307,7 @@ export function MotoristaAbastecimento({
         />
       ) : (
         <div className="space-y-1.5">
-          <span className="block text-xs font-medium text-muted-ink">
+          <span className="block text-sm font-medium text-ink">
             Combustível
           </span>
           <p className="rounded-xl border border-line bg-surface px-4 py-3 text-sm font-medium text-ink">
@@ -315,12 +317,12 @@ export function MotoristaAbastecimento({
       )}
 
       <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted-ink">Posto (opcional)</span>
+        <span className="text-sm font-medium text-ink">Posto (opcional)</span>
         <input
           value={posto}
           onChange={(e) => setPosto(e.target.value)}
           placeholder="Ex.: Posto Ipiranga, BR-070"
-          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted-ink foco-campo"
         />
       </label>
 
@@ -344,57 +346,7 @@ export function MotoristaAbastecimento({
           está no contrato.
         </AlertaCard>
       ) : (
-        <div className="space-y-1.5">
-          <span className="block text-xs font-medium text-muted-ink">
-            Quem pagou <span className="text-crit">*</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => setPorMinhaConta(false)}
-            aria-pressed={porMinhaConta === false}
-            className={`flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
-              porMinhaConta === false
-                ? "border-primary/40 bg-primary/5 text-ink"
-                : "border-line bg-surface text-ink"
-            }`}
-          >
-            <span>
-              <span className="font-medium">A empresa pagou</span>
-              <span className="mt-0.5 block text-xs text-muted-ink">
-                O gestor pode reclassificar depois.
-              </span>
-            </span>
-            <span
-              className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
-                porMinhaConta === false
-                  ? "bg-info-soft text-info"
-                  : "bg-chip text-chip-ink"
-              }`}
-            >
-              empresa
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setPorMinhaConta(true)}
-            aria-pressed={porMinhaConta === true}
-            className={`flex w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
-              porMinhaConta === true
-                ? "border-primary/40 bg-primary/5 text-ink"
-                : "border-line bg-surface text-ink"
-            }`}
-          >
-            <span>
-              <span className="font-medium">Paguei do meu bolso</span>
-              <span className="mt-0.5 block text-xs text-muted-ink">
-                O gestor pode reclassificar depois.
-              </span>
-            </span>
-            <span className="shrink-0 rounded-full bg-chip px-2.5 py-1 text-xs font-medium text-chip-ink">
-              minha
-            </span>
-          </button>
-        </div>
+        <QuemPagou porMinhaConta={porMinhaConta} aoMudar={setPorMinhaConta} />
       )}
 
       {erro && (
@@ -408,6 +360,14 @@ export function MotoristaAbastecimento({
         rotuloEnviando="Registrando…"
         enviando={enviando}
         podeEnviar={podeEnviar}
+        faltando={faltandoDe([
+          [!hodometro, "hodômetro"],
+          [!(litrosNumero > 0), "litros"],
+          [!(centavos > 0), "valor"],
+          [tanqueCheio === null, "tanque (cheio ou parcial)"],
+          [!emComodato && porMinhaConta === null, "quem pagou"],
+          [notaFiscalId === null, "foto da nota"],
+        ])}
         temTrabalho={
           litrosNumero > 0 || centavos > 0 || notaFiscalId !== null
         }

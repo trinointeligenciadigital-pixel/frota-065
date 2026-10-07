@@ -62,7 +62,7 @@ export function Segmentado<T extends string>({
   return (
     <div className="space-y-1.5">
       {rotulo && (
-        <span id={idRotulo} className="block text-xs font-medium text-muted-ink">
+        <span id={idRotulo} className="block text-sm font-medium text-ink">
           {rotulo}
         </span>
       )}
@@ -91,8 +91,8 @@ export function Segmentado<T extends string>({
               onClick={() =>
                 aoMudar(ativo && permiteLimpar ? "" : opcao.valor)
               }
-              className={`flex items-center justify-center rounded-lg border-2 px-1 text-center leading-tight transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
-                compacto ? "min-h-11 text-xs" : "min-h-12 text-sm"
+              className={`flex items-center justify-center rounded-lg border-2 px-1 text-center leading-tight transition foco-toque ${
+                compacto ? "min-h-11 text-sm" : "min-h-12 text-sm"
               } ${
                 ativo
                   ? tom === "alerta"

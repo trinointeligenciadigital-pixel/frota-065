@@ -218,7 +218,7 @@ Não existe. Uma marca, um acento. Cores adicionais neste sistema são semântic
 - **Title** (600, 1rem): título de cartão e de seção.
 - **Body** (400, 0.875rem): texto do painel. Prosa longa em 65–75ch; tabela e dado podem passar disso.
 - **Body-touch** (400, 1rem): corpo do fluxo do motorista. Um degrau acima porque a tela está a meio metro do olho, no sol, em movimento.
-- **Label** (500, 0.75rem, cor grafite): rótulo, metadado, legenda. É o piso: **nada abaixo de 12px** em lugar nenhum. Rótulo de campo de formulário é 0.875rem.
+- **Label** (500, 0.75rem, cor grafite): rótulo, metadado, legenda. É o piso: **nada abaixo de 12px** em lugar nenhum. Rótulo de campo de formulário é 0.875rem, peso 500, em **carvão** (não em grafite): é o que o motorista lê para saber o que digitar, e o grafite a 12px não aguentava o sol.
 - **Cabeçalho de tabela** (600, 0.75rem, grafite, CAIXA ALTA, 0,04em): a única maiúscula do sistema.
 - **Data** (mono, 500, 0.875rem): hodômetro, quilometragem, dinheiro. Alinhado à direita quando em coluna.
 - **Plate** (mono, 600, 1.5rem, 0.05em): a placa do veículo. É o identificador que a pessoa confere contra o para-brisa.
@@ -262,7 +262,7 @@ Todo componente existe em duas escalas. A **compacta** (`button-primary`, `input
 ### Buttons
 - **Shape:** canto de 8px (`rounded-controle`). Pílula só em selo, nunca em botão.
 - **Primary:** ouro `#ffc300` com texto carvão, 40px (44px no celular), peso 600, ícone de 18px à esquerda nas ações principais. Um por tela.
-- **Estados:** hover escurece para ouro fosco `#e0aa00` em 150ms; pressionado afunda 1px; foco por teclado em anel âmbar de 2px com respiro de 2px (sem o respiro o anel some em volta do primário, que também é âmbar).
+- **Estados:** hover escurece para ouro fosco `#e0aa00` em 150ms; pressionado afunda 1px; foco por teclado em anel âmbar de 2px com respiro de 2px no painel do gestor (sem o respiro o anel some em volta do primário, que também é âmbar) — e, no fluxo do motorista, **contorno carvão** de 2px com o mesmo respiro (`foco-toque`), porque o âmbar sozinho mede ~1,5:1 sobre o papel e some ao sol; o carvão mede 16,37:1.
 - **Secondary:** folha branca, borda `line` de 1px, texto carvão. É o botão de "voltar", "cancelar", "ver".
 - **Danger:** fundo `crit-soft`, texto `crit`, borda `crit/30`. Encerramento administrativo, exclusão, redefinição de PIN.
 - **Ghost:** só texto grafite, fundo em hover. Ações terciárias dentro de linhas de lista; o ⋯ de linha de tabela é um ghost de 40/44px.
@@ -308,12 +308,19 @@ Linha de **52px**, hover de fundo, cabeçalho de 12px caixa alta cinza, números
 ### Avisos e confirmações
 Aviso (toast) dura **4s**; ação com volta (inativar, reativar, ajustar) traz "Desfazer", que roda a mutation inversa. Ação destrutiva (Inativar, Rotacionar QR) pede confirmação com **uma frase** de consequência — e nenhuma gravação acontece antes do "sim".
 
+### Aprovar é conferir (gestor)
+"Comprovar" na Manutenção só libera depois de **abrir a nota** ("Ver nota", em nova aba), e a seleção em lote segue a mesma regra: aprovar é dizer "conferi", e o que se confere tem de estar à vista. Ao lado do botão, uma frase diz o estado ("Abra a nota para poder comprovar." → "A nota confere com R$ 480,00?"). Serviço com valor e **sem nota anexada** não pode ser comprovado — resta Rejeitar, pedindo a nota; serviço sem valor não tem nota a exigir. Linhas já decididas mantêm o "Ver nota" para auditoria.
+
 ### Fluxo em passos e comprovante (motorista)
 Uma tarefa que precisa de duas telas diz em qual está — no próprio título, em cinza ("Registrar saída · passo 2 de 2"), nunca num rótulo solto acima dele — e **não pergunta duas vezes** a mesma coisa: o que o passo 1 já coletou (hodômetro, combustível, a foto do hodômetro) chega ao passo 2 como um resumo com "Corrigir", não como campos de novo. A tela mora no hash da URL (`#saida`): o Voltar do aparelho fecha o formulário, e recarregar não derruba o motorista.
 
 A cada troca de tela, rolagem ao topo e foco no título (a placa, no painel). Todo registro devolve um **comprovante** no topo do painel: cartão branco com ícone de confirmação, título curto ("Saída registrada") e o que prova — hora carimbada pelo servidor, km, placa. É região viva (`role="status"`); sem comemoração e sem "boa viagem".
 
-Botão bloqueado fica focável (`aria-disabled`, não `disabled`) e aponta por `aria-describedby` para o motivo escrito embaixo dele.
+Botão bloqueado fica focável (`aria-disabled`, não `disabled`) e aponta por `aria-describedby` para o motivo, sempre escrito: no formulário, a linha **"Falta: hodômetro, foto da nota."** logo acima do botão de enviar (a mesma condição que trava o envio, uma palavra por campo — nunca só um botão cinza); no painel, **um único bloco** de motivos no topo da área de ações (`BloqueioDoPainel`), com o que fazer a respeito ("Saída, abastecimento e manutenção ficam com o comodatário. Você ainda pode comunicar avaria."). Motivo repetido em três botões vira uma frase só.
+
+**Nada vem respondido pelo motorista.** Hodômetro chega vazio, com o último valor como placeholder cinza e a dica "Último registrado: … Não pode ser menor"; gravidade da avaria e "quem pagou" começam sem opção marcada e travam o envio até a escolha (aparecem no "Falta:"). "Quem pagou" é um só controle (`QuemPagou`, dois botões segmentados) em abastecimento, manutenção e despesa, com a ajuda "O gestor pode reclassificar depois." dita uma vez. Valor pré-preenchido vira dado sem conferência.
+
+**Primeira dobra do painel.** A saudação é uma linha ("Olá, **Nome** · tipo"), sem a validade da sessão — quando ela importa, o aviso aparece sozinho na última hora. O prazo do check-in é estado, não data: "Check-in em dia. Próximo em 5 dias", em âmbar com "vence amanhã" ou "vence hoje". O convite para ativar avisos no celular é secundário (botão de contorno, nunca o ouro) e sobe logo abaixo do cartão do comodato, onde o check-in atrasado é o que ele avisa.
 
 ### Movimento
 Três durações: **120ms** para a página entrar (fade), **150ms** para hover, foco e pressionado, **200ms** para o que abre sobre a tela. `prefers-reduced-motion` zera tudo, inclusive a rolagem por script.
@@ -339,7 +346,7 @@ Um só conjunto (Lucide), **18px**, traço **1,75**, definidos uma vez no `Lucid
 - **Don't** parecer **sistema de gestão antigo**: cinza sobre cinza, mil campos na mesma tela, tudo com o mesmo peso.
 - **Don't** parecer **app consumer fofo**: ilustração, confete, mascote, emoji, comemoração a cada ação — corrói a credibilidade de um registro que serve de prova.
 - **Don't** parecer **planilha com botão**: tabela crua sem hierarquia, sem estado, sem vazio que ensina.
-- **Don't** usar `border-left` ou `border-right` acima de 1px como faixa colorida — salvo a barra de 3px do AlertaCard e dos itens da Fila do dia, que é a gravidade (crítico, atenção, informativo) e nada mais.
+- **Don't** usar `border-left` ou `border-right` acima de 1px como faixa colorida — salvo a barra de 3px do AlertaCard e dos itens da Fila do dia, que é a gravidade (crítico, atenção, informativo), e a barra de 3px do item ativo do menu lateral (`Shell.tsx`), que é a posição atual. Mais nada.
 - **Don't** usar gradiente em texto (`background-clip: text`), vidro fosco decorativo ou sombra colorida.
 - **Don't** passar de 12px de raio em cartão, seção ou campo. Existem três raios — 8, 12 e pílula — e só eles.
 - **Don't** combinar borda de 1px com sombra md ou lg num elemento parado.

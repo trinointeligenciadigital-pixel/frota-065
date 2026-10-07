@@ -93,7 +93,7 @@ function Aviso({
         {acao && (
           <button
             onClick={acao.aoClicar}
-            className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-on-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+            className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-on-primary foco-toque"
           >
             {acao.rotulo}
           </button>

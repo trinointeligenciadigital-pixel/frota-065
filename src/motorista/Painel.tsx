@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { CircleCheck } from "lucide-react";
 import { classificarFato } from "../../convex/lib/fila";
-import { MotivosDoBloqueio } from "./MotivosDoBloqueio";
+import { BloqueioDoPainel } from "./BloqueioDoPainel";
 import { AlertaCard } from "@/components/patterns";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
@@ -217,6 +217,15 @@ export function MotoristaPainel({
   const bloqueioSaida = bloqueios?.saida;
   const bloqueioAbastecimento = bloqueios?.abastecimento ?? [];
   const bloqueioManutencao = bloqueios?.manutencao ?? [];
+  // Os motivos das três ações num bloco só (repetidos somem); os botões
+  // bloqueados apontam para ele.
+  const todosOsBloqueios = [
+    ...(bloqueioSaida ?? []),
+    ...bloqueioAbastecimento,
+    ...bloqueioManutencao,
+  ];
+  const idBloqueio =
+    todosOsBloqueios.length > 0 ? "bloqueio-do-painel" : undefined;
   const comodato = useQuery(api.comodatos.meuAtivo, {
     token: tokenSessao,
     agora,
@@ -315,6 +324,16 @@ export function MotoristaPainel({
       ? Math.ceil((motorista.cnhValidade - Date.now()) / DIA)
       : null;
 
+  // Dias que faltam para o check-in, com o mesmo "agora" do resto do painel.
+  // 0 ou menos = vence hoje (o atraso de verdade vem do servidor, em
+  // `diasAtrasoCheckIn`, e tem prioridade na tela).
+  const diasParaCheckIn = comodato
+    ? Math.ceil((comodato.proximoCheckInEm - agora) / DIA)
+    : 0;
+  // Com comodato (e sem saída aberta) o convite para ativar o push sobe: é por
+  // ele que o check-in atrasado chega ao celular.
+  const pushNoTopo = Boolean(comodato) && !aberta;
+
   const pendentes = permissoesEmOrdem.filter(
     (chave) => permissoes[chave] && !JA_IMPLEMENTADAS.has(chave),
   );
@@ -380,14 +399,14 @@ export function MotoristaPainel({
           {tela === "painel" ? (
             <button
               onClick={() => setConfirmandoSaida(true)}
-              className="min-h-11 shrink-0 rounded-lg border border-rail-line px-4 text-sm font-medium text-rail-muted transition hover:text-rail-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              className="min-h-11 shrink-0 rounded-lg border border-rail-line px-4 text-sm font-medium text-rail-muted transition hover:text-rail-ink foco-toque-claro"
             >
               Sair
             </button>
           ) : (
             <button
               onClick={fechar}
-              className="min-h-11 shrink-0 rounded-lg border border-rail-line px-4 text-sm font-medium text-rail-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              className="min-h-11 shrink-0 rounded-lg border border-rail-line px-4 text-sm font-medium text-rail-muted foco-toque-claro"
             >
               Voltar
             </button>
@@ -412,13 +431,13 @@ export function MotoristaPainel({
             <div className="mt-3 flex gap-2">
               <button
                 onClick={() => setConfirmandoSaida(false)}
-                className="min-h-12 flex-1 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                className="min-h-12 flex-1 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink foco-toque"
               >
                 Continuar aqui
               </button>
               <button
                 onClick={encerrarSessao}
-                className="min-h-12 flex-1 rounded-lg border border-crit/30 bg-crit-soft px-4 text-sm font-semibold text-crit focus:outline-none focus-visible:ring-2 focus-visible:ring-crit/50"
+                className="min-h-12 flex-1 rounded-lg border border-crit/30 bg-crit-soft px-4 text-sm font-semibold text-crit foco-toque"
               >
                 Sair mesmo assim
               </button>
@@ -600,14 +619,15 @@ export function MotoristaPainel({
           <>
             {comprovante && <ComprovanteDoRegistro {...comprovante} />}
 
-            <section className="rounded-2xl border border-line bg-surface p-4">
-              <div className="text-sm text-muted-ink">Olá,</div>
-              <div className="text-lg font-semibold">{motorista.nome}</div>
-              <div className="mt-1 text-xs text-muted-ink">
-                {rotuloTipoMotorista[motorista.tipo]} · sessão até{" "}
-                {formatarDataHora(sessao.expiraEm)}
-              </div>
-            </section>
+            {/* Uma linha, não um cartão: o primeiro dobra do painel é do que o
+                motorista veio fazer. A validade da sessão saiu daqui — quando
+                ela importa (última hora), o AvisoSessao no topo avisa. */}
+            <p className="text-sm text-muted-ink">
+              Olá,{" "}
+              <span className="font-semibold text-ink">{motorista.nome}</span>
+              {" · "}
+              {rotuloTipoMotorista[motorista.tipo]}
+            </p>
 
             {/* A CNH é do motorista, então é o documento que fica: sempre à
                 vista, não só quando já virou problema. Os documentos do
@@ -672,7 +692,7 @@ export function MotoristaPainel({
                 ) : permissoes.podeFinalizarRetorno ? (
                   <button
                     onClick={() => irPara("retorno")}
-                    className="mt-4 w-full rounded-lg bg-primary px-4 py-3.5 text-base font-semibold text-on-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                    className="mt-4 w-full rounded-lg bg-primary px-4 py-3.5 text-base font-semibold text-on-primary foco-toque"
                   >
                     Finalizar retorno
                   </button>
@@ -724,7 +744,7 @@ export function MotoristaPainel({
 
                     <button
                       onClick={() => irPara("despesa")}
-                      className="mt-3 w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                      className="mt-3 w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink foco-toque"
                     >
                       Lançar despesa
                     </button>
@@ -747,9 +767,14 @@ export function MotoristaPainel({
                   <span className="text-xs text-muted-ink">{comodato.numero}</span>
                 </div>
 
+                {/* O prazo como estado ("em dia", "vence amanhã"), não como
+                    data para o motorista subtrair de cabeça. Âmbar só quando
+                    falta um dia ou menos — antes disso não há o que fazer. */}
                 <p
                   className={`mt-2 text-sm ${
-                    comodato.diasAtrasoCheckIn > 0 ? "text-warn" : "text-muted-ink"
+                    comodato.diasAtrasoCheckIn > 0 || diasParaCheckIn <= 1
+                      ? "text-warn"
+                      : "text-muted-ink"
                   }`}
                 >
                   {comodato.diasAtrasoCheckIn > 0 ? (
@@ -760,11 +785,27 @@ export function MotoristaPainel({
                       </strong>{" "}
                       Registre agora para regularizar.
                     </>
+                  ) : diasParaCheckIn <= 0 ? (
+                    <>
+                      <strong className="font-semibold">
+                        Check-in vence hoje.
+                      </strong>{" "}
+                      Registre para ficar em dia.
+                    </>
+                  ) : diasParaCheckIn === 1 ? (
+                    <>
+                      <strong className="font-semibold">
+                        Check-in vence amanhã.
+                      </strong>{" "}
+                      Até {formatarData(comodato.proximoCheckInEm)}.
+                    </>
                   ) : (
                     <>
-                      Próximo check-in até{" "}
-                      {formatarData(comodato.proximoCheckInEm)} — a cada{" "}
-                      {comodato.checkInCadaDias} dias.
+                      <strong className="font-semibold text-ink">
+                        Check-in em dia.
+                      </strong>{" "}
+                      Próximo em {diasParaCheckIn} dias (até{" "}
+                      {formatarData(comodato.proximoCheckInEm)}).
                     </>
                   )}
                 </p>
@@ -789,7 +830,7 @@ export function MotoristaPainel({
                 {permissoes.podeFazerCheckIn ? (
                   <button
                     onClick={() => irPara("checkin")}
-                    className="mt-4 w-full rounded-lg bg-primary px-4 py-3.5 text-base font-semibold text-on-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                    className="mt-4 w-full rounded-lg bg-primary px-4 py-3.5 text-base font-semibold text-on-primary foco-toque"
                   >
                     Fazer check-in
                   </button>
@@ -802,6 +843,10 @@ export function MotoristaPainel({
               </section>
             ) : (
               <section className="space-y-2">
+                <BloqueioDoPainel
+                  id="bloqueio-do-painel"
+                  bloqueios={todosOsBloqueios}
+                />
                 {permissoes.podeIniciarSaida || permissoes.podeAbrirViagem ? (
                   <>
                     {/* Desabilitado vira cinza neutro, não amarelo apagado —
@@ -822,17 +867,13 @@ export function MotoristaPainel({
                       }
                       aria-describedby={
                         bloqueioSaida && bloqueioSaida.length > 0
-                          ? "motivo-saida-bloqueada"
+                          ? idBloqueio
                           : undefined
                       }
-                      className="w-full rounded-lg bg-primary px-4 py-4 text-base font-semibold text-on-primary disabled:cursor-not-allowed disabled:bg-chip disabled:text-chip-ink aria-disabled:cursor-not-allowed aria-disabled:bg-chip aria-disabled:text-chip-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                      className="w-full rounded-lg border border-transparent bg-primary px-4 py-4 text-base font-semibold text-on-primary disabled:cursor-not-allowed disabled:bg-chip disabled:text-chip-ink aria-disabled:cursor-not-allowed aria-disabled:border-muted-ink/40 aria-disabled:bg-chip aria-disabled:text-chip-ink foco-toque"
                     >
                       Iniciar saída
                     </button>
-                    <MotivosDoBloqueio
-                      id="motivo-saida-bloqueada"
-                      motivos={bloqueioSaida ?? []}
-                    />
                   </>
                 ) : (
                   <AlertaCard severidade="informativo">
@@ -843,6 +884,12 @@ export function MotoristaPainel({
               </section>
             )}
 
+            {/* O aviso no celular é o que avisa do check-in atrasado — para quem
+                tem comodato ele vem logo depois do cartão do contrato; para os
+                demais fica no fim da tela. Discreto nos dois casos: ativar o
+                push não é a ação do dia, e o ouro é do botão principal. */}
+            {pushNoTopo && <AvisoPush token={tokenSessao} />}
+
             {/* Fora daqui, "de saída" só sobrevive pra comodato: lá não existe
                 "Iniciar saída" pra encadear o checklist, então este botão é a
                 única porta de entrada. Com saída aberta (retorno) ou pool
@@ -852,7 +899,7 @@ export function MotoristaPainel({
             {permissoes.podePreencherChecklist && (aberta || comodato) && (
               <button
                 onClick={preencherChecklistAvulso}
-                className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink foco-toque"
               >
                 Preencher checklist {aberta ? "de retorno" : "de saída"}
               </button>
@@ -860,54 +907,38 @@ export function MotoristaPainel({
 
             {/* Abastecer não depende de saída aberta: veículo em comodato
                 abastece sem movimentação nenhuma — mas só o comodatário. Para
-                os outros o botão fica desabilitado, com o motivo embaixo. */}
+                os outros o botão fica desabilitado, e o bloco no topo explica. */}
             {permissoes.podeAbastecer && (
-              <div className="space-y-2">
-                <button
-                  onClick={() => {
-                    if (bloqueioAbastecimento.length === 0) irPara("abastecimento");
-                  }}
-                  aria-disabled={bloqueioAbastecimento.length > 0 ? true : undefined}
-                  aria-describedby={
-                    bloqueioAbastecimento.length > 0
-                      ? "motivo-abastecimento-bloqueado"
-                      : undefined
-                  }
-                  className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink aria-disabled:cursor-not-allowed aria-disabled:bg-chip aria-disabled:text-chip-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                >
-                  Registrar abastecimento
-                </button>
-                <MotivosDoBloqueio
-                  id="motivo-abastecimento-bloqueado"
-                  motivos={bloqueioAbastecimento}
-                />
-              </div>
+              <button
+                onClick={() => {
+                  if (bloqueioAbastecimento.length === 0) irPara("abastecimento");
+                }}
+                aria-disabled={bloqueioAbastecimento.length > 0 ? true : undefined}
+                aria-describedby={
+                  bloqueioAbastecimento.length > 0 ? idBloqueio : undefined
+                }
+                className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink aria-disabled:cursor-not-allowed aria-disabled:border-muted-ink/40 aria-disabled:bg-chip aria-disabled:text-chip-ink foco-toque"
+              >
+                Registrar abastecimento
+              </button>
             )}
 
             {/* Manutenção também não depende de saída aberta: o carro vai à
                 oficina parado, e sob comodato quem o leva é o comodatário —
-                para os outros, desabilitado com o motivo embaixo. */}
+                para os outros, desabilitado, e o bloco no topo explica. */}
             {permissoes.podeSolicitarManutencao && (
-              <div className="space-y-2">
-                <button
-                  onClick={() => {
-                    if (bloqueioManutencao.length === 0) irPara("manutencao");
-                  }}
-                  aria-disabled={bloqueioManutencao.length > 0 ? true : undefined}
-                  aria-describedby={
-                    bloqueioManutencao.length > 0
-                      ? "motivo-manutencao-bloqueada"
-                      : undefined
-                  }
-                  className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink aria-disabled:cursor-not-allowed aria-disabled:bg-chip aria-disabled:text-chip-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-                >
-                  Registrar manutenção
-                </button>
-                <MotivosDoBloqueio
-                  id="motivo-manutencao-bloqueada"
-                  motivos={bloqueioManutencao}
-                />
-              </div>
+              <button
+                onClick={() => {
+                  if (bloqueioManutencao.length === 0) irPara("manutencao");
+                }}
+                aria-disabled={bloqueioManutencao.length > 0 ? true : undefined}
+                aria-describedby={
+                  bloqueioManutencao.length > 0 ? idBloqueio : undefined
+                }
+                className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink aria-disabled:cursor-not-allowed aria-disabled:border-muted-ink/40 aria-disabled:bg-chip aria-disabled:text-chip-ink foco-toque"
+              >
+                Registrar manutenção
+              </button>
             )}
 
             {/* Avaria NUNCA é bloqueada pelo veículo, pelo comodato ou pela
@@ -917,7 +948,7 @@ export function MotoristaPainel({
             {permissoes.podeComunicarAvaria && (
               <button
                 onClick={() => irPara("avaria")}
-                className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink foco-toque"
               >
                 Comunicar avaria
               </button>
@@ -1045,7 +1076,7 @@ export function MotoristaPainel({
               <MotoristaMultas token={tokenSessao} multas={minhasMultas} />
             )}
 
-            <AvisoPush token={tokenSessao} />
+            {!pushNoTopo && <AvisoPush token={tokenSessao} />}
 
             {pendentes.length > 0 && (
               <section className="rounded-2xl border border-line bg-surface p-4">

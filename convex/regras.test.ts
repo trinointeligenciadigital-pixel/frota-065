@@ -10,7 +10,7 @@ import {
   sugerirCondutor,
 } from "./lib/multas";
 import { situacaoDoPlano } from "./lib/manutencao";
-import { bloqueiosDaAcao } from "./lib/acoesDoMotorista";
+import { bloqueiosDaAcao, textoDoBloqueio } from "./lib/acoesDoMotorista";
 import { mensagemParaGestor } from "./lib/alertas";
 import {
   classificarFato,
@@ -264,16 +264,20 @@ describe("saída bloqueada: regra única da tela e do servidor", () => {
       agora: Date.now(),
     });
     expect(bloqueios?.saida).toEqual([
-      { motivo: "comodato", mensagem: "Veículo em comodato com Ana." },
+      {
+        motivo: "comodato",
+        mensagem: "Veículo em comodato com Ana.",
+        caminho: "Saída, abastecimento e manutenção ficam com o comodatário. Você ainda pode comunicar avaria.",
+      },
     ]);
 
-    // A recusa é a mesma mensagem e carrega o código que a tela usa para
-    // trocar "Iniciar saída" por "Voltar".
+    // A recusa é o mesmo texto (motivo + caminho) e carrega o código que a tela
+    // usa para trocar "Iniciar saída" por "Voltar".
     await expect(tentarAbrir(t)).rejects.toMatchObject({
       data: {
         codigo: "SAIDA_BLOQUEADA",
         motivo: "comodato",
-        mensagem: bloqueios?.saida[0].mensagem,
+        mensagem: textoDoBloqueio(bloqueios!.saida[0]),
       },
     });
   });
@@ -561,33 +565,29 @@ describe("ações do motorista em veículo em comodato", () => {
       agora: Date.now(),
     });
     expect(bloqueios?.saida.map((b) => b.motivo)).toEqual(["comodato"]);
-    expect(bloqueios?.abastecimento).toEqual([
-      {
-        motivo: "comodato",
-        mensagem:
-          "Veículo em comodato com Ana. Só o comodatário registra abastecimento.",
-      },
-    ]);
-    expect(bloqueios?.manutencao).toEqual([
-      {
-        motivo: "comodato",
-        mensagem:
-          "Veículo em comodato com Ana. Só o comodatário registra manutenção.",
-      },
-    ]);
+    // Mesma mensagem e mesmo caminho nas três: a tela mostra UM bloco, não três
+    // cadeados repetindo a frase.
+    const doComodato = {
+      motivo: "comodato",
+      mensagem: "Veículo em comodato com Ana.",
+      caminho: "Saída, abastecimento e manutenção ficam com o comodatário. Você ainda pode comunicar avaria.",
+    };
+    expect(bloqueios?.saida).toEqual([doComodato]);
+    expect(bloqueios?.abastecimento).toEqual([doComodato]);
+    expect(bloqueios?.manutencao).toEqual([doComodato]);
     expect(bloqueios?.avaria).toEqual([]);
 
     // O servidor recusa com o mesmo texto que a tela mostra, e não grava nada.
     await expect(abastecer(t, "sessao-joao")).rejects.toMatchObject({
       data: {
         codigo: "ACAO_BLOQUEADA",
-        mensagem: bloqueios?.abastecimento[0].mensagem,
+        mensagem: textoDoBloqueio(bloqueios!.abastecimento[0]),
       },
     });
     await expect(lancarManutencao(t, "sessao-joao")).rejects.toMatchObject({
       data: {
         codigo: "ACAO_BLOQUEADA",
-        mensagem: bloqueios?.manutencao[0].mensagem,
+        mensagem: textoDoBloqueio(bloqueios!.manutencao[0]),
       },
     });
     const gravado = await t.run(async (ctx) => ({
@@ -677,7 +677,11 @@ describe("ações do motorista em veículo em comodato", () => {
         motivo: "manutencao",
         mensagem: "Veículo parado para manutenção. Procure o gestor.",
       },
-      { motivo: "comodato", mensagem: "Veículo em comodato com Ana." },
+      {
+        motivo: "comodato",
+        mensagem: "Veículo em comodato com Ana.",
+        caminho: "Saída, abastecimento e manutenção ficam com o comodatário. Você ainda pode comunicar avaria.",
+      },
     ]);
 
     await expect(
@@ -692,7 +696,7 @@ describe("ações do motorista em veículo em comodato", () => {
         codigo: "SAIDA_BLOQUEADA",
         motivos: ["manutencao", "comodato"],
         mensagem:
-          "Veículo parado para manutenção. Procure o gestor.\nVeículo em comodato com Ana.",
+          "Veículo parado para manutenção. Procure o gestor.\nVeículo em comodato com Ana. Saída, abastecimento e manutenção ficam com o comodatário. Você ainda pode comunicar avaria.",
       },
     });
   });

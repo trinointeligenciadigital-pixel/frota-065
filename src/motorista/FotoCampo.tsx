@@ -103,7 +103,7 @@ export function FotoCampo({
           type="button"
           disabled={enviando}
           onClick={() => inputRef.current?.click()}
-          className="min-h-12 flex-1 rounded-lg border border-line px-3 py-3.5 text-sm font-medium text-ink disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+          className="min-h-12 flex-1 rounded-lg border border-line px-3 py-3.5 text-sm font-medium text-ink disabled:opacity-50 foco-toque"
         >
           {enviando ? "Enviando…" : enviada ? "Trocar foto" : "Tirar foto"}
         </button>
@@ -114,7 +114,7 @@ export function FotoCampo({
               aoEnviar(null);
               setPrevia(null);
             }}
-            className="min-h-12 rounded-lg px-3 py-3.5 text-sm text-muted-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+            className="min-h-12 rounded-lg px-3 py-3.5 text-sm text-muted-ink foco-toque"
           >
             Remover
           </button>
@@ -133,7 +133,7 @@ export function FotoCampo({
               <button
                 type="button"
                 onClick={() => void enviar(arquivoPendente)}
-                className="min-h-11 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                className="min-h-11 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink foco-toque"
               >
                 Tentar de novo
               </button>

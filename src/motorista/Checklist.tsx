@@ -17,7 +17,7 @@ import {
 } from "../ui/labels";
 import { FotoCampo } from "./FotoCampo";
 import { Segmentado } from "./Segmentado";
-import { AvisoRascunho, BarraFormulario } from "./BarraFormulario";
+import { AvisoRascunho, BarraFormulario, faltandoDe } from "./BarraFormulario";
 import {
   limparRascunho,
   temConteudo,
@@ -102,7 +102,7 @@ export function MotoristaChecklist({
   const rascunho = useRascunhoInicial<Rascunho>(chaveRascunho);
   const [retomado] = useState(() => temConteudo(rascunho));
   const [hodometro, setHodometro] = useState(
-    rascunho.hodometro ?? String(hodometroAtual),
+    rascunho.hodometro ?? "",
   );
   const [combustivel, setCombustivel] = useState<Nivel | "">(
     rascunho.combustivel ?? "",
@@ -230,7 +230,7 @@ export function MotoristaChecklist({
       <AvisoRascunho visivel={retomado} />
 
       <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted-ink">
+        <span className="text-sm font-medium text-ink">
           Hodômetro (km) <span className="text-crit">*</span>
         </span>
         <input
@@ -238,8 +238,13 @@ export function MotoristaChecklist({
           onChange={(e) => setHodometro(e.target.value.replace(/\D/g, ""))}
           inputMode="numeric"
           required
-          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          placeholder={String(hodometroAtual)}
+          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink placeholder:text-muted-ink foco-campo"
         />
+        <span className="text-xs text-muted-ink">
+          Último registrado: {hodometroAtual.toLocaleString("pt-BR")} km. Não
+          pode ser menor.
+        </span>
       </label>
 
       <Segmentado
@@ -256,7 +261,7 @@ export function MotoristaChecklist({
       <button
         type="button"
         onClick={marcarTudoOk}
-        className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+        className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink foco-toque"
       >
         Marcar tudo OK
       </button>
@@ -321,7 +326,7 @@ export function MotoristaChecklist({
                         placeholder="O que houve?"
                         aria-label={`O que houve com ${item.rotulo}?`}
                         rows={3}
-                        className="min-h-20 w-full rounded-lg border border-line bg-surface px-4 py-3 text-base text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+                        className="min-h-20 w-full rounded-lg border border-line bg-surface px-4 py-3 text-base text-ink placeholder:text-muted-ink foco-campo"
                       />
                     </div>
                   )}
@@ -355,7 +360,7 @@ export function MotoristaChecklist({
             tela já sabem abrir e fechar, e o rascunho retomado abre sozinho. */}
         {extras.length > 0 && (
           <details open={extrasJaTiradas} className="group space-y-2">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-lg border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink foco-toque [&::-webkit-details-marker]:hidden">
               Mais {extras.length} fotos (opcional)
               <ChevronDown
                 aria-hidden="true"
@@ -387,17 +392,6 @@ export function MotoristaChecklist({
         )}
       </section>
 
-      {(faltando.length > 0 || faltaFotoDoProblema) && (
-        <AlertaCard severidade="atencao" compacto role="status">
-          {faltando.length > 0 && (
-            <>Faltam as fotos: {faltando.map((a) => rotuloAngulo[a]).join(", ")}. </>
-          )}
-          {faltaFotoDoProblema && (
-            <>Tire uma foto do item com avaria ou falta.</>
-          )}
-        </AlertaCard>
-      )}
-
       {erro && (
         <AlertaCard severidade="critico" role="alert">
           {erro}
@@ -415,6 +409,18 @@ export function MotoristaChecklist({
           !faltaFotoDoProblema &&
           todosConferidos
         }
+        faltando={faltandoDe([
+          [!hodometro, "hodômetro"],
+          [
+            !todosConferidos,
+            `conferir os itens (faltam ${Object.values(itens).filter((i) => i.situacao === "").length})`,
+          ],
+          [
+            faltando.length > 0,
+            `fotos: ${faltando.map((a) => rotuloAngulo[a]).join(" e ")}`,
+          ],
+          [faltaFotoDoProblema, "foto do item com avaria ou falta"],
+        ])}
         temTrabalho={
           Object.values(fotos).some(Boolean) ||
           Object.values(itens).some((i) => i.situacao !== "")

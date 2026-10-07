@@ -119,10 +119,18 @@ e os controles do login e do início do motorista — **nenhum sem alguma mudan�
 visual ao receber foco**. A auditoria foi testada com um botão sem foco injetado e
 o acusa. Atenção ao que isto NÃO mede: o *contraste* do indicador.
 
-- **Admin:** o foco dos campos é borda carvão + anel âmbar de 2px (17,89:1 a
-  borda); o dos botões, anel âmbar de 2px com respiro de 2px.
-- **Fluxo do motorista (pendente):** os campos ainda usam a borda dourada de antes
-  (`#ffc300` sobre branco, ~1,6:1) com anel a 25%, e os botões, anel a 50% sem
-  respiro — o indicador existe, mas é fraco ao sol. A crítica de 06/10/2026
-  (`.impeccable/critique/`) registra isto como P2; o ajuste (borda carvão + anel
-  âmbar, como no admin) não foi feito.
+- **Fluxo do motorista (corrigido em 07/10/2026):** botões e links ganham contorno
+  carvão de 2px com respiro de 2px (`foco-toque`; `foco-toque-claro` sobre o
+  carvão do cabeçalho), e os campos, borda carvão + anel âmbar de 2px
+  (`foco-campo`). Medido no app real a 390px, resolvendo a cor efetiva do
+  indicador contra o fundo atrás do controle: **16,37:1** nos botões e nos campos
+  (carvão sobre o papel `#f4f5f4`; 17,89:1 sobre branco) e **6,29:1** no
+  "Sair" sobre o carvão do cabeçalho — todos acima dos 3:1 de não-texto.
+  Antes: ~1,2:1 nos botões e ~1,6:1 nos campos (a crítica de 06/10/2026 em
+  `.impeccable/critique/` registrou isto como P1 depois de medido).
+- **Admin — campos:** borda carvão + anel âmbar de 2px (17,89:1 a borda).
+- **Admin — botões (pendente):** continuam com anel âmbar de 2px e respiro de
+  2px. O âmbar `#ffc300` mede cerca de 1,5:1 sobre o papel (1,6:1 sobre branco), calculado a partir do token — abaixo dos 3:1; não
+  foi medido nem corrigido nesta rodada porque o escopo era o fluxo do
+  motorista. O ajuste seria trocar o anel do `Button` por carvão, como no
+  motorista.

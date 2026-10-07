@@ -123,20 +123,21 @@ export function AvisoPush({ token }: { token: string }) {
   }
 
   return (
-    <section className="rounded-2xl border border-line bg-surface p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="rounded-card border border-line bg-surface px-4 py-3">
+      <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-sm font-semibold">Avisos no celular</h2>
           <p className="mt-0.5 text-xs text-muted-ink">
-            Documento vencendo, CNH e check-in atrasado — sem precisar abrir
-            o app pra saber.
+            CNH, documento e check-in atrasado, sem abrir o app.
           </p>
         </div>
+        {/* Secundário: o ouro é da ação principal da tela. Este é um convite,
+            não a tarefa do dia. */}
         <button
           type="button"
           disabled={ocupado}
           onClick={() => void ativar()}
-          className="min-h-11 shrink-0 rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-chip disabled:text-chip-ink disabled:hover:bg-chip focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+          className="min-h-11 shrink-0 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink transition hover:bg-ground disabled:cursor-not-allowed disabled:bg-chip disabled:text-chip-ink disabled:hover:bg-chip foco-toque"
         >
           {ocupado ? "Ativando…" : "Ativar"}
         </button>

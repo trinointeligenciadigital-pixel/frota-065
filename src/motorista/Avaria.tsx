@@ -6,7 +6,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { mensagemErro, opcoesGravidade } from "../ui/labels";
 import { FotoCampo } from "./FotoCampo";
 import { Segmentado } from "./Segmentado";
-import { AvisoRascunho, BarraFormulario } from "./BarraFormulario";
+import { AvisoRascunho, BarraFormulario, faltandoDe } from "./BarraFormulario";
 import {
   limparRascunho,
   temConteudo,
@@ -18,7 +18,7 @@ type Gravidade = "leve" | "media" | "critica";
 
 type Rascunho = {
   descricao: string;
-  gravidade: Gravidade;
+  gravidade: Gravidade | "";
   fotoId: Id<"_storage"> | null;
 };
 
@@ -43,8 +43,10 @@ export function MotoristaAvaria({
   const rascunho = useRascunhoInicial<Rascunho>(chaveRascunho);
   const [retomado] = useState(() => temConteudo(rascunho));
   const [descricao, setDescricao] = useState(rascunho.descricao ?? "");
-  const [gravidade, setGravidade] = useState<Gravidade>(
-    rascunho.gravidade ?? "leve",
+  // Sem gravidade marcada de início: "Leve" já escolhido virava resposta de
+  // quem não parou para avaliar o dano.
+  const [gravidade, setGravidade] = useState<Gravidade | "">(
+    rascunho.gravidade ?? "",
   );
   const [fotoId, setFotoId] = useState<Id<"_storage"> | null>(
     rascunho.fotoId ?? null,
@@ -54,7 +56,8 @@ export function MotoristaAvaria({
 
   useRascunhoAuto(chaveRascunho, { descricao, gravidade, fotoId });
 
-  const podeEnviar = descricao.trim().length >= 5 && fotoId !== null;
+  const podeEnviar =
+    descricao.trim().length >= 5 && gravidade !== "" && fotoId !== null;
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -81,7 +84,7 @@ export function MotoristaAvaria({
       <AvisoRascunho visivel={retomado} />
 
       <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted-ink">
+        <span className="text-sm font-medium text-ink">
           O que aconteceu <span className="text-crit">*</span>
         </span>
         <textarea
@@ -90,7 +93,7 @@ export function MotoristaAvaria({
           required
           rows={4}
           placeholder="Ex.: bati o para-choque traseiro estacionando, arranhão de uns 20cm"
-          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted-ink foco-campo"
         />
       </label>
 
@@ -98,7 +101,7 @@ export function MotoristaAvaria({
         rotulo="Gravidade"
         opcoes={opcoesGravidade}
         valor={gravidade}
-        aoMudar={(g) => setGravidade((g || "leve") as Gravidade)}
+        aoMudar={(g) => setGravidade(g as Gravidade | "")}
         tom="alerta"
       />
 
@@ -125,6 +128,11 @@ export function MotoristaAvaria({
         rotuloEnviando="Enviando…"
         enviando={enviando}
         podeEnviar={podeEnviar}
+        faltando={faltandoDe([
+          [descricao.trim().length < 5, "o que aconteceu"],
+          [gravidade === "", "gravidade"],
+          [fotoId === null, "foto"],
+        ])}
         temTrabalho={descricao.trim().length > 0 || fotoId !== null}
         aoCancelar={() => {
           limparRascunho(chaveRascunho);

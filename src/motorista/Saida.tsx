@@ -14,7 +14,7 @@ import { inputParaTimestamp } from "../ui/datas";
 import type { PreenchimentoDoChecklist } from "./Checklist";
 import { FotoCampo } from "./FotoCampo";
 import { Segmentado } from "./Segmentado";
-import { AvisoRascunho, BarraFormulario } from "./BarraFormulario";
+import { AvisoRascunho, BarraFormulario, faltandoDe } from "./BarraFormulario";
 import {
   limparRascunho,
   temConteudo,
@@ -97,7 +97,7 @@ export function MotoristaSaida({
   const [hodometro, setHodometro] = useState(() =>
     checklistPendente && !(rascunho.leituraCorrigida ?? false)
       ? String(checklistPendente.hodometro)
-      : (rascunho.hodometro ?? String(hodometroAtual)),
+      : (rascunho.hodometro ?? ""),
   );
   const [combustivel, setCombustivel] = useState<Nivel | "">(() =>
     checklistPendente && !(rascunho.leituraCorrigida ?? false)
@@ -213,7 +213,7 @@ export function MotoristaSaida({
 
   const campoDestino = (
     <label className="block space-y-1.5">
-      <span className="text-xs font-medium text-muted-ink">
+      <span className="text-sm font-medium text-ink">
         Destino <span className="text-crit">*</span>
       </span>
       <input
@@ -221,7 +221,7 @@ export function MotoristaSaida({
         onChange={(e) => setDestino(e.target.value)}
         required
         placeholder="Ex.: entrega rota centro"
-        className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-base text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+        className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-base text-ink placeholder:text-muted-ink foco-campo"
       />
     </label>
   );
@@ -248,24 +248,24 @@ export function MotoristaSaida({
       {viagem && (
         <>
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-muted-ink">
+            <span className="text-sm font-medium text-ink">
               Cidade de destino
             </span>
             <input
               value={cidadeDestino}
               onChange={(e) => setCidadeDestino(e.target.value)}
-              className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-base text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+              className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-base text-ink foco-campo"
             />
           </label>
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-muted-ink">
+            <span className="text-sm font-medium text-ink">
               Retorno previsto
             </span>
             <input
               type="date"
               value={retornoPrevisto}
               onChange={(e) => setRetornoPrevisto(e.target.value)}
-              className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-base text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+              className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-base text-ink foco-campo"
             />
           </label>
         </>
@@ -275,7 +275,7 @@ export function MotoristaSaida({
 
   const campoHodometro = (
     <label className="block space-y-1.5">
-      <span className="text-xs font-medium text-muted-ink">
+      <span className="text-sm font-medium text-ink">
         Hodômetro de saída (km) <span className="text-crit">*</span>
       </span>
       <input
@@ -283,7 +283,8 @@ export function MotoristaSaida({
         onChange={(e) => mudarHodometro(e.target.value)}
         inputMode="numeric"
         required
-        className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+        placeholder={String(hodometroAtual)}
+        className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink placeholder:text-muted-ink foco-campo"
       />
       <span className="text-xs text-muted-ink">
         Último registrado: {hodometroAtual.toLocaleString("pt-BR")} km. Não pode
@@ -307,14 +308,14 @@ export function MotoristaSaida({
 
   const campoObservacoes = (
     <label className="block space-y-1.5">
-      <span className="text-xs font-medium text-muted-ink">
+      <span className="text-sm font-medium text-ink">
         Observações <span className="font-normal">(opcional)</span>
       </span>
       <textarea
         value={observacoes}
         onChange={(e) => setObservacoes(e.target.value)}
         rows={2}
-        className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+        className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink foco-campo"
       />
     </label>
   );
@@ -349,7 +350,7 @@ export function MotoristaSaida({
                 <button
                   type="button"
                   onClick={() => setCorrigindo(true)}
-                  className="min-h-11 shrink-0 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                  className="min-h-11 shrink-0 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink foco-toque"
                 >
                   Corrigir
                 </button>
@@ -363,7 +364,7 @@ export function MotoristaSaida({
                 <button
                   type="button"
                   onClick={() => setCorrigindo(false)}
-                  className="min-h-11 w-full rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                  className="min-h-11 w-full rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink foco-toque"
                 >
                   Pronto
                 </button>
@@ -424,7 +425,7 @@ export function MotoristaSaida({
                 setConfirmandoHodometroIgual(false);
                 setCorrigindo(true);
               }}
-              className="min-h-12 flex-1 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              className="min-h-12 flex-1 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink foco-toque"
             >
               Corrigir hodômetro
             </button>
@@ -432,7 +433,7 @@ export function MotoristaSaida({
               type="button"
               disabled={enviando}
               onClick={enviarDeVerdade}
-              className="min-h-12 flex-1 rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary disabled:bg-chip disabled:text-chip-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              className="min-h-12 flex-1 rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary disabled:bg-chip disabled:text-chip-ink foco-toque"
             >
               {enviando ? "Registrando…" : "Confirmar e continuar"}
             </button>
@@ -451,6 +452,14 @@ export function MotoristaSaida({
               Boolean(hodometro) &&
               fotoPainelId !== null)
           }
+          faltando={faltandoDe([
+            [!destino.trim(), "destino"],
+            [!hodometro, "hodômetro"],
+            [
+              fotoPainelId === null,
+              daChecklist ? "foto do hodômetro (do checklist)" : "foto do painel",
+            ],
+          ])}
           // Recusado, não há trabalho a proteger: o formulário nunca será
           // aceito, então Cancelar não pergunta se pode descartar.
           temTrabalho={

@@ -5,7 +5,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { mensagemErro } from "../ui/labels";
 import { FotoCampo } from "./FotoCampo";
-import { AvisoRascunho, BarraFormulario } from "./BarraFormulario";
+import { AvisoRascunho, BarraFormulario, faltandoDe } from "./BarraFormulario";
 import {
   limparRascunho,
   temConteudo,
@@ -40,7 +40,7 @@ export function MotoristaCheckIn({
   const rascunho = useRascunhoInicial<Rascunho>(chaveRascunho);
   const [retomado] = useState(() => temConteudo(rascunho));
   const [hodometro, setHodometro] = useState(
-    rascunho.hodometro ?? String(hodometroAtual),
+    rascunho.hodometro ?? "",
   );
   const [fotoId, setFotoId] = useState<Id<"_storage"> | null>(
     rascunho.fotoId ?? null,
@@ -81,7 +81,7 @@ export function MotoristaCheckIn({
       </AlertaCard>
 
       <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted-ink">
+        <span className="text-sm font-medium text-ink">
           Hodômetro (km) <span className="text-crit">*</span>
         </span>
         <input
@@ -89,7 +89,8 @@ export function MotoristaCheckIn({
           onChange={(e) => setHodometro(e.target.value.replace(/\D/g, ""))}
           inputMode="numeric"
           required
-          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          placeholder={String(hodometroAtual)}
+          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink placeholder:text-muted-ink foco-campo"
         />
         <span className="text-xs text-muted-ink">
           Último registrado: {hodometroAtual.toLocaleString("pt-BR")} km
@@ -105,14 +106,14 @@ export function MotoristaCheckIn({
       />
 
       <label className="block space-y-1.5">
-        <span className="text-xs font-medium text-muted-ink">
+        <span className="text-sm font-medium text-ink">
           Observações (opcional)
         </span>
         <input
           value={observacoes}
           onChange={(e) => setObservacoes(e.target.value)}
           placeholder="Algo que o gestor precise saber?"
-          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted-ink foco-campo"
         />
       </label>
 
@@ -126,6 +127,10 @@ export function MotoristaCheckIn({
         rotuloEnviar="Registrar check-in"
         enviando={enviando}
         podeEnviar={Boolean(hodometro) && fotoId !== null}
+        faltando={faltandoDe([
+          [!hodometro, "hodômetro"],
+          [fotoId === null, "foto do hodômetro"],
+        ])}
         temTrabalho={fotoId !== null || observacoes.trim() !== ""}
         aoCancelar={() => {
           limparRascunho(chaveRascunho);
@@ -133,11 +138,6 @@ export function MotoristaCheckIn({
         }}
       />
 
-      {!fotoId && (
-        <p className="text-center text-xs text-muted-ink">
-          A foto do hodômetro é obrigatória.
-        </p>
-      )}
     </form>
   );
 }
