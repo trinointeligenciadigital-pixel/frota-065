@@ -35,7 +35,7 @@ export function SemAcesso({ email }: { email: string }) {
         {enviado ? (
           <div className="space-y-3 text-center">
             <h1 className="text-xl font-semibold">Solicitação enviada</h1>
-            <p className="text-sm text-muted">
+            <p className="text-sm text-muted-ink">
               Um administrador precisa liberar seu acesso. Você será avisado
               quando estiver ativo.
             </p>
@@ -48,7 +48,7 @@ export function SemAcesso({ email }: { email: string }) {
         ) : (
           <>
             <h1 className="text-xl font-semibold">Solicitar acesso</h1>
-            <p className="mt-1 text-sm text-muted">
+            <p className="mt-1 text-sm text-muted-ink">
               {email || "Sua conta"} ainda não tem acesso a esta empresa.
             </p>
             <form onSubmit={enviar} className="mt-5 space-y-4">

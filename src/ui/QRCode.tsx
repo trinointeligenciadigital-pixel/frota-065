@@ -17,7 +17,9 @@ export function QRCodeImg({
     QRCode.toDataURL(texto, {
       width: tamanho,
       margin: 1,
-      color: { dark: "#0f172a", light: "#ffffff" },
+      // Carvão da paleta, não um slate qualquer: este QR vai impresso no
+      // para-brisa e é a primeira coisa que o motorista vê da marca.
+      color: { dark: "#101820", light: "#ffffff" },
     })
       .then((url) => {
         if (!cancelado) setDataUrl(url);

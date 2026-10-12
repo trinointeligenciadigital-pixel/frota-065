@@ -18,3 +18,11 @@ dist-ssr
 # Artefatos gerados pelo graphify
 graphify-out/
 src/graphify-out/
+
+.vercel
+.env*
+
+# Artefatos do Playwright
+/test-results/
+/playwright-report/
+/blob-report/

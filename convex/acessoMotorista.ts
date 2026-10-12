@@ -20,9 +20,16 @@ const DURACAO_SESSAO_MS = 12 * 60 * 60 * 1000; // 12h
 // Brasil, não é segredo (regra 5b).
 const FALHA_LOGIN = "CPF ou PIN incorreto.";
 
-// O QR é visível de fora do carro. Esta query confirma que o link resolve e
-// nada além disso: sem placa, sem marca, sem modelo. Quem está do lado do
-// veículo já sabe qual é; quem fotografou o adesivo de longe, não precisa saber.
+// Esta query é PÚBLICA: roda antes de qualquer login, para quem tem só o link
+// do QR. Por isso devolve o mínimo que a tela de entrada precisa — a placa e o
+// modelo, para o motorista conferir que escaneou o carro certo antes de
+// digitar o PIN — e nada mais: sem id, ano, cor, hodômetro, status, empresa ou
+// qualquer dado de operação. Placa e modelo já estão à vista no próprio carro,
+// e o token é um segredo aleatório de 128 bits: não se adivinha um link.
+// Veículo desconhecido ou inativo devolve só { valido: false }, sem nenhum dado.
+//
+// Se um dia esta resposta precisar de mais um campo, ele passa pela mesma
+// pergunta: alguém que apenas fotografou o adesivo deveria saber isto?
 export const veiculoDoQr = query({
   args: { tokenVeiculo: v.string() },
   handler: async (ctx, args) => {
@@ -30,7 +37,14 @@ export const veiculoDoQr = query({
       .query("veiculos")
       .withIndex("by_token_acesso", (q) => q.eq("tokenAcesso", args.tokenVeiculo))
       .unique();
-    return { valido: Boolean(veiculo && veiculo.ativo) };
+    if (!veiculo || !veiculo.ativo) {
+      return { valido: false as const };
+    }
+    return {
+      valido: true as const,
+      placa: veiculo.placa,
+      modelo: `${veiculo.marca} ${veiculo.modelo}`,
+    };
   },
 });
 
@@ -45,6 +59,7 @@ function resumoVeiculo(veiculo: Doc<"veiculos">) {
     combustivel: veiculo.combustivel,
     hodometroAtual: veiculo.hodometroAtual,
     status: veiculo.status,
+    temCamaraFria: veiculo.temCamaraFria ?? false,
   };
 }
 
@@ -97,6 +112,13 @@ export const entrar = mutation({
     tokenVeiculo: v.string(),
     cpf: v.string(),
     pin: v.string(),
+    // Localização do navegador no momento do login — o registro de "onde o QR
+    // foi lido". Os três vêm juntos ou não vêm: sem permissão do motorista,
+    // ou sem sinal de GPS, o cliente simplesmente não manda nenhum. Nunca
+    // trava o login por isso (regra do fluxo: nada aqui é obrigatório).
+    latitude: v.optional(v.number()),
+    longitude: v.optional(v.number()),
+    precisaoMetros: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const pin = args.pin.trim();
@@ -182,6 +204,9 @@ export const entrar = mutation({
       criadaEm: agora,
       expiraEm: agora + DURACAO_SESSAO_MS,
       encerradaEm: undefined,
+      latitude: args.latitude,
+      longitude: args.longitude,
+      precisaoMetros: args.precisaoMetros,
     });
 
     await zerarTentativas(ctx, motorista);

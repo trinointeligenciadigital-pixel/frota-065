@@ -4,7 +4,14 @@ import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Botao, Campo, Cartao, Selecao } from "../../ui/primitives";
+import {
+  PageHeader,
+  AlertaCard,
+} from "@/components/patterns";
+import { mascararChassi, mascararPlaca, mascararRenavam } from "../../ui/mascaras";
 import { mensagemErro, rotuloCombustivel, rotuloTipoVeiculo } from "../../ui/labels";
+import { EnvioArquivo } from "../EnvioArquivo";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type Tipo = "van" | "caminhonete" | "leve" | "caminhao" | "outro";
 type Combustivel =
@@ -13,7 +20,8 @@ type Combustivel =
   | "flex"
   | "diesel"
   | "diesel_s10"
-  | "gnv";
+  | "gnv"
+  | "eletrico";
 
 const tipos: Tipo[] = ["van", "caminhonete", "leve", "caminhao", "outro"];
 const combustiveis: Combustivel[] = [
@@ -23,6 +31,7 @@ const combustiveis: Combustivel[] = [
   "diesel",
   "diesel_s10",
   "gnv",
+  "eletrico",
 ];
 
 export function VeiculoForm() {
@@ -51,12 +60,17 @@ export function VeiculoForm() {
     cor: "",
     cidadeBase: "",
     observacoes: "",
+    temCamaraFria: false,
   });
+  // A foto vive fora do `form`: ela já subiu para o storage no momento em que
+  // foi escolhida, e o resto do cadastro só é salvo no submit.
+  const [fotoId, setFotoId] = useState<Id<"_storage"> | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   useEffect(() => {
     if (existente) {
+      setFotoId(existente.fotoId ?? null);
       setForm({
         placa: existente.placa,
         marca: existente.marca,
@@ -70,6 +84,7 @@ export function VeiculoForm() {
         cor: existente.cor ?? "",
         cidadeBase: existente.cidadeBase ?? "",
         observacoes: existente.observacoes ?? "",
+        temCamaraFria: existente.temCamaraFria ?? false,
       });
     }
   }, [existente]);
@@ -96,6 +111,8 @@ export function VeiculoForm() {
           cor: form.cor || undefined,
           cidadeBase: form.cidadeBase || undefined,
           observacoes: form.observacoes || undefined,
+          fotoId,
+          temCamaraFria: form.temCamaraFria,
         });
         navigate(`/veiculos/${veiculoId}`);
       } else {
@@ -112,6 +129,8 @@ export function VeiculoForm() {
           cor: form.cor || undefined,
           cidadeBase: form.cidadeBase || undefined,
           observacoes: form.observacoes || undefined,
+          fotoId: fotoId ?? undefined,
+          temCamaraFria: form.temCamaraFria,
         });
         navigate(`/veiculos/${novoId}`);
       }
@@ -122,10 +141,8 @@ export function VeiculoForm() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">
-        {editando ? "Editar veículo" : "Novo veículo"}
-      </h1>
+    <div className="mx-auto max-w-2xl space-y-8">
+      <PageHeader title={editando ? "Editar veículo" : "Novo veículo"} />
 
       <Cartao className="p-6">
         <form onSubmit={enviar} className="space-y-4">
@@ -133,7 +150,7 @@ export function VeiculoForm() {
             <Campo
               label="Placa"
               value={form.placa}
-              onChange={(e) => set("placa", e.target.value.toUpperCase())}
+              onChange={(e) => set("placa", mascararPlaca(e.target.value))}
               disabled={editando}
               hint={editando ? "A placa não é editável." : undefined}
               required
@@ -198,12 +215,12 @@ export function VeiculoForm() {
             <Campo
               label="RENAVAM (opcional)"
               value={form.renavam}
-              onChange={(e) => set("renavam", e.target.value)}
+              onChange={(e) => set("renavam", mascararRenavam(e.target.value))}
             />
             <Campo
               label="Chassi (opcional)"
               value={form.chassi}
-              onChange={(e) => set("chassi", e.target.value)}
+              onChange={(e) => set("chassi", mascararChassi(e.target.value))}
             />
             <Campo
               label="Cidade base (opcional)"
@@ -217,7 +234,39 @@ export function VeiculoForm() {
             onChange={(e) => set("observacoes", e.target.value)}
           />
 
-          {erro && <p className="text-sm text-crit">{erro}</p>}
+          {/* Liga o item "Câmara fria" no checklist que o motorista preenche
+              na saída e no retorno deste veículo. */}
+          <label className="flex cursor-pointer items-start gap-3">
+            <Checkbox
+              checked={form.temCamaraFria}
+              onCheckedChange={(marcado) => set("temCamaraFria", marcado === true)}
+              className="mt-0.5"
+            />
+            <span className="text-sm">
+              <span className="block font-medium text-ink">
+                Tem câmara fria
+              </span>
+              <span className="block text-muted-ink">
+                O checklist do motorista passa a perguntar se a câmara fria está
+                funcionando.
+              </span>
+            </span>
+          </label>
+
+          {/* A foto do veículo. Serve para reconhecer o carro na lista mais
+              rápido do que lendo sete placas parecidas — e para ter o estado
+              da lataria no dia do cadastro, que é a referência de qualquer
+              conversa sobre avaria depois. */}
+          <EnvioArquivo
+            rotulo="Foto do veículo (opcional)"
+            aceita="image/*"
+            storageId={fotoId}
+            aoEnviar={setFotoId}
+          />
+
+          {erro && (
+            <AlertaCard severidade="critico">{erro}</AlertaCard>
+          )}
 
           <div className="flex gap-3 pt-2">
             <Botao type="submit" disabled={enviando}>

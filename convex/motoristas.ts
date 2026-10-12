@@ -418,6 +418,9 @@ export const sessoesAbertas = query({
           criadaEm: sessao.criadaEm,
           expiraEm: sessao.expiraEm,
           placa: veiculo?.placa ?? "—",
+          latitude: sessao.latitude,
+          longitude: sessao.longitude,
+          precisaoMetros: sessao.precisaoMetros,
         };
       }),
     );

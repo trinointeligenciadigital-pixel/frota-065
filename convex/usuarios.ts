@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { action, internalQuery, mutation, query } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { requireRole } from "./lib/auth";
 import { registrarLog } from "./lib/auditoria";
 
@@ -84,6 +85,81 @@ export const solicitarAcesso = mutation({
       depois: { nome: args.nome, papel: "gestor", ativo: false },
     });
     return { usuarioId };
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// Convite de usuário do painel
+//
+// O modelo padrão é auto-cadastro: a pessoa entra pelo Clerk, cai como
+// `pendente` e o admin libera. Funciona, mas obriga o gestor a explicar o
+// caminho por telefone toda vez.
+//
+// O convite inverte isso: o admin dispara e o Clerk manda o e-mail. Depende de
+// CLERK_SECRET_KEY nas variáveis do deployment — sem ela, a tela mostra o
+// caminho manual em vez de um botão que falha.
+// ─────────────────────────────────────────────────────────────────────────
+
+export const conviteDisponivel = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireRole(ctx, ["admin", "gestor"]);
+    return { disponivel: Boolean(process.env.CLERK_SECRET_KEY) };
+  },
+});
+
+// Só admin convida. A checagem vive numa internalQuery porque action não tem
+// ctx.db — e o papel, como sempre, vem da tabela e não do token.
+export const exigirAdminParaConvite = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const admin = await requireRole(ctx, ["admin"]);
+    return { clerkId: admin.clerkId, empresaId: admin.empresaId };
+  },
+});
+
+export const convidar = action({
+  args: { email: v.string(), urlDoPainel: v.string() },
+  handler: async (ctx, args): Promise<{ email: string }> => {
+    await ctx.runQuery(internal.usuarios.exigirAdminParaConvite, {});
+
+    const chave = process.env.CLERK_SECRET_KEY;
+    if (!chave) {
+      throw new ConvexError(
+        "Convite por e-mail não está configurado. Defina CLERK_SECRET_KEY nas variáveis do Convex.",
+      );
+    }
+
+    const email = args.email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new ConvexError("E-mail inválido.");
+    }
+
+    const resposta = await fetch("https://api.clerk.com/v1/invitations", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${chave}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email_address: email,
+        redirect_url: args.urlDoPainel,
+        // Reconvidar alguém que já foi convidado é caso comum (e-mail perdido
+        // na caixa de spam), não erro.
+        ignore_existing: true,
+      }),
+    });
+
+    if (!resposta.ok) {
+      const corpo = await resposta.text();
+      throw new ConvexError(
+        `O Clerk recusou o convite (${resposta.status}). ${corpo.slice(0, 200)}`,
+      );
+    }
+
+    // O usuário só vira registro em `usuarios` quando aceitar e pedir acesso.
+    // Convite não é permissão — continua passando pela ativação do admin.
+    return { email };
   },
 });
 

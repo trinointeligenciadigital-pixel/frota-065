@@ -1,4 +1,9 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@custom-variant dark (&:is(.dark *));
 
 /* ═══ Frota 065 — paleta "Ouro & Carvão" ═══════════════════════════════════
    Tema claro. Marca em ouro (#FFC300) sobre carvão-petróleo (#101820/#0C1E29).
@@ -9,20 +14,27 @@
   --color-ground: #f4f5f4; /* fundo da página */
   --color-surface: #ffffff; /* cartões, campos */
   --color-ink: #101820; /* texto principal */
-  --color-muted: #586069; /* texto secundário */
+  /* "muted" pertence ao shadcn (fundo claro de hover/estado sutil, ver
+     @theme inline abaixo); nosso texto secundário é muted-ink para não colidir. */
+  --color-muted-ink: #586069; /* texto secundário */
   --color-line: #e3e5e4; /* bordas */
 
-  /* Marca */
+  /* Marca — primary/primary-foreground do shadcn (abaixo) apontam pra estas.
+     accent não é definido aqui: já tínhamos essa cor em --color-rail, e o
+     nome "accent" agora pertence ao shadcn (fundo claro de hover). */
   --color-primary: #ffc300; /* ações, destaque */
   --color-primary-hover: #e0aa00;
   --color-on-primary: #101820; /* texto sobre o ouro */
-  --color-accent: #0c1e29;
 
   /* Sidebar (carvão) */
   --color-rail: #0c1e29;
   --color-rail-ink: #e9eef1;
   --color-rail-muted: #8ea0aa;
   --color-rail-line: #1e3240;
+  /* Fundo do item ativo do menu: o traço do trilho clareado em direção ao texto
+     secundário dele — mais claro que o hover, sem sair da família azul-marinho.
+     8,2:1 com o texto do trilho; 5,9:1 com o âmbar do ícone. */
+  --color-rail-ativo: color-mix(in srgb, var(--color-rail-line) 80%, var(--color-rail-muted));
 
   /* Chips neutros */
   --color-chip: #edefee;
@@ -33,14 +45,119 @@
   --color-ok-soft: #e5f3ec;
   --color-info: #0e7490;
   --color-info-soft: #ddeff4;
-  --color-warn: #b45309;
+  /* Tinta semântica medida contra o próprio fundo suave, não contra o branco:
+     é sobre o -soft que ela sempre aparece. Piso 4,5:1 (WCAG AA) porque a tela
+     é lida no sol. Os valores anteriores (#b45309, #d32f2f) reprovavam em
+     4,35:1 e 4,07:1. */
+  --color-warn: #92400e; /* 6,10:1 sobre warn-soft */
   --color-warn-soft: #fbecd6;
-  --color-crit: #d32f2f;
+  --color-crit: #c62828; /* 4,55:1 sobre crit-soft */
   --color-crit-soft: #fae3e3;
+
+  /* Barras de gravidade da Fila do dia (3px à esquerda do item). Derivadas das
+     cores atuais — nada de cor nova de marca: o crítico é o vermelho semântico,
+     o atenção é o âmbar da marca em tom de barra (o hover do primário), e o
+     informativo é o cinza do texto secundário clareado. */
+  --color-barra-critico: var(--color-crit);
+  --color-barra-atencao: var(--color-primary-hover);
+  --color-barra-informativo: color-mix(in oklab, var(--color-muted-ink) 55%, white);
+
+  /* Elevação — três níveis, cada um com DUAS camadas: uma de contato (curta e
+     nítida, ancora o objeto na superfície) e uma de ambiente (longa e suave,
+     diz a que altura ele está). Tingidas do azul-marinho do tema (--color-rail)
+     em baixa opacidade — nunca preto, nunca sombra dura.
+
+       sm  cartões em repouso
+       md  cartões clicáveis em hover, menus, popovers, tooltips
+       lg  gaveta do celular, diálogos
+
+     Substituem o par "tudo rente, três sombras avulsas" das rodadas anteriores;
+     os nomes antigos (apoiado, sobreposto, flutuante) seguem existindo como
+     apelidos, para o que já os usa herdar a escala nova. */
+  --shadow-sm:
+    0 1px 2px color-mix(in srgb, var(--color-rail) 8%, transparent),
+    0 1px 3px color-mix(in srgb, var(--color-rail) 5%, transparent);
+  --shadow-md:
+    0 2px 4px -1px color-mix(in srgb, var(--color-rail) 8%, transparent),
+    0 8px 16px -4px color-mix(in srgb, var(--color-rail) 12%, transparent);
+  --shadow-lg:
+    0 4px 8px -2px color-mix(in srgb, var(--color-rail) 10%, transparent),
+    0 24px 48px -12px color-mix(in srgb, var(--color-rail) 22%, transparent);
+  --shadow-apoiado: var(--shadow-sm);
+  --shadow-sobreposto: var(--shadow-md);
+  --shadow-flutuante: var(--shadow-lg);
+
+  /* Larguras de conteúdo. ampla: Painel, Análise e listas (tabelas pedem
+     espaço); leitura: formulários e telas de detalhe, onde uma linha longa
+     demais cansa. Abaixo de 1100px o conteúdo ocupa a largura toda. */
+  --container-ampla: 75rem; /* 1200px */
+  --container-leitura: 55rem; /* 880px */
+
+  /* Escala tipográfica — fixa, em rem (nunca clamp). Nada abaixo de 12px.
+       titulo-pagina  28px semibold  — h1 da página
+       titulo-card    16px semibold  — título de cartão e de seção
+       corpo          14px           — texto do painel
+       legenda        12px           — rótulo, legenda, metadado (o PISO)
+       kpi            28px / 32px    — número de KPI, semibold, tabular-nums */
+  --text-titulo-pagina: 1.75rem;
+  --text-titulo-pagina--line-height: 1.2;
+  --text-titulo-pagina--letter-spacing: -0.02em;
+  --text-titulo-card: 1rem;
+  --text-titulo-card--line-height: 1.4;
+  --text-corpo: 0.875rem;
+  --text-corpo--line-height: 1.5;
+  --text-legenda: 0.75rem;
+  --text-legenda--line-height: 1.4;
+  --text-kpi: 1.75rem;
+  --text-kpi--line-height: 1.15;
+  --text-kpi-grande: 2rem;
+  --text-kpi-grande--line-height: 1.1;
+
+  /* Raios — SÓ três: cartão 12px, controle 8px, pílula inteira. A escala
+     padrão do Tailwind (sm, md, lg, xl, 2xl, 3xl) é colapsada neles mais abaixo,
+     para nenhum rounded-* do app sair deste conjunto. */
+  --radius-card: 12px;
+  --radius-controle: 8px;
+  --radius-pilula: 999px;
 }
 
 :root {
   color-scheme: light;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  /* Ancorados na marca "Ouro & Carvão" (--color-primary/--color-on-primary
+     acima) em vez do cinza padrão do shadcn, pra qualquer componente que
+     use var(--primary) diretamente também sair dourado. */
+  --primary: var(--color-primary);
+  --primary-foreground: var(--color-on-primary);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.5rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
 }
 
 html,
@@ -55,4 +172,207 @@ body {
   color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: 'Geist Variable', sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  /* --color-primary NÃO é redeclarado aqui: já existe no @theme acima
+     (#ffc300, literal). Redeclarar como var(--primary) criaria uma
+     referência circular, já que --primary agora aponta pra --color-primary. */
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  /* A escala do shadcn/Tailwind colapsada em dois valores: do menor ao lg é
+     CONTROLE (8px: botão, campo, item de menu, bloco interno); de xl para cima
+     é CARTÃO (12px). Antes eram seis valores (6, 8, 10, 12, 16, 22px) e cada
+     tela escolhia o seu. A pílula é rounded-full (ou rounded-pilula). */
+  --radius-xs: var(--radius-controle);
+  --radius-sm: var(--radius-controle);
+  --radius-md: var(--radius-controle);
+  --radius-lg: var(--radius-controle);
+  --radius-xl: var(--radius-card);
+  --radius-2xl: var(--radius-card);
+  --radius-3xl: var(--radius-card);
+  --radius-4xl: var(--radius-card);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+/* Cartão ou linha que leva a algum lugar. Com mouse, o hover o ergue de sm
+   para md (150ms); no toque não existe hover de verdade, então só escurece de
+   leve enquanto o dedo está em cima, sem sombra. */
+@utility cartao-clicavel {
+  cursor: pointer;
+  transition:
+    box-shadow 150ms ease,
+    background-color 150ms ease;
+  &:active {
+    background-color: color-mix(in srgb, var(--color-ink) 5%, var(--color-surface));
+  }
+  @media (hover: hover) {
+    &:hover {
+      box-shadow: var(--shadow-md);
+    }
+  }
+}
+
+/* Movimento. Três durações, e só elas: 120ms para a página entrar, 150ms para
+   hover/foco/pressionado, 200ms para o que abre sobre a tela (menu, diálogo,
+   gaveta). Curta o bastante para não ser esperada, longa o bastante para o olho
+   ver de onde veio a mudança. A regra de prefers-reduced-motion mais abaixo
+   zera todas. */
+@theme {
+  --default-transition-duration: 150ms;
+  --duracao-pagina: 120ms;
+  --duracao-rapida: 150ms;
+  --duracao-media: 200ms;
+}
+
+@keyframes entrada-de-pagina {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@utility entrada-de-pagina {
+  animation: entrada-de-pagina var(--duracao-pagina) ease-out;
+}
+
+/* Foco por teclado do fluxo do motorista. O anel dourado a 50% de antes media
+   ~1,2:1 sobre o papel e some ao sol (WCAG 1.4.11 pede 3:1). Aqui o indicador é
+   carvão: contorno de 2px com respiro de 2px nos botões, borda carvão + anel
+   âmbar nos campos — a mesma regra do admin. O ouro fica como marca, não como o
+   único sinal.
+     foco-toque        botão ou link sobre fundo claro
+     foco-toque-claro  botão sobre o carvão do cabeçalho
+     foco-campo        campo de texto (vale também para o toque: o campo
+                       focado é o que está recebendo o que se digita) */
+@utility foco-toque {
+  outline: none;
+  &:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+@utility foco-toque-claro {
+  outline: none;
+  &:focus-visible {
+    outline: 2px solid var(--color-rail-ink);
+    outline-offset: 2px;
+  }
+}
+@utility foco-campo {
+  outline: none;
+  &:focus {
+    border-color: var(--color-ink);
+    box-shadow: 0 0 0 2px var(--color-primary);
+  }
+}
+
+/* O ⋯ da linha de tabela. Com mouse (hover real + ponteiro fino) fica oculto até
+   a linha receber o ponteiro ou o foco — a tabela respira. Sem mouse, no celular
+   ou no tablet, não existe hover: o botão fica sempre visível. Oculto é só
+   opacidade, então o teclado continua alcançando o botão e, ao focá-lo, ele
+   aparece. Aberto o menu, permanece visível. */
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="table-row"] [data-acoes-da-linha] {
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+  [data-slot="table-row"]:hover [data-acoes-da-linha],
+  [data-slot="table-row"]:focus-within [data-acoes-da-linha],
+  [data-slot="table-row"] [data-acoes-da-linha]:focus-visible,
+  [data-slot="table-row"] [data-acoes-da-linha][data-popup-open] {
+    opacity: 1;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/* DESIGN.md §Do: toda transição de estado precisa de alternativa em
+   prefers-reduced-motion. Encolhe pra 1 frame em vez de remover — o
+   esqueleto ainda pisca uma vez pra sinalizar "carregando", só sem o
+   pulsar contínuo. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

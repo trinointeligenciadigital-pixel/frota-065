@@ -35,7 +35,7 @@ export function Bootstrap() {
     <div className="grid min-h-full place-items-center bg-ground px-6 py-12 text-ink">
       <Cartao className="w-full max-w-md p-6">
         <h1 className="text-xl font-semibold">Configuração inicial</h1>
-        <p className="mt-1 text-sm text-muted">
+        <p className="mt-1 text-sm text-muted-ink">
           Crie a empresa. Você será o administrador, e os perfis de motorista e
           revendedor nascem junto.
         </p>

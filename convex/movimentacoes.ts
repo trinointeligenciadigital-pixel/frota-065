@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import type { MutationCtx, QueryCtx } from "./_generated/server";
-import type { Doc, Id } from "./_generated/dataModel";
+import type { QueryCtx } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
 import {
   requirePermissao,
   requireRole,
@@ -9,6 +9,12 @@ import {
 } from "./lib/auth";
 import { registrarLog } from "./lib/auditoria";
 import { avancarHodometro } from "./lib/hodometro";
+import { bloqueiosDaAcao, exigirAcaoLiberada } from "./lib/acoesDoMotorista";
+import { gravarChecklist, preenchimentoChecklist } from "./lib/checklist";
+import {
+  movimentacaoAbertaDoMotorista,
+  movimentacaoAbertaDoVeiculo,
+} from "./lib/movimentacao";
 
 const nivelCombustivel = v.union(
   v.literal("reserva"),
@@ -19,41 +25,6 @@ const nivelCombustivel = v.union(
 );
 
 const tipoUso = v.union(v.literal("interno"), v.literal("viagem"));
-
-// Regra 2 — veículo com contrato de comodato ATIVO não abre movimentação.
-// É a separação dos dois fluxos: quem está sob comodato faz check-in periódico,
-// não saída e retorno. A tabela de contratos ainda não tem CRUD (próxima fatia),
-// mas a checagem entra agora: ligar a validação depois do fluxo já rodando é
-// como se descobre que existiam movimentações abertas em carro comodatado.
-async function recusarSeComodatoAtivo(
-  ctx: QueryCtx | MutationCtx,
-  veiculoId: Id<"veiculos">,
-): Promise<void> {
-  const contratos = await ctx.db
-    .query("contratosComodato")
-    .withIndex("by_veiculo_inicio", (q) => q.eq("veiculoId", veiculoId))
-    .collect();
-  const ativo = contratos.find((c) => c.status === "ativo");
-  if (ativo) {
-    throw new ConvexError(
-      "Este veículo está em comodato. Movimentação de uso comum não se abre — o fluxo é o check-in periódico.",
-    );
-  }
-}
-
-async function movimentacaoAbertaDoVeiculo(
-  ctx: QueryCtx | MutationCtx,
-  empresaId: Id<"empresas">,
-  veiculoId: Id<"veiculos">,
-): Promise<Doc<"movimentacoes"> | null> {
-  const abertas = await ctx.db
-    .query("movimentacoes")
-    .withIndex("by_empresa_status", (q) =>
-      q.eq("empresaId", empresaId).eq("status", "aberta"),
-    )
-    .collect();
-  return abertas.find((m) => m.veiculoId === veiculoId) ?? null;
-}
 
 // ─────────────────────────────────────────────────────────────────────────
 // Fluxo do motorista — veiculoId SEMPRE da sessão, nunca do cliente (regra 4)
@@ -70,6 +41,16 @@ export const abrir = mutation({
     combustivelSaida: v.optional(nivelCombustivel),
     fotoPainelSaidaId: v.optional(v.id("_storage")),
     observacoesSaida: v.optional(v.string()),
+    // O checklist de saída, preenchido ANTES e guardado no aparelho até aqui.
+    // Chega junto com o pedido de saída e é gravado na mesma transação: se a
+    // saída for recusada por qualquer motivo (comodato, oficina, hodômetro,
+    // destino em branco, outra saída aberta), o checklist também não existe.
+    // Antes ele era gravado primeiro e a saída recusada depois — sobrava no
+    // banco o checklist "Saída" de uma saída que nunca aconteceu.
+    checklist: v.optional(preenchimentoChecklist),
+    // Legado: checklist já gravado por uma versão antiga da tela. Só é
+    // vinculado se for válido; novos pedidos mandam `checklist`.
+    checklistId: v.optional(v.id("checklists")),
   },
   handler: async (ctx, args) => {
     const { motorista, veiculoId } = await requireSessaoMotorista(
@@ -89,18 +70,23 @@ export const abrir = mutation({
     if (!veiculo || !veiculo.ativo) {
       throw new ConvexError("Veículo indisponível.");
     }
-    if (veiculo.status === "manutencao") {
-      throw new ConvexError(
-        "Veículo em manutenção. Fale com o gestor antes de sair.",
-      );
-    }
+
+    // A mesma função que a tela usa para desabilitar o botão (ver
+    // lib/acoesDoMotorista.ts): manutenção, comodato e — quando a chave estiver
+    // ligada — CNH vencida. Recusa com TODOS os motivos, um por linha.
+    exigirAcaoLiberada(
+      "saida",
+      await bloqueiosDaAcao(ctx, "saida", {
+        motorista,
+        veiculo,
+        agora: Date.now(),
+      }),
+    );
 
     const destino = args.destino.trim();
     if (!destino) {
       throw new ConvexError("Informe o destino.");
     }
-
-    await recusarSeComodatoAtivo(ctx, veiculoId);
 
     const jaAberta = await movimentacaoAbertaDoVeiculo(
       ctx,
@@ -119,11 +105,11 @@ export const abrir = mutation({
     // Um motorista não dirige dois veículos ao mesmo tempo. Sem esta checagem,
     // a sugestão de condutor da multa acha duas movimentações cobrindo o mesmo
     // instante e devolve "ambigua" — perdendo justamente a resposta.
-    const minhas = await ctx.db
-      .query("movimentacoes")
-      .withIndex("by_motorista", (q) => q.eq("motoristaId", motorista._id))
-      .collect();
-    const outraAberta = minhas.find((m) => m.status === "aberta");
+    const outraAberta = await movimentacaoAbertaDoMotorista(
+      ctx,
+      veiculo.empresaId,
+      motorista._id,
+    );
     if (outraAberta) {
       const outroVeiculo = await ctx.db.get(outraAberta.veiculoId);
       throw new ConvexError(
@@ -131,6 +117,18 @@ export const abrir = mutation({
       );
     }
 
+    // O checklist de saída só pode vir de quem pode preenchê-lo: a permissão de
+    // sair não implica a de preencher checklist.
+    if (args.checklist) {
+      await requirePermissao(
+        ctx,
+        motorista._id,
+        veiculoId,
+        "podePreencherChecklist",
+      );
+    }
+
+    const hodometroAntes = veiculo.hodometroAtual;
     await avancarHodometro(ctx, veiculo, args.hodometroSaida, "hodômetro de saída");
 
     // Regra 6a — a hora é do servidor. iniciadaEm alimenta a identificação do
@@ -156,6 +154,38 @@ export const abrir = mutation({
       status: args.tipoUso === "viagem" ? "em_viagem" : "em_uso",
     });
 
+    // Mesma transação da saída: qualquer erro daqui para cima desfaz tudo.
+    if (args.checklist) {
+      await gravarChecklist(ctx, {
+        motorista,
+        veiculo,
+        tipo: "saida",
+        movimentacaoId,
+        hodometro: args.checklist.hodometro,
+        nivelCombustivel: args.checklist.nivelCombustivel,
+        itens: args.checklist.itens,
+        fotos: args.checklist.fotos,
+        // O checklist foi preenchido antes e o veículo acabou de avançar para
+        // o hodômetro da saída: confere contra o de ANTES.
+        hodometroMinimo: hodometroAntes,
+      });
+    }
+
+    // Vínculo best-effort (legado): um checklist inválido (outro veículo, já
+    // vinculado, tipo errado) não pode travar a saída em si — só deixa de
+    // amarrar.
+    if (args.checklistId) {
+      const checklist = await ctx.db.get(args.checklistId);
+      if (
+        checklist &&
+        checklist.veiculoId === veiculoId &&
+        checklist.tipo === "saida" &&
+        checklist.movimentacaoId === undefined
+      ) {
+        await ctx.db.patch(args.checklistId, { movimentacaoId });
+      }
+    }
+
     await registrarLog(ctx, {
       empresaId: veiculo.empresaId,
       tabela: "movimentacoes",
@@ -172,7 +202,9 @@ export const abrir = mutation({
       },
     });
 
-    return { movimentacaoId };
+    // `iniciadaEm` volta para a tela mostrar o comprovante com a hora que o
+    // SERVIDOR carimbou (o relógio do celular pode estar errado).
+    return { movimentacaoId, iniciadaEm: agora };
   },
 });
 
@@ -253,7 +285,34 @@ export const encerrar = mutation({
 
     return {
       kmPercorridos: args.hodometroRetorno - aberta.hodometroSaida,
+      // A hora que o servidor carimbou, para o comprovante na tela.
+      encerradaEm: agora,
     };
+  },
+});
+
+// @deprecated — só para o app já instalado. O painel do motorista é um PWA com
+// cache: quem ainda roda a versão anterior chama ESTA função, e removê-la antes
+// de todos atualizarem derrubaria o painel deles. É derivada da MESMA regra
+// (acoesMotorista.bloqueios → saida), não uma segunda cópia; devolve o primeiro
+// motivo ou null, como antes. Remover alguns dias depois do deploy do frontend.
+export const bloqueioDeSaidaDaSessao = query({
+  args: { token: v.string(), agora: v.number() },
+  handler: async (ctx, args) => {
+    let contexto;
+    try {
+      contexto = await requireSessaoMotorista(ctx, args.token);
+    } catch {
+      return null;
+    }
+    const veiculo = await ctx.db.get(contexto.veiculoId);
+    if (!veiculo) return null;
+    const bloqueios = await bloqueiosDaAcao(ctx, "saida", {
+      motorista: contexto.motorista,
+      veiculo,
+      agora: args.agora,
+    });
+    return bloqueios[0] ?? null;
   },
 });
 
@@ -292,6 +351,68 @@ export const minhaAberta = query({
       // Aberta por outra pessoa: o painel precisa dizer isso, não sumir com o
       // botão sem explicação.
       minha: aberta.motoristaId === motorista._id,
+    };
+  },
+});
+
+// O que o motorista fez — não o que ele deve.
+//
+// O painel dele era só cobrança: obrigação pendente e uma lista do que ainda não
+// existe. O risco número um do projeto é o revendedor não adotar, e ninguém
+// adota uma ferramenta que só pede. Isto devolve o trabalho dele em números que
+// são dele: quantas saídas, quantos km, para onde.
+//
+// `desdeEm` vem do cliente de propósito: query não lê relógio (o resultado
+// ficaria preso em cache com a data de ontem).
+export const meuResumo = query({
+  args: { token: v.string(), desdeEm: v.number() },
+  handler: async (ctx, args) => {
+    let contexto;
+    try {
+      contexto = await requireSessaoMotorista(ctx, args.token);
+    } catch {
+      return null;
+    }
+    const { motorista } = contexto;
+
+    const minhas = await ctx.db
+      .query("movimentacoes")
+      .withIndex("by_motorista", (q) => q.eq("motoristaId", motorista._id))
+      .order("desc")
+      .take(50);
+
+    const noPeriodo = minhas.filter((m) => m.iniciadaEm >= args.desdeEm);
+    const kmNoPeriodo = noPeriodo.reduce(
+      (soma, m) =>
+        m.hodometroRetorno !== undefined
+          ? soma + (m.hodometroRetorno - m.hodometroSaida)
+          : soma,
+      0,
+    );
+
+    const ultimas = await Promise.all(
+      minhas.slice(0, 3).map(async (m) => {
+        const veiculo = await ctx.db.get(m.veiculoId);
+        return {
+          _id: m._id,
+          destino: m.destino,
+          tipoUso: m.tipoUso,
+          iniciadaEm: m.iniciadaEm,
+          encerradaEm: m.encerradaEm,
+          placa: veiculo?.placa ?? "—",
+          km:
+            m.hodometroRetorno !== undefined
+              ? m.hodometroRetorno - m.hodometroSaida
+              : undefined,
+        };
+      }),
+    );
+
+    return {
+      saidasNoPeriodo: noPeriodo.length,
+      kmNoPeriodo,
+      totalRegistrado: minhas.length,
+      ultimas,
     };
   },
 });

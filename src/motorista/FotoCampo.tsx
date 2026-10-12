@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { AlertaCard } from "@/components/patterns";
 import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -95,11 +96,14 @@ export function FotoCampo({
       />
 
       <div className="mt-2 flex gap-2">
+        {/* min-h-12 (48px) é o piso da escala de toque do DESIGN.md. Este
+            botão captura a prova que sobrevive a uma disputa — era o único
+            controle do fluxo do motorista abaixo do piso (media 42px). */}
         <button
           type="button"
           disabled={enviando}
           onClick={() => inputRef.current?.click()}
-          className="flex-1 rounded-lg border border-line px-3 py-2.5 text-sm font-medium text-ink disabled:opacity-50"
+          className="min-h-12 flex-1 rounded-lg border border-line px-3 py-3.5 text-sm font-medium text-ink disabled:opacity-50 foco-toque"
         >
           {enviando ? "Enviando…" : enviada ? "Trocar foto" : "Tirar foto"}
         </button>
@@ -110,7 +114,7 @@ export function FotoCampo({
               aoEnviar(null);
               setPrevia(null);
             }}
-            className="rounded-lg px-3 py-2.5 text-sm text-muted"
+            className="min-h-12 rounded-lg px-3 py-3.5 text-sm text-muted-ink foco-toque"
           >
             Remover
           </button>
@@ -118,18 +122,26 @@ export function FotoCampo({
       </div>
 
       {erro && (
-        <div className="mt-2 rounded-lg bg-crit-soft px-3 py-2 text-xs text-crit">
+        <AlertaCard
+          severidade="critico"
+          compacto
+          className="mt-2"
+          // Botão de verdade e de 44px: o link sublinhado dentro da frase tinha
+          // a altura de uma linha de texto, ~20px, para tocar com o polegar.
+          acao={
+            arquivoPendente ? (
+              <button
+                type="button"
+                onClick={() => void enviar(arquivoPendente)}
+                className="min-h-11 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink foco-toque"
+              >
+                Tentar de novo
+              </button>
+            ) : undefined
+          }
+        >
           {erro}
-          {arquivoPendente && (
-            <button
-              type="button"
-              onClick={() => void enviar(arquivoPendente)}
-              className="ml-2 font-semibold underline"
-            >
-              tentar de novo
-            </button>
-          )}
-        </div>
+        </AlertaCard>
       )}
     </div>
   );

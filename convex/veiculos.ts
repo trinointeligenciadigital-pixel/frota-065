@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireRole } from "./lib/auth";
 import { registrarLog } from "./lib/auditoria";
+import { statusOperacional } from "./lib/statusVeiculo";
 import { gerarToken } from "./lib/token";
 
 const tipoVeiculo = v.union(
@@ -19,6 +20,7 @@ const combustivel = v.union(
   v.literal("diesel"),
   v.literal("diesel_s10"),
   v.literal("gnv"),
+  v.literal("eletrico"),
 );
 
 // Normaliza a placa para comparação única por empresa: sem espaço/hífen, maiúscula.
@@ -34,7 +36,17 @@ export const listar = query({
       .query("veiculos")
       .withIndex("by_empresa", (q) => q.eq("empresaId", usuario.empresaId))
       .collect();
-    return args.incluirInativos ? todos : todos.filter((veiculo) => veiculo.ativo);
+    const visiveis = args.incluirInativos
+      ? todos
+      : todos.filter((veiculo) => veiculo.ativo);
+    // A URL assinada é resolvida aqui: a lista mostra a miniatura, e reconhecer
+    // o carro pela foto é mais rápido que ler sete placas parecidas.
+    return await Promise.all(
+      visiveis.map(async (veiculo) => ({
+        ...veiculo,
+        fotoUrl: veiculo.fotoId ? await ctx.storage.getUrl(veiculo.fotoId) : null,
+      })),
+    );
   },
 });
 
@@ -46,7 +58,16 @@ export const obter = query({
     if (!veiculo || veiculo.empresaId !== usuario.empresaId) {
       throw new ConvexError("Veículo não encontrado.");
     }
-    return veiculo;
+    const empresa = await ctx.db.get(veiculo.empresaId);
+    return {
+      ...veiculo,
+      fotoUrl: veiculo.fotoId ? await ctx.storage.getUrl(veiculo.fotoId) : null,
+      // A etiqueta do QR sai daqui com a marca da empresa impressa junto.
+      empresaNome: empresa?.nome ?? "",
+      empresaLogoUrl: empresa?.logoId
+        ? await ctx.storage.getUrl(empresa.logoId)
+        : null,
+    };
   },
 });
 
@@ -64,6 +85,8 @@ export const criar = mutation({
     hodometroAtual: v.number(),
     cidadeBase: v.optional(v.string()),
     observacoes: v.optional(v.string()),
+    fotoId: v.optional(v.id("_storage")),
+    temCamaraFria: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const usuario = await requireRole(ctx, ["admin", "gestor"]);
@@ -102,6 +125,8 @@ export const criar = mutation({
       tokenAcesso: gerarToken(),
       ativo: true,
       observacoes: args.observacoes?.trim() || undefined,
+      fotoId: args.fotoId,
+      temCamaraFria: args.temCamaraFria || undefined,
     });
 
     await registrarLog(ctx, {
@@ -131,6 +156,9 @@ export const atualizar = mutation({
     combustivel: combustivel,
     cidadeBase: v.optional(v.string()),
     observacoes: v.optional(v.string()),
+    // `null` remove a foto; ausente mantém a que está lá.
+    fotoId: v.optional(v.union(v.id("_storage"), v.null())),
+    temCamaraFria: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const usuario = await requireRole(ctx, ["admin", "gestor"]);
@@ -147,6 +175,7 @@ export const atualizar = mutation({
       modelo: veiculo.modelo,
       ano: veiculo.ano,
       combustivel: veiculo.combustivel,
+      temCamaraFria: veiculo.temCamaraFria ?? false,
     };
     await ctx.db.patch(veiculo._id, {
       renavam: args.renavam?.trim() || undefined,
@@ -159,7 +188,24 @@ export const atualizar = mutation({
       combustivel: args.combustivel,
       cidadeBase: args.cidadeBase?.trim() || undefined,
       observacoes: args.observacoes?.trim() || undefined,
+      // Ausente mantém; `null` remove. Sem essa distinção, salvar o cadastro
+      // sem tocar na foto apagaria a foto.
+      fotoId: args.fotoId === undefined ? veiculo.fotoId : (args.fotoId ?? undefined),
+      // Ausente mantém, como a foto: um cliente antigo que não manda o campo
+      // não desliga a câmara fria de ninguém.
+      temCamaraFria:
+        args.temCamaraFria === undefined
+          ? veiculo.temCamaraFria
+          : args.temCamaraFria || undefined,
     });
+    // Trocar a imagem não deixa a antiga ocupando storage para sempre.
+    if (
+      args.fotoId !== undefined &&
+      veiculo.fotoId &&
+      veiculo.fotoId !== args.fotoId
+    ) {
+      await ctx.storage.delete(veiculo.fotoId);
+    }
     await registrarLog(ctx, {
       empresaId: usuario.empresaId,
       tabela: "veiculos",
@@ -174,6 +220,7 @@ export const atualizar = mutation({
         modelo: args.modelo,
         ano: args.ano,
         combustivel: args.combustivel,
+        temCamaraFria: args.temCamaraFria ?? antes.temCamaraFria,
       },
     });
   },
@@ -215,9 +262,13 @@ export const definirAtivo = mutation({
     if (!veiculo || veiculo.empresaId !== usuario.empresaId) {
       throw new ConvexError("Veículo não encontrado.");
     }
+    // Reativar recalcula o status a partir dos fatos. Restaurar o status
+    // guardado devolvia o veículo como "inativo" — que é exatamente o valor
+    // gravado ao inativar, e o que se queria descartar. Ele voltava operável e
+    // aparecendo "Inativo" no painel até alguém abrir e fechar uma saída.
     await ctx.db.patch(veiculo._id, {
       ativo: args.ativo,
-      status: args.ativo ? veiculo.status : "inativo",
+      status: args.ativo ? await statusOperacional(ctx, veiculo) : "inativo",
     });
     await registrarLog(ctx, {
       empresaId: usuario.empresaId,

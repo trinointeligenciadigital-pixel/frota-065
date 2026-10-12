@@ -55,10 +55,19 @@ export function MotoristaEntrada() {
         />
       );
     }
-    // Expirada: cai no login sem alarde. Sessão de 12h vence dormindo.
+    // Expirada: volta para o login, mas dizendo por quê. Cair na tela de senha
+    // sem explicação faz o motorista concluir que errou o PIN — e quem acha que
+    // errou o PIN tenta de novo até bloquear a conta.
   }
 
-  return <MotoristaLogin tokenVeiculo={chaveVeiculo} aoEntrar={guardar} />;
+  return (
+    <MotoristaLogin
+      tokenVeiculo={chaveVeiculo}
+      veiculo={{ placa: qr.placa, modelo: qr.modelo }}
+      expirada={sessao?.estado === "expirada"}
+      aoEntrar={guardar}
+    />
+  );
 }
 
 function Aviso({
@@ -80,11 +89,11 @@ function Aviso({
             </>
           )}
         </h1>
-        <p className="text-sm text-muted">{texto}</p>
+        <p className="text-sm text-muted-ink">{texto}</p>
         {acao && (
           <button
             onClick={acao.aoClicar}
-            className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-on-primary"
+            className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-on-primary foco-toque"
           >
             {acao.rotulo}
           </button>

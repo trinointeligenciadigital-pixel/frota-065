@@ -4,10 +4,21 @@ import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { cpfValido, formatarCpf } from "../../../convex/lib/cpf";
-import { Botao, Campo, Cartao, Selecao } from "../../ui/primitives";
+import { Botao, Campo, CampoData, Cartao, Selecao } from "../../ui/primitives";
+import {
+  PageHeader,
+  AlertaCard,
+} from "@/components/patterns";
 import { mensagemErro, rotuloTipoMotorista } from "../../ui/labels";
 import { inputParaTimestamp, timestampParaInput } from "../../ui/datas";
-import { PinProvisorio } from "./PinProvisorio";
+import {
+  apenasDigitos,
+  mascararCategoriaCnh,
+  mascararCnh,
+  mascararCpf,
+  mascararTelefone,
+} from "../../ui/mascaras";
+import { PinProvisorio } from "../PinProvisorio";
 
 type Tipo = "motorista" | "revendedor";
 
@@ -52,7 +63,7 @@ export function MotoristaForm() {
       setForm({
         nome: m.nome,
         cpf: formatarCpf(m.cpf),
-        telefone: m.telefone,
+        telefone: mascararTelefone(m.telefone),
         email: m.email ?? "",
         cidade: m.cidade ?? "",
         tipo: m.tipo,
@@ -84,7 +95,9 @@ export function MotoristaForm() {
     try {
       const comuns = {
         nome: form.nome,
-        telefone: form.telefone,
+        // O banco guarda só dígitos; a máscara é da tela. Assim o telefone de
+        // um cadastro antigo e o de hoje comparam igual.
+        telefone: apenasDigitos(form.telefone),
         email: form.email || undefined,
         cidade: form.cidade || undefined,
         tipo: form.tipo,
@@ -124,11 +137,13 @@ export function MotoristaForm() {
 
   if (criado) {
     return (
-      <div className="mx-auto max-w-2xl space-y-6">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Motorista cadastrado
-        </h1>
-        <PinProvisorio pin={criado.pin} nome={form.nome} />
+      <div className="mx-auto max-w-2xl space-y-8">
+        <PageHeader title="Motorista cadastrado" />
+        <PinProvisorio
+          pin={criado.pin}
+          nome={form.nome}
+          telefone={form.telefone}
+        />
         <div className="flex gap-3">
           <Botao onClick={() => navigate(`/motoristas/${criado.motoristaId}`)}>
             Liberar veículos agora
@@ -142,10 +157,8 @@ export function MotoristaForm() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">
-        {editando ? "Editar motorista" : "Novo motorista"}
-      </h1>
+    <div className="mx-auto max-w-2xl space-y-8">
+      <PageHeader title={editando ? "Editar motorista" : "Novo motorista"} />
 
       <Cartao className="p-6">
         <form onSubmit={enviar} className="space-y-4">
@@ -160,22 +173,23 @@ export function MotoristaForm() {
             <Campo
               label="CPF"
               value={form.cpf}
-              onChange={(e) => set("cpf", e.target.value)}
+              onChange={(e) => set("cpf", mascararCpf(e.target.value))}
               disabled={editando}
               hint={
                 editando
                   ? "O CPF é a chave de login e não é editável."
                   : "É com ele que o motorista entra."
               }
+              placeholder="000.000.000-00"
               inputMode="numeric"
               required
             />
             <Campo
               label="Telefone"
               value={form.telefone}
-              onChange={(e) => set("telefone", e.target.value)}
+              onChange={(e) => set("telefone", mascararTelefone(e.target.value))}
               inputMode="tel"
-              placeholder="65999999999"
+              placeholder="(65) 99999-9999"
               required
             />
             <Selecao
@@ -215,17 +229,20 @@ export function MotoristaForm() {
             <Campo
               label="CNH — número (opcional)"
               value={form.cnhNumero}
-              onChange={(e) => set("cnhNumero", e.target.value)}
+              onChange={(e) => set("cnhNumero", mascararCnh(e.target.value))}
+              inputMode="numeric"
+              placeholder="11 dígitos"
             />
             <Campo
               label="CNH — categoria (opcional)"
               value={form.cnhCategoria}
-              onChange={(e) => set("cnhCategoria", e.target.value.toUpperCase())}
+              onChange={(e) =>
+                set("cnhCategoria", mascararCategoriaCnh(e.target.value))
+              }
               placeholder="B, D, AE…"
             />
-            <Campo
+            <CampoData
               label="CNH — validade (opcional)"
-              type="date"
               value={form.cnhValidade}
               onChange={(e) => set("cnhValidade", e.target.value)}
               hint="Aparece no painel do motorista quando estiver perto de vencer."
@@ -244,7 +261,9 @@ export function MotoristaForm() {
             </p>
           )}
 
-          {erro && <p className="text-sm text-crit">{erro}</p>}
+          {erro && (
+            <AlertaCard severidade="critico">{erro}</AlertaCard>
+          )}
 
           <div className="flex gap-3 pt-2">
             <Botao type="submit" disabled={enviando}>

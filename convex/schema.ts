@@ -53,8 +53,27 @@ export default defineSchema({
   // ═══ Tenancy ═════════════════════════════════════════════════════════════
   // Single-tenant hoje. empresaId existe em TODA tabela como costura pra SaaS.
   empresas: defineTable({
-    nome: v.string(),
+    nome: v.string(),                   // como a empresa é chamada no dia a dia
+    razaoSocial: v.optional(v.string()), // como ela assina contrato
     cnpj: v.optional(v.string()),
+    inscricaoEstadual: v.optional(v.string()),
+    telefone: v.optional(v.string()),
+    email: v.optional(v.string()),
+    site: v.optional(v.string()),
+    // Endereço em campos separados, não num texto corrido: o termo de comodato
+    // imprime a empresa por extenso, e "rua, número, bairro" digitado à mão sai
+    // diferente em cada contrato.
+    logradouro: v.optional(v.string()),
+    numero: v.optional(v.string()),
+    complemento: v.optional(v.string()),
+    bairro: v.optional(v.string()),
+    cidade: v.optional(v.string()),
+    uf: v.optional(v.string()),
+    cep: v.optional(v.string()),
+    // Duas imagens com trabalhos diferentes: a marca deitada, que vai no termo
+    // e na etiqueta do QR, e o ícone quadrado, que vira atalho no celular.
+    logoId: v.optional(v.id("_storage")),
+    iconeId: v.optional(v.id("_storage")),
     ativo: v.boolean(),
   }).index("by_ativo", ["ativo"]),
 
@@ -107,6 +126,12 @@ export default defineSchema({
     criadaEm: v.number(),
     expiraEm: v.number(),               // 12h
     encerradaEm: v.optional(v.number()),
+    // Onde o QR foi lido — vem do navegador, no momento do login. Opcional: o
+    // motorista pode negar a permissão de localização, e isso nunca bloqueia
+    // o acesso ao veículo (v1.5). Sem os três juntos, nenhum vale sozinho.
+    latitude: v.optional(v.number()),
+    longitude: v.optional(v.number()),
+    precisaoMetros: v.optional(v.number()),
   })
     .index("by_token", ["token"])
     .index("by_motorista", ["motoristaId"])
@@ -136,6 +161,7 @@ export default defineSchema({
       v.literal("diesel"),
       v.literal("diesel_s10"),
       v.literal("gnv"),
+      v.literal("eletrico"),
     ),
     hodometroAtual: v.number(),
     cidadeBase: v.optional(v.string()),  // v1.1: opcional, nunca obrigatório
@@ -153,6 +179,10 @@ export default defineSchema({
     fotoId: v.optional(v.id("_storage")),
     ativo: v.boolean(),
     observacoes: v.optional(v.string()),
+    // Baú refrigerado. Liga o item "Câmara fria" no checklist do motorista:
+    // gelo que chega derretido é perda de carga, e o estado do baú precisa
+    // ficar registrado na saída e no retorno. Ausente = não tem.
+    temCamaraFria: v.optional(v.boolean()),
   })
     .index("by_empresa", ["empresaId"])
     .index("by_empresa_placa", ["empresaId", "placa"])
@@ -318,7 +348,12 @@ export default defineSchema({
   })
     .index("by_movimentacao", ["movimentacaoId"])
     .index("by_contrato_tipo", ["contratoId", "tipo"])
-    .index("by_veiculo_tipo", ["veiculoId", "tipo"]),
+    .index("by_veiculo_tipo", ["veiculoId", "tipo"])
+    // Alimenta a revisão do gestor: os últimos checklists do veículo,
+    // cronológicos, misturando saída/retorno/entrega/devolução. by_veiculo_tipo
+    // não serve para isso — ordenar só por ele agrupa por tipo antes de por
+    // tempo, e a lista sairia com todo "retorno" junto, depois todo "entrega".
+    .index("by_veiculo_registrado", ["veiculoId", "registradoEm"]),
 
   // ═══ Check-in periódico do comodato ══════════════════════════════════════
   checkIns: defineTable({
@@ -533,9 +568,58 @@ export default defineSchema({
     registradoPor: v.string(),
   })
     .index("by_empresa_prazo", ["empresaId", "prazoIndicacaoEm"])
+    // O custo de multa entra no gráfico pela data da INFRAÇÃO, não pela do
+    // prazo: é quando o dinheiro foi gerado. Sem este índice o relatório leria
+    // a tabela inteira para filtrar por período.
+    .index("by_empresa_cometida", ["empresaId", "cometidaEm"])
     .index("by_veiculo_cometida", ["veiculoId", "cometidaEm"])
     .index("by_motorista_indicado", ["motoristaIndicadoId"])
     .index("by_empresa_indicacao", ["empresaId", "statusIndicacao"]),
+
+  // ═══ Avarias comunicadas pelo motorista ════════════════════════ v1.4 ═════
+  // Separada do checklist de propósito: o checklist é rotina (registra o
+  // estado do carro num momento — saída, retorno, entrega, devolução).
+  // `podeComunicarAvaria` é o botão do "aconteceu agora": o motorista bateu, a
+  // porta não fecha, o pneu furou — sem esperar a próxima saída para relatar.
+  avarias: defineTable({
+    empresaId: v.id("empresas"),
+    veiculoId: v.id("veiculos"),
+    motoristaId: v.id("motoristas"),
+    descricao: v.string(),
+    gravidade: v.union(
+      v.literal("leve"),
+      v.literal("media"),
+      v.literal("critica"),
+    ),
+    // Obrigatória — avaria sem foto é a mesma foto inconclusiva que a regra 8
+    // do checklist já existe para evitar.
+    fotoId: v.id("_storage"),
+    status: v.union(v.literal("aberta"), v.literal("resolvida")),
+    // Por que uma avaria ABERTA está parada — lista fechada, preenchida no
+    // momento em que alguém marca a espera, não só no fechamento (diferença de
+    // `notaResolucao`, que só existe depois de resolvida). Opcional: avaria
+    // recém-comunicada ainda não tem motivo, e toda avaria já existente no
+    // banco antes desta v1.5 nasceu sem o campo — segue aparecendo normal, só
+    // sem o destaque.
+    motivoEspera: v.optional(
+      v.union(
+        v.literal("aguardando_peca"),
+        v.literal("aguardando_oficina"),
+        v.literal("aguardando_aprovacao_custo"),
+        v.literal("aguardando_disponibilidade_veiculo"),
+      ),
+    ),
+    motivoEsperaAtualizadoEm: v.optional(v.number()),
+    // clerkId de quem assumiu o tratamento — por padrão, quem definiu o motivo.
+    responsavelTratamento: v.optional(v.string()),
+    prazoResolucaoEm: v.optional(v.number()),
+    resolvidoEm: v.optional(v.number()),
+    resolvidoPor: v.optional(v.string()),
+    notaResolucao: v.optional(v.string()),
+    registradoEm: v.number(),
+  })
+    .index("by_empresa_status", ["empresaId", "status"])
+    .index("by_veiculo", ["veiculoId"]),
 
   // ═══ Alertas (gerados por cron) ══════════════════════════════ MVP 2 ═════
   alertas: defineTable({
@@ -567,7 +651,26 @@ export default defineSchema({
   })
     .index("by_empresa_gerado", ["empresaId", "geradoEm"])
     .index("by_motorista", ["motoristaId"])
-    .index("by_referencia", ["referenciaTabela", "referenciaId"]),
+    .index("by_referencia", ["referenciaTabela", "referenciaId"])
+    // Alimenta a limpeza dos resolvidos. Global, sem empresaId na frente, como
+    // o by_expira das sessões: quem varre é rotina, não tela.
+    .index("by_resolvido", ["resolvidoEm"]),
+
+  // ═══ Inscrições de push do motorista ════════════════════════════ v1.4 ═══
+  // Um endpoint de push por aparelho — o mesmo motorista pode ter o celular
+  // e um segundo aparelho, ou trocar de celular sem cancelar o antigo (o
+  // navegador antigo simplesmente para de responder e a rotina de envio
+  // apaga a inscrição no primeiro 404/410 do serviço de push).
+  pushSubscriptions: defineTable({
+    empresaId: v.id("empresas"),
+    motoristaId: v.id("motoristas"),
+    endpoint: v.string(),
+    p256dh: v.string(),
+    auth: v.string(),
+    criadaEm: v.number(),
+  })
+    .index("by_motorista", ["motoristaId"])
+    .index("by_endpoint", ["endpoint"]),
 
   // ═══ Auditoria ═══════════════════════════════════════════════════════════
   // Substitui o ledger com hash da v1.0. Append-only: sem patch, sem delete.

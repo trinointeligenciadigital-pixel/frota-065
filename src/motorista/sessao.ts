@@ -56,11 +56,6 @@ export function lembrarCpf(cpf: string, lembrar: boolean): void {
   gravar(CHAVE_CPF, lembrar ? cpf : null);
 }
 
-// Máscara de digitação: 000.000.000-00, aplicada enquanto o motorista digita.
-export function mascararCpf(valor: string): string {
-  const d = valor.replace(/\D/g, "").slice(0, 11);
-  if (d.length <= 3) return d;
-  if (d.length <= 6) return `${d.slice(0, 3)}.${d.slice(3)}`;
-  if (d.length <= 9) return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6)}`;
-  return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
-}
+// A máscara de CPF vive em ui/mascaras.ts junto com as demais. Reexportada aqui
+// porque o login do motorista já a importava deste módulo.
+export { mascararCpf } from "../ui/mascaras";

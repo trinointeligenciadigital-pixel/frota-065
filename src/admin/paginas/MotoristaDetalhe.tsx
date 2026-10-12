@@ -1,10 +1,20 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { Link, useParams } from "react-router-dom";
+import { avisoComDesfazer } from "@/lib/avisos";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { formatarCpf } from "../../../convex/lib/cpf";
-import { Botao, Campo, Cartao, Selecao, Selo } from "../../ui/primitives";
+import { exibirTelefone } from "../../ui/mascaras";
+import { Botao, Campo, Selecao } from "../../ui/primitives";
+import {
+  ActionBar,
+  ConfirmDialog,
+  LoadingSkeleton,
+  SectionCard,
+  StatusBadge,
+  AlertaCard,
+} from "@/components/patterns";
 import { formatarData, formatarDataHora } from "../../ui/datas";
 import {
   mensagemErro,
@@ -12,7 +22,7 @@ import {
   rotuloPermissao,
   rotuloTipoMotorista,
 } from "../../ui/labels";
-import { PinProvisorio } from "./PinProvisorio";
+import { PinProvisorio } from "../PinProvisorio";
 
 export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
   const { id } = useParams<{ id: string }>();
@@ -35,6 +45,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
   const [pinNovo, setPinNovo] = useState<string | null>(null);
   const [pinManual, setPinManual] = useState("");
   const [veiculoParaLiberar, setVeiculoParaLiberar] = useState("");
+  const [confirmandoStatus, setConfirmandoStatus] = useState(false);
 
   async function acao(fn: () => Promise<unknown>) {
     setErro(null);
@@ -49,7 +60,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
   }
 
   if (dados === undefined) {
-    return <p className="text-sm text-muted">Carregando…</p>;
+    return <LoadingSkeleton variant="pagina" />;
   }
 
   const m = dados.motorista;
@@ -60,24 +71,24 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
   const disponiveis = (veiculos ?? []).filter((v) => !jaLiberados.has(v._id));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <Link
             to="/motoristas"
-            className="text-xs font-medium text-muted hover:text-ink"
+            className="text-xs font-medium text-muted-ink hover:text-ink"
           >
             ← Motoristas
           </Link>
           <div className="mt-1 flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-semibold tracking-tight">{m.nome}</h1>
-            <Selo cor={m.tipo === "revendedor" ? "amarelo" : "azul"}>
+            <StatusBadge status={m.tipo === "revendedor" ? "warning" : "info"}>
               {rotuloTipoMotorista[m.tipo]}
-            </Selo>
-            {!m.ativo && <Selo>Inativo</Selo>}
-            {bloqueado && <Selo cor="vermelho">Bloqueado</Selo>}
+            </StatusBadge>
+            {!m.ativo && <StatusBadge status="neutral">Inativo</StatusBadge>}
+            {bloqueado && <StatusBadge status="critical">Bloqueado</StatusBadge>}
           </div>
-          <p className="mt-1 font-mono text-sm text-muted">
+          <p className="mt-1 font-mono text-sm text-muted-ink">
             {formatarCpf(m.cpf)}
           </p>
         </div>
@@ -86,10 +97,12 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
         </Link>
       </div>
 
-      {erro && <p className="text-sm text-crit">{erro}</p>}
+      {erro && (
+        <AlertaCard severidade="critico">{erro}</AlertaCard>
+      )}
       {pinNovo && (
         <div className="space-y-3">
-          <PinProvisorio pin={pinNovo} nome={m.nome} />
+          <PinProvisorio pin={pinNovo} nome={m.nome} telefone={m.telefone} />
           <Botao variante="secundario" onClick={() => setPinNovo(null)}>
             Já anotei, ocultar
           </Botao>
@@ -97,10 +110,9 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
       )}
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Cartao className="p-5 lg:col-span-2">
-          <h2 className="text-sm font-medium text-ink">Dados</h2>
-          <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-            <Dado rotulo="Telefone" valor={m.telefone || "—"} />
+        <SectionCard title="Dados" className="lg:col-span-2">
+          <dl className="grid grid-cols-1 gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
+            <Dado rotulo="Telefone" valor={exibirTelefone(m.telefone)} />
             <Dado rotulo="E-mail" valor={m.email || "—"} />
             <Dado rotulo="Cidade" valor={m.cidade || "—"} />
             <Dado rotulo="Perfil" valor={dados.perfil?.nome ?? "—"} />
@@ -119,34 +131,27 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
 
           {dados.perfil && (
             <div className="mt-5 border-t border-line pt-4">
-              <h3 className="text-xs font-medium text-muted">
+              <h3 className="text-xs font-medium text-muted-ink">
                 O que o perfil “{dados.perfil.nome}” libera
               </h3>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {permissoesEmOrdem
                   .filter((chave) => dados.perfil?.[chave])
                   .map((chave) => (
-                    <Selo key={chave} cor="verde">
+                    <StatusBadge key={chave} status="success">
                       {rotuloPermissao[chave]}
-                    </Selo>
+                    </StatusBadge>
                   ))}
               </div>
-              <p className="mt-2 text-xs text-muted">
+              <p className="mt-2 text-xs text-muted-ink">
                 Vale em todos os veículos liberados abaixo. Mudou de ideia sobre
                 o conjunto? Edite o perfil em Perfis — muda para todo mundo nele.
               </p>
             </div>
           )}
-        </Cartao>
+        </SectionCard>
 
-        <Cartao className="space-y-4 p-5">
-          <div>
-            <h2 className="text-sm font-medium text-ink">Acesso</h2>
-            <p className="mt-1 text-xs text-muted">
-              PIN redefinido em {formatarDataHora(m.pinRedefinidoEm)}.
-            </p>
-          </div>
-
+        <SectionCard title="Acesso" description={`PIN redefinido em ${formatarDataHora(m.pinRedefinidoEm)}.`}>
           <div className="space-y-2">
             <Campo
               label="Novo PIN (opcional)"
@@ -177,8 +182,8 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
           </div>
 
           {bloqueado && (
-            <div className="rounded-lg bg-crit-soft p-3">
-              <p className="text-xs text-crit">
+            <AlertaCard severidade="critico" compacto className="mt-4">
+              <p className="text-xs text-ink">
                 Bloqueado por tentativas até {formatarDataHora(m.bloqueadoAte)}.
                 Se ele estiver na estrada, desbloqueie agora.
               </p>
@@ -190,22 +195,32 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
               >
                 Desbloquear
               </Botao>
-            </div>
+            </AlertaCard>
           )}
 
-          <div className="border-t border-line pt-3">
-            <h3 className="text-xs font-medium text-muted">Sessões abertas</h3>
+          <div className="mt-4 border-t border-line pt-3">
+            <h3 className="text-xs font-medium text-muted-ink">Sessões abertas</h3>
             {sessoes === undefined ? (
-              <p className="mt-1 text-xs text-muted">Carregando…</p>
+              <LoadingSkeleton variant="text" count={2} className="mt-2" />
             ) : sessoes.length === 0 ? (
-              <p className="mt-1 text-xs text-muted">Nenhuma.</p>
+              <p className="mt-1 text-xs text-muted-ink">Nenhuma.</p>
             ) : (
               <ul className="mt-2 space-y-1.5 text-xs">
                 {sessoes.map((s) => (
-                  <li key={s._id} className="flex justify-between gap-2">
+                  <li key={s._id} className="flex items-center justify-between gap-2">
                     <span className="font-mono">{s.placa}</span>
-                    <span className="text-muted">
+                    <span className="flex items-center gap-2 text-muted-ink">
                       até {formatarDataHora(s.expiraEm)}
+                      {s.latitude !== undefined && s.longitude !== undefined && (
+                        <a
+                          href={`https://www.google.com/maps?q=${s.latitude},${s.longitude}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="rounded-md font-medium text-ink outline-none hover:text-muted-ink focus-visible:ring-2 focus-visible:ring-primary/50"
+                        >
+                          mapa →
+                        </a>
+                      )}
                     </span>
                   </li>
                 ))}
@@ -221,32 +236,25 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
                 Encerrar sessões
               </Botao>
             )}
-            <p className="mt-2 text-[11px] text-muted">
+            <p className="mt-2 text-legenda text-muted-ink">
               Use ao perder o celular. Redefinir o PIN não derruba a sessão em
               curso — o motorista pode estar no meio de uma viagem.
             </p>
           </div>
-        </Cartao>
+        </SectionCard>
       </div>
 
-      <Cartao className="p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-medium text-ink">Veículos liberados</h2>
-            <p className="mt-1 text-xs text-muted">
-              Sem registro aqui, o QR do veículo não abre para ele. Ausência é
-              ausência de acesso.
-            </p>
-          </div>
-        </div>
-
+      <SectionCard
+        title="Veículos liberados"
+        description="Sem registro aqui, o QR do veículo não abre para ele. Ausência é ausência de acesso."
+      >
         {concessoes === undefined ? (
-          <p className="mt-4 text-sm text-muted">Carregando…</p>
+          <LoadingSkeleton variant="row" count={2} className="mt-4" />
         ) : liberados.length === 0 ? (
-          <p className="mt-4 rounded-lg bg-warn-soft p-3 text-sm text-warn">
+          <AlertaCard severidade="atencao" compacto className="mt-4">
             Nenhum veículo liberado — este motorista ainda não consegue entrar em
             lugar nenhum.
-          </p>
+          </AlertaCard>
         ) : (
           <ul className="mt-4 divide-y divide-line">
             {liberados.map((c) => (
@@ -261,11 +269,11 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
                   >
                     {c.placa}
                   </Link>
-                  <span className="ml-2 text-sm text-muted">{c.descricao}</span>
-                  {!c.veiculoAtivo && <Selo>Veículo inativo</Selo>}
+                  <span className="ml-2 text-sm text-muted-ink">{c.descricao}</span>
+                  {!c.veiculoAtivo && <StatusBadge status="neutral">Veículo inativo</StatusBadge>}
                   {(c.vigenciaInicio !== undefined ||
                     c.vigenciaFim !== undefined) && (
-                    <div className="text-xs text-muted">
+                    <div className="text-xs text-muted-ink">
                       Vigência: {formatarData(c.vigenciaInicio)} até{" "}
                       {formatarData(c.vigenciaFim)}
                     </div>
@@ -313,30 +321,60 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
             Liberar
           </Botao>
         </div>
-      </Cartao>
+      </SectionCard>
 
       {papel === "admin" && (
-        <Cartao className="flex flex-wrap items-center justify-between gap-3 p-5">
-          <div>
-            <h2 className="text-sm font-medium text-ink">
-              {m.ativo ? "Inativar motorista" : "Reativar motorista"}
-            </h2>
-            <p className="text-xs text-muted">
-              {m.ativo
-                ? "Corta o acesso agora e encerra as sessões abertas. O histórico fica."
-                : "Devolve o acesso conforme os veículos liberados."}
-            </p>
-          </div>
-          <Botao
-            variante={m.ativo ? "perigo" : "secundario"}
-            disabled={ocupado}
-            onClick={() =>
-              acao(() => definirAtivo({ motoristaId, ativo: !m.ativo }))
-            }
-          >
-            {m.ativo ? "Inativar" : "Reativar"}
-          </Botao>
-        </Cartao>
+        <SectionCard>
+          <ActionBar align="between">
+            <div>
+              <h2 className="text-sm font-semibold text-ink">
+                {m.ativo ? "Inativar motorista" : "Reativar motorista"}
+              </h2>
+              <p className="text-xs text-muted-ink">
+                {m.ativo
+                  ? "Corta o acesso agora e encerra as sessões abertas. O histórico fica."
+                  : "Devolve o acesso conforme os veículos liberados."}
+              </p>
+            </div>
+            <Botao
+              variante={m.ativo ? "perigo" : "secundario"}
+              disabled={ocupado}
+              onClick={() =>
+                m.ativo
+                  ? setConfirmandoStatus(true)
+                  : acao(() =>
+                      definirAtivo({ motoristaId, ativo: true }).then(() =>
+                        avisoComDesfazer("Motorista reativado.", () =>
+                          definirAtivo({ motoristaId, ativo: false }),
+                        ),
+                      ),
+                    )
+              }
+            >
+              {m.ativo ? "Inativar" : "Reativar"}
+            </Botao>
+          </ActionBar>
+
+          <ConfirmDialog
+            aberto={confirmandoStatus}
+            aoMudar={setConfirmandoStatus}
+            titulo={`Inativar ${m.nome}?`}
+            descricao="O acesso é cortado agora e as sessões abertas são encerradas, mas o histórico continua disponível e o motorista pode ser reativado depois."
+            textoConfirmar="Inativar"
+            destrutivo
+            ocupado={ocupado}
+            aoConfirmar={() => {
+              setConfirmandoStatus(false);
+              void acao(() =>
+                definirAtivo({ motoristaId, ativo: false }).then(() =>
+                  avisoComDesfazer("Motorista inativado.", () =>
+                    definirAtivo({ motoristaId, ativo: true }),
+                  ),
+                ),
+              );
+            }}
+          />
+        </SectionCard>
       )}
     </div>
   );
@@ -345,7 +383,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
 function Dado({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
     <div>
-      <dt className="text-xs text-muted">{rotulo}</dt>
+      <dt className="text-xs text-muted-ink">{rotulo}</dt>
       <dd className="text-ink">{valor}</dd>
     </div>
   );

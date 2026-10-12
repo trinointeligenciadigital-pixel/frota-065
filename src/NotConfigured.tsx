@@ -8,7 +8,7 @@ export function NotConfigured() {
           Frota <span className="text-primary">065</span>
         </h1>
         <p className="text-sm font-medium text-warn">Backend não configurado.</p>
-        <p className="text-sm text-muted">
+        <p className="text-sm text-muted-ink">
           Copie <code className="text-ink">.env.local.example</code> para{" "}
           <code className="text-ink">.env.local</code>, rode{" "}
           <code className="text-ink">npx convex dev</code> e preencha a chave do
