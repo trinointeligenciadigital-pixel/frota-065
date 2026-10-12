@@ -119,7 +119,7 @@ export function MotoristaDespesa({
             onChange={(e) => setCentavos(digitosParaCentavos(e.target.value))}
             inputMode="numeric"
             required
-            className="w-full bg-transparent py-3 text-right font-mono text-2xl text-ink focus:outline-none"
+            className="w-full bg-transparent py-3 text-right tabular-nums text-2xl text-ink focus:outline-none"
           />
         </div>
       </label>

@@ -299,8 +299,16 @@ Toda superfície declara os quatro estados, e nenhum deles é um spinner no meio
 - **Erro:** diz qual regra impediu, por quê, e o caminho. Nunca "ocorreu um erro".
 - **Rede:** enviando, falhou, tentar de novo — sempre visível, com o rascunho preservado para o retry não exigir refazer o trabalho.
 
+**Sem sinal (motorista).** A verdade é o WebSocket do Convex, não `navigator.onLine`. Queda de mais de **2,5s** vira um AlertaCard de atenção grudado no topo (`EstadoDaConexao`, `sticky`, sobre fundo papel para o conteúdo não aparecer por trás): "Sem sinal. Você está vendo o último estado recebido, e nada é enviado até a conexão voltar." Quedas menores não avisam — piscar a cada túnel ensinaria a ignorar. A volta é dita por 4s ("Sinal de volta.") e só quando a queda chegou a ser anunciada. A região viva fica sempre na página, vazia quando está tudo bem.
+
+**Carregando o estado do veículo.** Enquanto não se sabe se há viagem aberta ou comodato, o painel mostra esqueleto — nunca um "Iniciar saída" provisório que vira outra coisa quando o dado chega. Enquanto os bloqueios ainda estão sendo conferidos, o botão fica travado (`aria-disabled`) com a linha "Conferindo o que está liberado neste veículo…".
+
 ### Alertas (AlertaCard)
 Cartão branco com barra lateral de **3px** na cor da gravidade, ícone de 18px e texto em carvão. A gravidade vem de uma função só (`convex/lib/fila.ts`: crítico, atenção, informativo) — a mesma da Fila do dia. Substitui os blocos rosa, amarelo e azul que gritavam a página inteira; o fundo tingido fica só em selo e em botão destrutivo.
+
+A variante **compacta** (`compacto`) é a mensagem que mora **dentro** de outro cartão ou formulário (o erro do login, o motivo dentro de um bloco): menos respiro e **sem sombra** — só a borda. Sombra ali seria um cartão flutuando sobre outro. Fora de um cartão, use a normal, com **sm**.
+
+O ícone da gravidade pode ser trocado quando o assunto tem um próprio (`icone`: sem sinal, sinal de volta). Quando o cartão já mora dentro de uma região viva, `role={null}` evita anunciar duas vezes.
 
 ### Tabelas
 Linha de **52px**, hover de fundo, cabeçalho de 12px caixa alta cinza, números à direita em tabular (`numero` em TableHead/TableCell). O ⋯ de ações fica sempre visível no celular e em telas de toque; com mouse, aparece no hover ou no foco da linha e permanece com o menu aberto.
@@ -321,6 +329,14 @@ Botão bloqueado fica focável (`aria-disabled`, não `disabled`) e aponta por `
 **Nada vem respondido pelo motorista.** Hodômetro chega vazio, com o último valor como placeholder cinza e a dica "Último registrado: … Não pode ser menor"; gravidade da avaria e "quem pagou" começam sem opção marcada e travam o envio até a escolha (aparecem no "Falta:"). "Quem pagou" é um só controle (`QuemPagou`, dois botões segmentados) em abastecimento, manutenção e despesa, com a ajuda "O gestor pode reclassificar depois." dita uma vez. Valor pré-preenchido vira dado sem conferência.
 
 **Primeira dobra do painel.** A saudação é uma linha ("Olá, **Nome** · tipo"), sem a validade da sessão — quando ela importa, o aviso aparece sozinho na última hora. O prazo do check-in é estado, não data: "Check-in em dia. Próximo em 5 dias", em âmbar com "vence amanhã" ou "vence hoje". O convite para ativar avisos no celular é secundário (botão de contorno, nunca o ouro) e sobe logo abaixo do cartão do comodato, onde o check-in atrasado é o que ele avisa.
+
+**Viagem em andamento é azul, não âmbar.** O cartão da viagem aberta é branco, com barra de 3px, ícone e selo em **azul aviso** ("aberta"): viagem em curso é o estado normal do dia, não um alerta. Só quando passa o fim do dia do retorno previsto ele vira **âmbar**, com o selo "retorno atrasado" — âmbar é atraso no sistema todo, e se a viagem inteira fosse âmbar o atraso de verdade não teria cor. A ação que fecha o estado mora **dentro** do cartão que o descreve: "Preencher checklist de retorno" e "Lançar despesa" no cartão da viagem; "Preencher checklist de saída" no do comodato.
+
+**Outros registros.** Abaixo da ação principal, o que se faz a qualquer hora é uma **lista**, não uma grade de botões iguais: seção "Outros registros" com uma folha só, linhas de 56px separadas por traço (`LinhaDeRegistro`), ícone à esquerda e seta à direita. "Comunicar avaria" vem primeiro, com a linha de apoio "Batida, pneu, vidro: pode registrar a qualquer hora."; depois abastecimento e manutenção. Linha travada continua focável, troca a seta pela palavra "bloqueado" e aponta para o `BloqueioDoPainel`, que mora no topo da mesma seção. O foco da linha é contorno carvão **para dentro** (offset −2px), para não ser cortado pelo canto da folha.
+
+**Login: o bloqueio é dito antes de acontecer.** Desde o 1º erro de PIN: "Depois de 5 erros seguidos, o acesso fica bloqueado por 15 minutos." A partir do 3º, a contagem e a saída: "Já são N erros seguidos neste celular. No 5º… peça ao gestor para redefinir antes de tentar de novo." A contagem é do aparelho, não do servidor — a mensagem do servidor continua igual para CPF existente ou não, e não entrega quem está cadastrado.
+
+**Checklist: câmara fria.** Veículo com "Tem câmara fria" no cadastro ganha no fim do checklist um grupo **Carga** com o item "Câmara fria" e duas respostas — **Funcionando** / **Com problema** (sem "Falta", que não se aplica). "Com problema" abre gravidade e "O que houve?", como avaria. O atalho "Marcar tudo OK" **não** responde a câmara: o rótulo vira "Marcar tudo OK, menos a câmara fria" e o envio fica no "Falta:" até o motorista conferir — conferir exige abrir o baú, e carga perdida custa mais que um toque a mais. Rótulos de item ficam num lugar só (`rotuloItemChecklist`, em `src/ui/labels.ts`), usado pelo motorista e pelo histórico do gestor.
 
 ### Movimento
 Três durações: **120ms** para a página entrar (fade), **150ms** para hover, foco e pressionado, **200ms** para o que abre sobre a tela. `prefers-reduced-motion` zera tudo, inclusive a rolagem por script.
@@ -346,7 +362,7 @@ Um só conjunto (Lucide), **18px**, traço **1,75**, definidos uma vez no `Lucid
 - **Don't** parecer **sistema de gestão antigo**: cinza sobre cinza, mil campos na mesma tela, tudo com o mesmo peso.
 - **Don't** parecer **app consumer fofo**: ilustração, confete, mascote, emoji, comemoração a cada ação — corrói a credibilidade de um registro que serve de prova.
 - **Don't** parecer **planilha com botão**: tabela crua sem hierarquia, sem estado, sem vazio que ensina.
-- **Don't** usar `border-left` ou `border-right` acima de 1px como faixa colorida — salvo a barra de 3px do AlertaCard e dos itens da Fila do dia, que é a gravidade (crítico, atenção, informativo), e a barra de 3px do item ativo do menu lateral (`Shell.tsx`), que é a posição atual. Mais nada.
+- **Don't** usar `border-left` ou `border-right` acima de 1px como faixa colorida — salvo a barra de 3px do AlertaCard e dos itens da Fila do dia, que é a gravidade (crítico, atenção, informativo), a do cartão da viagem em andamento (azul aberta, âmbar atrasada), e a barra de 3px do item ativo do menu lateral (`Shell.tsx`), que é a posição atual. Mais nada.
 - **Don't** usar gradiente em texto (`background-clip: text`), vidro fosco decorativo ou sombra colorida.
 - **Don't** passar de 12px de raio em cartão, seção ou campo. Existem três raios — 8, 12 e pílula — e só eles.
 - **Don't** combinar borda de 1px com sombra md ou lg num elemento parado.

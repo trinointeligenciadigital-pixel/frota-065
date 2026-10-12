@@ -28,6 +28,11 @@ export function MotoristaLogin({
   const [pin, setPin] = useState("");
   const [mostrarPin, setMostrarPin] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  // Erros de CPF/PIN contados NESTE celular, não lidos do servidor: o servidor
+  // só conta tentativas de CPF cadastrado, e devolver "restam 2" denunciaria
+  // quais CPFs existem (regra 5b). Contado aqui, sobe igual para qualquer CPF.
+  // Zera quando o CPF muda — é outra pessoa tentando, ou o erro era o CPF.
+  const [errosNesteCelular, setErrosNesteCelular] = useState(0);
   const [enviando, setEnviando] = useState(false);
   const entrar = useMutation(api.acessoMotorista.entrar);
 
@@ -72,6 +77,9 @@ export function MotoristaLogin({
       });
       if (!resultado.ok) {
         setErro(resultado.mensagem);
+        setErrosNesteCelular((n) =>
+          resultado.motivo === "credenciais" ? n + 1 : 0,
+        );
         setPin("");
         return;
       }
@@ -129,7 +137,10 @@ export function MotoristaLogin({
             <span className="text-sm font-medium text-ink">CPF</span>
             <input
               value={cpf}
-              onChange={(e) => setCpf(mascararCpf(e.target.value))}
+              onChange={(e) => {
+                setCpf(mascararCpf(e.target.value));
+                setErrosNesteCelular(0);
+              }}
               inputMode="numeric"
               autoComplete="username"
               placeholder="000.000.000-00"
@@ -174,14 +185,45 @@ export function MotoristaLogin({
           </label>
 
           {erro && (
-            <AlertaCard severidade="critico" role="alert">
-              {erro}
+            <AlertaCard severidade="critico" role="alert" compacto>
+              <p>{erro}</p>
+              {/* "Recusa explica" vale também antes da recusa: o bloqueio de
+                  15 minutos não pode ser surpresa na beira da estrada. */}
+              {errosNesteCelular >= 3 ? (
+                <p className="mt-1">
+                  Já são {errosNesteCelular} erros seguidos neste celular. No
+                  5º, o acesso fica bloqueado por 15 minutos — se não lembra o
+                  PIN, peça ao gestor para redefinir antes de tentar de novo.
+                </p>
+              ) : errosNesteCelular > 0 ? (
+                <p className="mt-1 text-muted-ink">
+                  Depois de 5 erros seguidos, o acesso fica bloqueado por 15
+                  minutos.
+                </p>
+              ) : null}
             </AlertaCard>
+          )}
+
+          {/* O PIN some depois de um erro, e o botão fica cinza: a linha diz
+              o que falta, como nos formulários, em vez de um botão mudo. */}
+          {!enviando && (!cpfCompleto || !pinCompleto) && (
+            <p id="login-falta" className="text-sm text-muted-ink">
+              Falta:{" "}
+              {[!cpfCompleto && "CPF", !pinCompleto && "PIN"]
+                .filter(Boolean)
+                .join(", ")}
+              .
+            </p>
           )}
 
           <button
             type="submit"
             disabled={enviando || !cpfCompleto || !pinCompleto}
+            aria-describedby={
+              !enviando && (!cpfCompleto || !pinCompleto)
+                ? "login-falta"
+                : undefined
+            }
             // Desabilitado vira cinza neutro com texto legível (≈5,5:1), não
             // o ouro com 50% de opacidade, que ficava amarelo-claro quase
             // invisível sob sol forte — mesmo tratamento da BarraFormulario.

@@ -169,7 +169,7 @@ export function MotoristaAbastecimento({
           inputMode="numeric"
           required
           placeholder={String(hodometroAtual)}
-          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink placeholder:text-muted-ink foco-campo"
+          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center tabular-nums text-2xl text-ink placeholder:text-muted-ink foco-campo"
         />
         <span className="text-xs text-muted-ink">
           Último registrado: {hodometroAtual.toLocaleString("pt-BR")} km. Não
@@ -190,11 +190,11 @@ export function MotoristaAbastecimento({
             inputMode="decimal"
             required
             // Dica de formato, não um valor plausível: "48,73" no mesmo
-            // text-2xl font-mono de uma leitura real era fácil de confundir
+            // text-2xl de uma leitura real era fácil de confundir
             // sob sol forte — a única diferença era a cor, que é exatamente o
             // que o piso de contraste do sistema existe para não deixar sumir.
             placeholder="00,00"
-            className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink placeholder:text-muted-ink foco-campo"
+            className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center tabular-nums text-2xl text-ink placeholder:text-muted-ink foco-campo"
           />
         </label>
 
@@ -212,7 +212,7 @@ export function MotoristaAbastecimento({
               inputMode="numeric"
               required
               placeholder="0,00"
-              className="w-full bg-transparent py-3 text-right font-mono text-2xl text-ink placeholder:text-muted-ink focus:outline-none"
+              className="w-full bg-transparent py-3 text-right tabular-nums text-2xl text-ink placeholder:text-muted-ink focus:outline-none"
             />
           </div>
         </label>
@@ -221,7 +221,7 @@ export function MotoristaAbastecimento({
       {precoPorLitro !== null && (
         <p className="text-center text-xs text-muted-ink">
           Dá{" "}
-          <span className="font-mono font-medium text-ink">
+          <span className="tabular-nums font-medium text-ink">
             R$ {precoPorLitro.toFixed(2).replace(".", ",")}
           </span>{" "}
           por litro. Confere com a bomba?

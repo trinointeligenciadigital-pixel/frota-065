@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { useId, useState } from "react";
+import { ChevronDown, CircleAlert } from "lucide-react";
 import { AlertaCard } from "@/components/patterns";
 import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
@@ -7,11 +7,13 @@ import type { Id } from "../../convex/_generated/dataModel";
 import {
   angulosObrigatorios,
   angulosObrigatoriosUsoComum,
+  itemCamaraFria,
   itensChecklistPadrao,
   mensagemErro,
   niveisCombustivel,
   opcoesCombustivel,
   opcoesGravidade,
+  opcoesSituacaoCamaraFria,
   opcoesSituacaoItem,
   rotuloAngulo,
 } from "../ui/labels";
@@ -34,6 +36,10 @@ const GRUPOS_CHECKLIST = [
   { titulo: "Mecânica", chaves: ["oleo_agua", "freios"] },
   { titulo: "Interior e documentos", chaves: ["interior", "documentos"] },
 ] as const;
+
+// Veículo com baú refrigerado ganha um quarto grupo, por último: é o fim da
+// volta em torno do carro, na traseira, onde fica a porta do baú.
+const GRUPO_CARGA = { titulo: "Carga", chaves: [itemCamaraFria.chave] } as const;
 
 type Situacao = "ok" | "avaria" | "ausente";
 type Gravidade = "leve" | "media" | "critica";
@@ -63,6 +69,42 @@ export type PreenchimentoDoChecklist = {
   fotos: { storageId: Id<"_storage">; angulo: AnguloFoto }[];
 };
 
+/** Campo preenchido e menor que o último registrado. Vazio não é erro: é falta. */
+export function hodometroAbaixoDoMinimo(valor: string, minimo: number) {
+  return valor !== "" && Number(valor) < minimo;
+}
+
+// A ajuda do campo de hodômetro, que vira erro (vermelho, ícone e o mínimo em
+// número) quando o valor fica abaixo do último registrado — nunca só a borda.
+export function MensagemHodometroMinimo({
+  id,
+  abaixo,
+  minimo,
+}: {
+  id: string;
+  abaixo: boolean;
+  minimo: number;
+}) {
+  if (abaixo) {
+    return (
+      <p
+        id={id}
+        role="alert"
+        className="flex items-start gap-1.5 text-sm font-medium text-crit"
+      >
+        <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+        <span>Mínimo {minimo.toLocaleString("pt-BR")} km</span>
+      </p>
+    );
+  }
+  return (
+    <span id={id} className="block text-xs text-muted-ink">
+      Último registrado: {minimo.toLocaleString("pt-BR")} km. Não pode ser
+      menor.
+    </span>
+  );
+}
+
 type Rascunho = {
   hodometro: string;
   combustivel: Nivel | "";
@@ -74,6 +116,7 @@ export function MotoristaChecklist({
   token,
   tipo,
   hodometroAtual,
+  temCamaraFria = false,
   movimentacaoId,
   chaveRascunho,
   adiarGravacao = false,
@@ -83,6 +126,8 @@ export function MotoristaChecklist({
   token: string;
   tipo: Tipo;
   hodometroAtual: number;
+  /** Baú refrigerado: acrescenta o item "Câmara fria", no grupo Carga. */
+  temCamaraFria?: boolean;
   movimentacaoId?: Id<"movimentacoes">;
   chaveRascunho: string;
   /**
@@ -111,12 +156,21 @@ export function MotoristaChecklist({
   // checklist inteiro sem o motorista de fato olhar o carro, o que anula o
   // valor do documento. Quem conferiu tudo usa o botão "Marcar tudo OK" — uma
   // ação deliberada, não o estado padrão da tela.
-  const [itens, setItens] = useState<Record<string, EstadoItem>>(
-    () =>
-      rascunho.itens ??
-      Object.fromEntries(
-        itensChecklistPadrao.map((i) => [i.chave, { situacao: "" as const }]),
-      ),
+  const itensDoVeiculo = temCamaraFria
+    ? [...itensChecklistPadrao, itemCamaraFria]
+    : itensChecklistPadrao;
+  const grupos = temCamaraFria
+    ? [...GRUPOS_CHECKLIST, GRUPO_CARGA]
+    : GRUPOS_CHECKLIST;
+  // Um rascunho anterior à câmara fria (ou de antes de o gestor marcar o baú)
+  // não tem a chave dela: completa o que faltar em branco, sem perder o resto.
+  const [itens, setItens] = useState<Record<string, EstadoItem>>(() =>
+    Object.fromEntries(
+      itensDoVeiculo.map((i) => [
+        i.chave,
+        rascunho.itens?.[i.chave] ?? { situacao: "" as const },
+      ]),
+    ),
   );
   const [fotos, setFotos] = useState<Record<string, Id<"_storage"> | null>>(
     rascunho.fotos ?? {},
@@ -163,18 +217,27 @@ export function MotoristaChecklist({
   // Só preenche o que ainda está em branco — um item já marcado como Avaria
   // ou Falta não é sobrescrito por um toque aqui. É atalho para quem conferiu
   // tudo, não uma borracha para o que já foi apontado.
+  // A câmara fria fica de fora: "está gelando" se confere abrindo o baú, não
+  // num toque junto com os pneus — carga perdida custa mais que um item a mais.
   function marcarTudoOk() {
     setItens((atual) =>
       Object.fromEntries(
         Object.entries(atual).map(([chave, item]) => [
           chave,
-          item.situacao === "" ? { situacao: "ok" as const } : item,
+          item.situacao === "" && chave !== itemCamaraFria.chave
+            ? { situacao: "ok" as const }
+            : item,
         ]),
       ),
     );
   }
 
   const todosConferidos = Object.values(itens).every((i) => i.situacao !== "");
+
+  // O servidor recusa hodômetro abaixo do atual (lib/hodometro.ts). Avisar só
+  // no fim, depois do checklist inteiro e das fotos, era o pior momento.
+  const hodometroAbaixo = hodometroAbaixoDoMinimo(hodometro, hodometroAtual);
+  const idMensagemHodometro = `${useId()}-hodometro`;
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -185,7 +248,7 @@ export function MotoristaChecklist({
       const preenchimento: PreenchimentoDoChecklist = {
         hodometro: Number(hodometro),
         nivelCombustivel: combustivel || undefined,
-        itens: itensChecklistPadrao.map((i) => ({
+        itens: itensDoVeiculo.map((i) => ({
           chave: i.chave,
           situacao: itens[i.chave].situacao as Situacao,
           gravidade:
@@ -239,12 +302,15 @@ export function MotoristaChecklist({
           inputMode="numeric"
           required
           placeholder={String(hodometroAtual)}
-          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink placeholder:text-muted-ink foco-campo"
+          aria-invalid={hodometroAbaixo}
+          aria-describedby={idMensagemHodometro}
+          className={`w-full rounded-lg border bg-surface px-4 py-3 text-center tabular-nums text-2xl text-ink placeholder:text-muted-ink foco-campo ${hodometroAbaixo ? "border-crit" : "border-line"}`}
         />
-        <span className="text-xs text-muted-ink">
-          Último registrado: {hodometroAtual.toLocaleString("pt-BR")} km. Não
-          pode ser menor.
-        </span>
+        <MensagemHodometroMinimo
+          id={idMensagemHodometro}
+          abaixo={hodometroAbaixo}
+          minimo={hodometroAtual}
+        />
       </label>
 
       <Segmentado
@@ -263,13 +329,13 @@ export function MotoristaChecklist({
         onClick={marcarTudoOk}
         className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink foco-toque"
       >
-        Marcar tudo OK
+        {temCamaraFria ? "Marcar tudo OK, menos a câmara fria" : "Marcar tudo OK"}
       </button>
 
-      {GRUPOS_CHECKLIST.map((grupo) => (
+      {grupos.map((grupo) => (
         <section key={grupo.titulo} className="space-y-2">
           <h2 className="text-sm font-semibold text-ink">{grupo.titulo}</h2>
-          {itensChecklistPadrao
+          {itensDoVeiculo
             .filter((item) =>
               (grupo.chaves as readonly string[]).includes(item.chave),
             )
@@ -288,7 +354,11 @@ export function MotoristaChecklist({
                   </span>
                   <div className="mt-2">
                     <Segmentado
-                      opcoes={opcoesSituacaoItem}
+                      opcoes={
+                        item.chave === itemCamaraFria.chave
+                          ? opcoesSituacaoCamaraFria
+                          : opcoesSituacaoItem
+                      }
                       valor={estado.situacao}
                       aoMudar={(s) => definirItem(item.chave, { situacao: s })}
                       compacto
@@ -405,12 +475,17 @@ export function MotoristaChecklist({
         enviando={enviando}
         podeEnviar={
           Boolean(hodometro) &&
+          !hodometroAbaixo &&
           faltando.length === 0 &&
           !faltaFotoDoProblema &&
           todosConferidos
         }
         faltando={faltandoDe([
           [!hodometro, "hodômetro"],
+          [
+            hodometroAbaixo,
+            `hodômetro de pelo menos ${hodometroAtual.toLocaleString("pt-BR")} km`,
+          ],
           [
             !todosConferidos,
             `conferir os itens (faltam ${Object.values(itens).filter((i) => i.situacao === "").length})`,

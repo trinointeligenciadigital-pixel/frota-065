@@ -2653,3 +2653,78 @@ describe("auditoria", () => {
     expect(log?.autorId).toBe(base.joao);
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────
+// Câmara fria: o cadastro liga o item no checklist do motorista
+// ─────────────────────────────────────────────────────────────────────────
+describe("câmara fria no cadastro do veículo", () => {
+  async function comGestora(t: ReturnType<typeof convexTest>) {
+    const base = await cenario(t);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("usuarios", {
+        clerkId: "clerk_admin",
+        empresaId: base.empresaId,
+        nome: "Gestora",
+        email: "gestora@065.com.br",
+        papel: "admin",
+        ativo: true,
+      });
+    });
+    return { base, comoAdmin: t.withIdentity({ subject: "clerk_admin" }) };
+  }
+
+  const cadastro = {
+    tipo: "van" as const,
+    marca: "Fiat",
+    modelo: "Ducato",
+    ano: 2022,
+    combustivel: "diesel" as const,
+  };
+
+  test("a sessão do motorista diz se o veículo tem câmara fria", async () => {
+    const t = convexTest(schema, modules);
+    const { base, comoAdmin } = await comGestora(t);
+    await abrirSessao(t, base, base.joao, "tok-joao");
+
+    let sessao = await t.query(api.acessoMotorista.sessao, { token: "tok-joao" });
+    expect(sessao.estado === "ativa" && sessao.veiculo.temCamaraFria).toBe(false);
+
+    await comoAdmin.mutation(api.veiculos.atualizar, {
+      veiculoId: base.veiculoId,
+      ...cadastro,
+      temCamaraFria: true,
+    });
+    sessao = await t.query(api.acessoMotorista.sessao, { token: "tok-joao" });
+    expect(sessao.estado === "ativa" && sessao.veiculo.temCamaraFria).toBe(true);
+  });
+
+  test("salvar o cadastro sem o campo (cliente antigo) não desliga a câmara fria; desmarcar desliga", async () => {
+    const t = convexTest(schema, modules);
+    const { base, comoAdmin } = await comGestora(t);
+    // O t.run serializa a resposta (undefined vira null): o "não tem" é
+    // conferido como campo ausente no documento.
+    const lerCampo = () =>
+      t.run(async (ctx) => {
+        const v = await ctx.db.get(base.veiculoId);
+        return v && "temCamaraFria" in v ? v.temCamaraFria : "ausente";
+      });
+
+    await comoAdmin.mutation(api.veiculos.atualizar, {
+      veiculoId: base.veiculoId,
+      ...cadastro,
+      temCamaraFria: true,
+    });
+    await comoAdmin.mutation(api.veiculos.atualizar, {
+      veiculoId: base.veiculoId,
+      ...cadastro,
+    });
+    expect(await lerCampo()).toBe(true);
+
+    await comoAdmin.mutation(api.veiculos.atualizar, {
+      veiculoId: base.veiculoId,
+      ...cadastro,
+      temCamaraFria: false,
+    });
+    expect(await lerCampo()).toBe("ausente");
+  });
+});

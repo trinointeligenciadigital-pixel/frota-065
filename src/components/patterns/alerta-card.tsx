@@ -37,28 +37,38 @@ export function AlertaCard({
   compacto = false,
   role,
   id,
+  icone,
   className,
 }: {
   severidade: Severidade;
+  /** Troca o ícone da gravidade quando o assunto tem um próprio (sem sinal). */
+  icone?: LucideIcon;
   titulo?: ReactNode;
   children?: ReactNode;
   /** Botão ou link de ação, alinhado à direita (embaixo, no celular). */
   acao?: ReactNode;
   /** Para mensagem dentro de outro cartão ou de formulário: menos respiro. */
   compacto?: boolean;
-  role?: "alert" | "status";
+  /** `null` quando o cartão já mora dentro de uma região viva. */
+  role?: "alert" | "status" | null;
   /** Para um `aria-describedby` apontar para o motivo. */
   id?: string;
   className?: string;
 }) {
-  const Icone = ICONE[severidade];
+  const Icone = icone ?? ICONE[severidade];
   return (
     <div
       id={id}
-      role={role ?? (severidade === "critico" ? "alert" : "status")}
+      role={
+        role === null
+          ? undefined
+          : (role ?? (severidade === "critico" ? "alert" : "status"))
+      }
       className={cn(
-        "relative flex flex-col gap-3 rounded-card border border-line/70 bg-surface shadow-sm sm:flex-row sm:items-center sm:justify-between",
-        compacto ? "py-2.5 pr-3 pl-4" : "py-3.5 pr-4 pl-5",
+        "relative flex flex-col gap-3 rounded-card border border-line/70 bg-surface sm:flex-row sm:items-center sm:justify-between",
+        // O compacto mora dentro de outro cartão: sombra ali seria um cartão
+        // flutuando sobre outro. A borda basta para separar.
+        compacto ? "py-2.5 pr-3 pl-4" : "py-3.5 pr-4 pl-5 shadow-sm",
         className,
       )}
     >

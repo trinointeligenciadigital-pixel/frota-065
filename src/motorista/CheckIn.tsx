@@ -90,7 +90,7 @@ export function MotoristaCheckIn({
           inputMode="numeric"
           required
           placeholder={String(hodometroAtual)}
-          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink placeholder:text-muted-ink foco-campo"
+          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center tabular-nums text-2xl text-ink placeholder:text-muted-ink foco-campo"
         />
         <span className="text-xs text-muted-ink">
           Último registrado: {hodometroAtual.toLocaleString("pt-BR")} km

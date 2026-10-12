@@ -67,11 +67,20 @@ function validadeComDias(agora: number, dias: number): number {
 // O retrato do demo, em dias a partir de hoje. Uma CNH vencendo em 10 dias e um
 // documento vencendo em 25 (a Fila mostra os dois); o resto em dia, e uma
 // revisão em dia, uma próxima. Nada vencido: vencido é cenário de teste, não o
-// estado de repouso do banco.
+// estado de repouso do banco — com UMA exceção deliberada, o Carlos, que existe
+// só para testar o bloqueio pela CNH (ver CPF_CNH_VENCIDA).
 const CNH_DO_DEMO = [
   { cpf: "52998224725", dias: 10 }, // João Batista da Silva
   { cpf: "16899535009", dias: 400 }, // Ana Paula Ribeiro
+  { cpf: "39053344705", dias: -5 }, // Carlos Eduardo Lima — vencida há 5 dias
 ];
+
+// O motorista de teste da CNH vencida. Acesso a UM veículo só, o QAB1C23, que
+// está disponível, sem comodato e fora da oficina: a CNH é o único motivo que
+// sobra para recusar a saída. Com acesso a todos, cair no RTA5E09 (comodato da
+// Ana) misturaria dois motivos e o teste deixaria de provar o que promete.
+const CPF_CNH_VENCIDA = "39053344705";
+const PLACA_DO_TESTE_DE_CNH = "QAB1C23";
 
 const DOCUMENTOS_DO_DEMO: {
   placa: string;
@@ -361,6 +370,16 @@ export const popular = internalMutation({
         cnhCategoria: "B",
         cnhValidade: agora + 400 * DIA_MS, // ajustada por sincronizarDatas
       },
+      {
+        nome: "Carlos Eduardo Lima",
+        cpf: CPF_CNH_VENCIDA,
+        telefone: "65997330044",
+        tipo: "motorista" as const,
+        perfilId: perfilInterno._id,
+        cnhNumero: "04255566677",
+        cnhCategoria: "B",
+        cnhValidade: agora - 5 * DIA_MS, // ajustada por sincronizarDatas
+      },
     ];
 
     const motoristaIds = [];
@@ -396,8 +415,11 @@ export const popular = internalMutation({
     }
 
     // ── Acesso: sem concessão, o QR abre e o motorista não consegue nada ──
-    for (const motoristaId of motoristaIds) {
+    const veiculoDoTesteDeCnh = veiculoIds[modelos.findIndex((m) => m.placa === PLACA_DO_TESTE_DE_CNH)];
+    for (const [i, motoristaId] of motoristaIds.entries()) {
+      const soOVeiculoDoTeste = pessoas[i].cpf === CPF_CNH_VENCIDA;
       for (const veiculoId of veiculoIds) {
+        if (soOVeiculoDoTeste && veiculoId !== veiculoDoTesteDeCnh) continue;
         const ja = await ctx.db
           .query("permissoesVeiculo")
           .withIndex("by_motorista_veiculo", (q) =>
@@ -835,7 +857,7 @@ export const inserirAvariaSeed = internalMutation({
   },
 });
 
-// Remove só o que o seed criou: os três veículos, os dois motoristas e o que
+// Remove só o que o seed criou: os três veículos, os três motoristas e o que
 // pendura neles. Não toca em empresa, usuários nem perfis.
 export const limpar = internalMutation({
   args: {},
@@ -848,7 +870,7 @@ export const limpar = internalMutation({
     if (!empresa) return { removidos: 0 };
 
     const placas = ["QBX2A18", "RTA5E09", "QAB1C23"];
-    const cpfs = ["52998224725", "16899535009"];
+    const cpfs = ["52998224725", "16899535009", CPF_CNH_VENCIDA];
     let removidos = 0;
 
     for (const cpf of cpfs) {

@@ -79,7 +79,7 @@ export function MotoristaMultas({
                 </p>
               </div>
               <div className="shrink-0 text-right">
-                <div className="font-mono text-sm font-semibold">
+                <div className="tabular-nums text-sm font-semibold">
                   {formatarMoeda(m.valor)}
                 </div>
                 <div className="text-xs text-muted-ink">

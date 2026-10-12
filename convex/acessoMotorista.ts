@@ -59,6 +59,7 @@ function resumoVeiculo(veiculo: Doc<"veiculos">) {
     combustivel: veiculo.combustivel,
     hodometroAtual: veiculo.hodometroAtual,
     status: veiculo.status,
+    temCamaraFria: veiculo.temCamaraFria ?? false,
   };
 }
 

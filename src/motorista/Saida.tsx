@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { AlertaCard } from "@/components/patterns";
 import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
@@ -11,7 +11,11 @@ import {
   rotuloNivelCombustivel,
 } from "../ui/labels";
 import { inputParaTimestamp } from "../ui/datas";
-import type { PreenchimentoDoChecklist } from "./Checklist";
+import {
+  hodometroAbaixoDoMinimo,
+  MensagemHodometroMinimo,
+  type PreenchimentoDoChecklist,
+} from "./Checklist";
 import { FotoCampo } from "./FotoCampo";
 import { Segmentado } from "./Segmentado";
 import { AvisoRascunho, BarraFormulario, faltandoDe } from "./BarraFormulario";
@@ -122,6 +126,7 @@ export function MotoristaSaida({
   // botão de enviar vira "Voltar".
   const [recusada, setRecusada] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  const idMensagemHodometro = `${useId()}-hodometro`;
   // Hodômetro batendo com o último registrado é normal em abastecimento ou
   // manutenção, mas na saída é o sinal de que o motorista não olhou o
   // painel — daí o aviso só existir aqui, e não nos outros formulários.
@@ -149,10 +154,18 @@ export function MotoristaSaida({
     aoCancelar();
   }
 
+  // Editar a leitura responde ao erro que o servidor deu sobre ela: a mensagem
+  // antiga não pode ficar na tela falando de um número que já mudou. A recusa
+  // que nenhum campo resolve (comodato, oficina, CNH) fica.
+  function limparErroDaLeitura() {
+    if (!recusada) setErro(null);
+  }
+
   function mudarHodometro(valor: string) {
     setHodometro(valor.replace(/\D/g, ""));
     setLeituraCorrigida(true);
     setConfirmandoHodometroIgual(false);
+    limparErroDaLeitura();
   }
 
   async function enviarDeVerdade() {
@@ -273,6 +286,8 @@ export function MotoristaSaida({
     </>
   );
 
+  const hodometroAbaixo = hodometroAbaixoDoMinimo(hodometro, hodometroAtual);
+
   const campoHodometro = (
     <label className="block space-y-1.5">
       <span className="text-sm font-medium text-ink">
@@ -284,12 +299,15 @@ export function MotoristaSaida({
         inputMode="numeric"
         required
         placeholder={String(hodometroAtual)}
-        className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink placeholder:text-muted-ink foco-campo"
+        aria-invalid={hodometroAbaixo}
+        aria-describedby={idMensagemHodometro}
+        className={`w-full rounded-lg border bg-surface px-4 py-3 text-center tabular-nums text-2xl text-ink placeholder:text-muted-ink foco-campo ${hodometroAbaixo ? "border-crit" : "border-line"}`}
       />
-      <span className="text-xs text-muted-ink">
-        Último registrado: {hodometroAtual.toLocaleString("pt-BR")} km. Não pode
-        ser menor.
-      </span>
+      <MensagemHodometroMinimo
+        id={idMensagemHodometro}
+        abaixo={hodometroAbaixo}
+        minimo={hodometroAtual}
+      />
     </label>
   );
 
@@ -301,6 +319,7 @@ export function MotoristaSaida({
       aoMudar={(v) => {
         setCombustivel(v);
         setLeituraCorrigida(true);
+        limparErroDaLeitura();
       }}
       permiteLimpar
     />
@@ -336,7 +355,7 @@ export function MotoristaSaida({
                 <h2 className="text-sm font-semibold text-ink">
                   Leitura do checklist
                 </h2>
-                <p className="mt-1 font-mono text-xl font-semibold text-ink">
+                <p className="mt-1 tabular-nums text-xl font-semibold text-ink">
                   {Number(hodometro).toLocaleString("pt-BR")} km
                 </p>
                 <p className="mt-0.5 text-sm text-muted-ink">
@@ -450,11 +469,16 @@ export function MotoristaSaida({
             recusada ||
             (Boolean(destino.trim()) &&
               Boolean(hodometro) &&
+              !hodometroAbaixo &&
               fotoPainelId !== null)
           }
           faltando={faltandoDe([
             [!destino.trim(), "destino"],
             [!hodometro, "hodômetro"],
+            [
+              hodometroAbaixo,
+              `hodômetro de pelo menos ${hodometroAtual.toLocaleString("pt-BR")} km`,
+            ],
             [
               fotoPainelId === null,
               daChecklist ? "foto do hodômetro (do checklist)" : "foto do painel",

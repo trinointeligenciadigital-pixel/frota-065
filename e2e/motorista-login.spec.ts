@@ -5,15 +5,14 @@ import { test, expect } from "@playwright/test";
 // dev real (não um mock) — é o mesmo veículo/motorista que `seed:popular`
 // cria, então precisa que o seed já tenha rodado uma vez no ambiente.
 //
-// O PIN do João (do seed) foi redefinido para o valor abaixo via
-// `motoristas:redefinirPin` (mutation real de admin) especificamente para
-// este teste — 123456 existe em `seed.ts` mas é rejeitado por
-// `validarFormatoPin` (sequência) se alguém tentar redefinir por ali de
-// verdade. Se o PIN for redefinido de novo manualmente, só o teste de
-// caminho feliz quebra; os outros dois não dependem dele.
+// O PIN do João foi redefinido pelo gestor em 12/10/2026 para o valor abaixo
+// (pelo painel, `motoristas:redefinirPin`). Rodar `seed:popular` de novo volta
+// o PIN dele para 159753 (PIN_DEV do seed) — aí este valor precisa voltar
+// junto. Se o PIN mudar, só o teste de caminho feliz quebra; os outros não
+// dependem dele.
 const TOKEN_VEICULO = "220817049a0cc3a50d1e5ed99c23ec2d"; // QBX2A18, do seed
 const CPF_SEED = "52998224725"; // João Batista da Silva, do seed
-const PIN_SEED = "159753";
+const PIN_SEED = "280912";
 
 test.describe("login do motorista", () => {
   test("QR de veículo desconhecido mostra aviso, não a tela de senha", async ({
@@ -58,7 +57,12 @@ test.describe("login do motorista", () => {
     await page.getByPlaceholder("······").fill("000000");
     await page.getByRole("button", { name: "Entrar" }).click();
 
-    await expect(page.getByRole("alert")).toHaveText("CPF ou PIN incorreto.");
+    const alerta = page.getByRole("alert");
+    await expect(alerta).toContainText("CPF ou PIN incorreto.");
+    // O bloqueio de 15 min é dito já no 1º erro, não descoberto no 5º.
+    await expect(alerta).toContainText(
+      "Depois de 5 erros seguidos, o acesso fica bloqueado por 15 minutos.",
+    );
     // O PIN sai da tela depois da falha — não fica lembrado nem visível.
     await expect(page.getByPlaceholder("······")).toHaveValue("");
     await expect(page.getByRole("button", { name: "Entrar" })).toBeVisible();
@@ -72,6 +76,7 @@ test.describe("login do motorista", () => {
     await page.getByRole("button", { name: "Entrar" }).click();
 
     await expect(page.getByText("João Batista da Silva")).toBeVisible();
-    await expect(page.getByText("QBX2A18")).toBeVisible();
+    // A placa é o título do painel; ela também aparece nos registros do mês.
+    await expect(page.getByRole("heading", { name: "QBX2A18" })).toBeVisible();
   });
 });

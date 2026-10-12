@@ -25,6 +25,7 @@ export function Segmentado<T extends string>({
   permiteLimpar = false,
   compacto = false,
   tom = "primario",
+  obrigatorio = false,
 }: {
   rotulo?: string;
   opcoes: readonly Opcao<T>[];
@@ -37,6 +38,8 @@ export function Segmentado<T extends string>({
   compacto?: boolean;
   /** "alerta" pinta o selecionado com a cor semântica de atenção, não com a marca. */
   tom?: "primario" | "alerta";
+  /** Asterisco no rótulo, como nos outros campos obrigatórios. */
+  obrigatorio?: boolean;
 }) {
   const idRotulo = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -64,6 +67,7 @@ export function Segmentado<T extends string>({
       {rotulo && (
         <span id={idRotulo} className="block text-sm font-medium text-ink">
           {rotulo}
+          {obrigatorio && <span className="ml-1 text-crit">*</span>}
         </span>
       )}
       <div

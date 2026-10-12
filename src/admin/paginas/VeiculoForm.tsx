@@ -11,6 +11,7 @@ import {
 import { mascararChassi, mascararPlaca, mascararRenavam } from "../../ui/mascaras";
 import { mensagemErro, rotuloCombustivel, rotuloTipoVeiculo } from "../../ui/labels";
 import { EnvioArquivo } from "../EnvioArquivo";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type Tipo = "van" | "caminhonete" | "leve" | "caminhao" | "outro";
 type Combustivel =
@@ -59,6 +60,7 @@ export function VeiculoForm() {
     cor: "",
     cidadeBase: "",
     observacoes: "",
+    temCamaraFria: false,
   });
   // A foto vive fora do `form`: ela já subiu para o storage no momento em que
   // foi escolhida, e o resto do cadastro só é salvo no submit.
@@ -82,6 +84,7 @@ export function VeiculoForm() {
         cor: existente.cor ?? "",
         cidadeBase: existente.cidadeBase ?? "",
         observacoes: existente.observacoes ?? "",
+        temCamaraFria: existente.temCamaraFria ?? false,
       });
     }
   }, [existente]);
@@ -109,6 +112,7 @@ export function VeiculoForm() {
           cidadeBase: form.cidadeBase || undefined,
           observacoes: form.observacoes || undefined,
           fotoId,
+          temCamaraFria: form.temCamaraFria,
         });
         navigate(`/veiculos/${veiculoId}`);
       } else {
@@ -126,6 +130,7 @@ export function VeiculoForm() {
           cidadeBase: form.cidadeBase || undefined,
           observacoes: form.observacoes || undefined,
           fotoId: fotoId ?? undefined,
+          temCamaraFria: form.temCamaraFria,
         });
         navigate(`/veiculos/${novoId}`);
       }
@@ -228,6 +233,25 @@ export function VeiculoForm() {
             value={form.observacoes}
             onChange={(e) => set("observacoes", e.target.value)}
           />
+
+          {/* Liga o item "Câmara fria" no checklist que o motorista preenche
+              na saída e no retorno deste veículo. */}
+          <label className="flex cursor-pointer items-start gap-3">
+            <Checkbox
+              checked={form.temCamaraFria}
+              onCheckedChange={(marcado) => set("temCamaraFria", marcado === true)}
+              className="mt-0.5"
+            />
+            <span className="text-sm">
+              <span className="block font-medium text-ink">
+                Tem câmara fria
+              </span>
+              <span className="block text-muted-ink">
+                O checklist do motorista passa a perguntar se a câmara fria está
+                funcionando.
+              </span>
+            </span>
+          </label>
 
           {/* A foto do veículo. Serve para reconhecer o carro na lista mais
               rápido do que lendo sete placas parecidas — e para ter o estado

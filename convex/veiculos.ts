@@ -86,6 +86,7 @@ export const criar = mutation({
     cidadeBase: v.optional(v.string()),
     observacoes: v.optional(v.string()),
     fotoId: v.optional(v.id("_storage")),
+    temCamaraFria: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const usuario = await requireRole(ctx, ["admin", "gestor"]);
@@ -125,6 +126,7 @@ export const criar = mutation({
       ativo: true,
       observacoes: args.observacoes?.trim() || undefined,
       fotoId: args.fotoId,
+      temCamaraFria: args.temCamaraFria || undefined,
     });
 
     await registrarLog(ctx, {
@@ -156,6 +158,7 @@ export const atualizar = mutation({
     observacoes: v.optional(v.string()),
     // `null` remove a foto; ausente mantém a que está lá.
     fotoId: v.optional(v.union(v.id("_storage"), v.null())),
+    temCamaraFria: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const usuario = await requireRole(ctx, ["admin", "gestor"]);
@@ -172,6 +175,7 @@ export const atualizar = mutation({
       modelo: veiculo.modelo,
       ano: veiculo.ano,
       combustivel: veiculo.combustivel,
+      temCamaraFria: veiculo.temCamaraFria ?? false,
     };
     await ctx.db.patch(veiculo._id, {
       renavam: args.renavam?.trim() || undefined,
@@ -187,6 +191,12 @@ export const atualizar = mutation({
       // Ausente mantém; `null` remove. Sem essa distinção, salvar o cadastro
       // sem tocar na foto apagaria a foto.
       fotoId: args.fotoId === undefined ? veiculo.fotoId : (args.fotoId ?? undefined),
+      // Ausente mantém, como a foto: um cliente antigo que não manda o campo
+      // não desliga a câmara fria de ninguém.
+      temCamaraFria:
+        args.temCamaraFria === undefined
+          ? veiculo.temCamaraFria
+          : args.temCamaraFria || undefined,
     });
     // Trocar a imagem não deixa a antiga ocupando storage para sempre.
     if (
@@ -210,6 +220,7 @@ export const atualizar = mutation({
         modelo: args.modelo,
         ano: args.ano,
         combustivel: args.combustivel,
+        temCamaraFria: args.temCamaraFria ?? antes.temCamaraFria,
       },
     });
   },

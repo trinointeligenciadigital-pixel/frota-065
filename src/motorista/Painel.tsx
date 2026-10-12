@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { CircleCheck } from "lucide-react";
+import {
+  CarFront,
+  ChevronRight,
+  CircleCheck,
+  Fuel,
+  Route,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
 import { classificarFato } from "../../convex/lib/fila";
 import { BloqueioDoPainel } from "./BloqueioDoPainel";
 import { AlertaCard } from "@/components/patterns";
@@ -27,6 +35,8 @@ import { MotoristaManutencao } from "./Manutencao";
 import { MotoristaAvaria } from "./Avaria";
 import { MotoristaMultas } from "./Multas";
 import { AvisoPush } from "./AvisoPush";
+import { EstadoDaConexao } from "./EstadoDaConexao";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatarMoeda } from "../ui/moeda";
 import { escreverCampoRascunho, lerRascunho } from "./rascunho";
 
@@ -46,6 +56,7 @@ type Sessao = {
     combustivel: string;
     hodometroAtual: number;
     status: string;
+    temCamaraFria?: boolean;
   };
   permissoes: Record<string, boolean>;
 };
@@ -191,6 +202,92 @@ function AvisoDaCnh({ dias, validade }: { dias: number; validade: string }) {
   );
 }
 
+// O lugar do cartão de estado enquanto o servidor ainda não disse se há saída
+// aberta ou comodato: o mesmo desenho do que vem (título, destino, linhas de
+// dado, o botão de ouro), para a tela não pular quando o dado chega. Antes era
+// um "Verificando o veículo…" que, sem sinal, ficava na tela para sempre.
+function EsqueletoDoEstado() {
+  return (
+    <section
+      aria-busy="true"
+      className="rounded-card border border-line/70 bg-surface p-4 shadow-sm"
+    >
+      <span className="sr-only">Carregando o veículo…</span>
+      <div aria-hidden="true">
+        <Skeleton className="h-3.5 w-36 rounded-pilula bg-line/80" />
+        <Skeleton className="mt-3 h-4 w-52 rounded-pilula bg-line/80" />
+        <div className="mt-4 space-y-2">
+          <Skeleton className="h-3 w-44 rounded-pilula bg-line/80" />
+          <Skeleton className="h-3 w-56 rounded-pilula bg-line/80" />
+        </div>
+        <Skeleton className="mt-4 h-[54px] w-full rounded-controle bg-line/80" />
+      </div>
+    </section>
+  );
+}
+
+// Uma linha de "Outros registros". Travada (verificando ou bloqueada) continua
+// focável e aponta para a frase que explica — nunca um botão morto e mudo. O
+// anel de foco é para dentro: a lista corta o que passa da borda arredondada.
+function LinhaDeRegistro({
+  icone: Icone,
+  rotulo,
+  detalhe,
+  verificando = false,
+  bloqueado = false,
+  idVerificando,
+  idBloqueio,
+  aoTocar,
+}: {
+  icone: LucideIcon;
+  rotulo: string;
+  detalhe?: string;
+  verificando?: boolean;
+  bloqueado?: boolean;
+  idVerificando?: string;
+  idBloqueio?: string;
+  aoTocar: () => void;
+}) {
+  const travada = verificando || bloqueado;
+  return (
+    <li>
+      <button
+        onClick={() => {
+          if (!travada) aoTocar();
+        }}
+        aria-disabled={travada ? true : undefined}
+        aria-describedby={
+          verificando ? idVerificando : bloqueado ? idBloqueio : undefined
+        }
+        className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left text-ink outline-none active:bg-ground aria-disabled:cursor-not-allowed aria-disabled:bg-chip aria-disabled:text-chip-ink focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ink"
+      >
+        {/* Com a linha de detalhe, o ícone acompanha o título, não o meio do
+            bloco de duas linhas. */}
+        <Icone
+          aria-hidden="true"
+          className={`size-[18px] shrink-0 ${detalhe ? "mt-[3px] self-start" : ""}`}
+        />
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-semibold">{rotulo}</span>
+          {detalhe && (
+            <span className="mt-0.5 block text-sm text-muted-ink">
+              {detalhe}
+            </span>
+          )}
+        </span>
+        {bloqueado && !verificando ? (
+          <span className="shrink-0 text-sm font-medium">bloqueado</span>
+        ) : (
+          <ChevronRight
+            aria-hidden="true"
+            className="size-[18px] shrink-0 text-muted-ink"
+          />
+        )}
+      </button>
+    </li>
+  );
+}
+
 export function MotoristaPainel({
   sessao,
   tokenSessao,
@@ -224,12 +321,36 @@ export function MotoristaPainel({
     ...bloqueioAbastecimento,
     ...bloqueioManutencao,
   ];
-  const idBloqueio =
-    todosOsBloqueios.length > 0 ? "bloqueio-do-painel" : undefined;
   const comodato = useQuery(api.comodatos.meuAtivo, {
     token: tokenSessao,
     agora,
   });
+  // O cartão de estado só se decide com as duas respostas: sem saída aberta e
+  // com o comodato ainda a caminho, o painel mostrava "Iniciar saída" por um
+  // instante num veículo em comodato — um botão que a mutation recusa.
+  const carregandoEstado =
+    aberta === undefined || (aberta === null && comodato === undefined);
+  // Enquanto o servidor não diz o que está liberado, nenhuma ação promete
+  // nada: os botões ficam travados e apontam para esta frase.
+  const verificandoAcoes = bloqueios === undefined;
+  const idVerificando = "acoes-verificando";
+  // Sem saída aberta e sem comodato: o cartão de estado é o "Iniciar saída", e
+  // o bloco de motivos mora em cima dele. Nos outros estados a saída não está
+  // em jogo, e o bloco vai para "Outros registros", junto dos botões que trava.
+  const estadoLivre = !carregandoEstado && !aberta && !comodato;
+  const bloqueiosVisiveis = estadoLivre
+    ? todosOsBloqueios
+    : [...bloqueioAbastecimento, ...bloqueioManutencao];
+  const idBloqueio =
+    bloqueiosVisiveis.length > 0 ? "bloqueio-do-painel" : undefined;
+  // O retorno previsto é um dia (gravado ao meio-dia local), não uma hora: a
+  // viagem só atrasa quando esse dia inteiro já passou.
+  const viagemAtrasada = (() => {
+    if (!aberta?.retornoPrevistoEm) return false;
+    const fimDoDia = new Date(aberta.retornoPrevistoEm);
+    fimDoDia.setHours(23, 59, 59, 999);
+    return agora > fimDoDia.getTime();
+  })();
   const despesas = useQuery(api.despesas.daMinhaViagem, { token: tokenSessao });
   const combustivel = useQuery(api.abastecimentos.meus, { token: tokenSessao });
   // Início do mês corrente, calculado no cliente pelo mesmo motivo.
@@ -414,6 +535,8 @@ export function MotoristaPainel({
         </div>
       </header>
 
+      <EstadoDaConexao />
+
       <main className="mx-auto max-w-md space-y-4 px-5 py-5">
         <AvisoSessao expiraEm={sessao.expiraEm} />
 
@@ -508,6 +631,7 @@ export function MotoristaPainel({
             token={tokenSessao}
             tipo={aberta ? "retorno" : "saida"}
             hodometroAtual={veiculo.hodometroAtual}
+            temCamaraFria={veiculo.temCamaraFria}
             movimentacaoId={aberta?._id}
             chaveRascunho={`${veiculo.placa}:checklist:${aberta ? "retorno" : "saida"}`}
             // Vindo de "Iniciar saída", o checklist NÃO é gravado agora: fica
@@ -653,18 +777,39 @@ export function MotoristaPainel({
                 </AlertaCard>
               ))}
 
-            {aberta === undefined ? (
-              <section className="rounded-2xl border border-line bg-surface p-4 text-sm text-muted-ink">
-                Verificando o veículo…
-              </section>
+            {carregandoEstado ? (
+              <EsqueletoDoEstado />
             ) : aberta ? (
-              <section className="rounded-2xl border border-primary/40 bg-primary/5 p-4">
+              // Cartão branco com barra de 3px e ícone, como o AlertaCard. Viagem
+              // em andamento é o estado normal do dia, então é informação (azul);
+              // o âmbar é "atrasado" no sistema todo e só aparece quando o
+              // retorno previsto passou — senão o motorista passava a viagem
+              // inteira sob um alerta, e o atraso de verdade não tinha cor.
+              <section className="relative rounded-card border border-line/70 bg-surface py-4 pr-4 pl-5 shadow-sm">
+                <span
+                  aria-hidden="true"
+                  className={`absolute inset-y-3 left-0 w-[3px] rounded-pilula ${
+                    viagemAtrasada ? "bg-barra-atencao" : "bg-info"
+                  }`}
+                />
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-sm font-semibold">
+                  <h2 className="flex items-center gap-2 text-base font-semibold">
+                    <Route
+                      aria-hidden="true"
+                      className={`size-[18px] shrink-0 ${
+                        viagemAtrasada ? "text-warn" : "text-info"
+                      }`}
+                    />
                     {rotuloTipoUso[aberta.tipoUso]} em andamento
                   </h2>
-                  <span className="rounded-full bg-warn-soft px-2 py-0.5 text-xs font-medium text-warn">
-                    aberta
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                      viagemAtrasada
+                        ? "bg-warn-soft text-warn"
+                        : "bg-info-soft text-info"
+                    }`}
+                  >
+                    {viagemAtrasada ? "retorno atrasado" : "aberta"}
                   </span>
                 </div>
                 <p className="mt-1 text-base font-medium">{aberta.destino}</p>
@@ -685,7 +830,7 @@ export function MotoristaPainel({
                 </dl>
 
                 {!aberta.minha ? (
-                  <p className="mt-3 rounded-lg bg-surface px-3 py-2 text-xs text-muted-ink">
+                  <p className="mt-3 rounded-lg bg-ground px-3 py-2 text-xs text-muted-ink">
                     Esta saída foi aberta por outro motorista. Só o admin pode
                     encerrá-la.
                   </p>
@@ -706,13 +851,25 @@ export function MotoristaPainel({
                   </AlertaCard>
                 )}
 
+                {/* O checklist de retorno é da viagem: mora no cartão dela,
+                    logo abaixo da ação que ele antecede, e não solto na lista
+                    de registros do veículo. */}
+                {permissoes.podePreencherChecklist && (
+                  <button
+                    onClick={preencherChecklistAvulso}
+                    className="mt-2 min-h-12 w-full rounded-lg border border-line bg-surface px-4 text-base font-semibold text-ink foco-toque"
+                  >
+                    Preencher checklist de retorno
+                  </button>
+                )}
+
                 {aberta.minha && permissoes.podeLancarDespesa && (
                   <div className="mt-4 border-t border-line pt-4">
                     <div className="flex items-baseline justify-between gap-2">
                       <h3 className="text-sm font-semibold">
                         Despesas desta viagem
                       </h3>
-                      <span className="font-mono text-sm font-semibold">
+                      <span className="tabular-nums text-sm font-semibold">
                         {formatarMoeda(despesas?.total ?? 0)}
                       </span>
                     </div>
@@ -722,7 +879,7 @@ export function MotoristaPainel({
                         {despesas.itens.map((d) => (
                           <li
                             key={d._id}
-                            className="flex items-center justify-between gap-3 rounded-lg bg-surface px-3 py-2 text-xs"
+                            className="flex items-center justify-between gap-3 rounded-lg bg-ground px-3 py-2 text-xs"
                           >
                             <span className="min-w-0 truncate">
                               {rotuloCategoriaDespesa[d.categoria]}
@@ -734,7 +891,7 @@ export function MotoristaPainel({
                                 </span>
                               )}
                             </span>
-                            <span className="shrink-0 font-mono">
+                            <span className="shrink-0 tabular-nums">
                               {formatarMoeda(d.valor)}
                             </span>
                           </li>
@@ -744,7 +901,7 @@ export function MotoristaPainel({
 
                     <button
                       onClick={() => irPara("despesa")}
-                      className="mt-3 w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink foco-toque"
+                      className="mt-3 min-h-12 w-full rounded-lg border border-line bg-surface px-4 text-base font-semibold text-ink foco-toque"
                     >
                       Lançar despesa
                     </button>
@@ -840,6 +997,18 @@ export function MotoristaPainel({
                     Fale com o gestor para liberar.
                   </AlertaCard>
                 )}
+
+                {/* Sob comodato não existe "Iniciar saída" para encadear o
+                    checklist: este botão é a única porta para ele, e fica no
+                    cartão do contrato, abaixo do check-in. */}
+                {permissoes.podePreencherChecklist && (
+                  <button
+                    onClick={preencherChecklistAvulso}
+                    className="mt-2 min-h-12 w-full rounded-lg border border-line bg-surface px-4 text-base font-semibold text-ink foco-toque"
+                  >
+                    Preencher checklist de saída
+                  </button>
+                )}
               </section>
             ) : (
               <section className="space-y-2">
@@ -856,21 +1025,23 @@ export function MotoristaPainel({
                         ordem do Tab, e o leitor de tela lê o motivo (ligado por
                         aria-describedby). Com `disabled` o foco pulava o botão e
                         o motivo só chegava a quem navega lendo a tela. Enquanto o
-                        servidor ainda responde (undefined) segue desabilitado. */}
+                        servidor ainda responde, vale o mesmo: travado, no Tab,
+                        apontando para a frase "Conferindo…" logo abaixo. */}
                     <button
                       onClick={iniciarSaida}
-                      disabled={bloqueioSaida === undefined}
                       aria-disabled={
-                        bloqueioSaida !== undefined && bloqueioSaida.length > 0
+                        bloqueioSaida === undefined || bloqueioSaida.length > 0
                           ? true
                           : undefined
                       }
                       aria-describedby={
-                        bloqueioSaida && bloqueioSaida.length > 0
-                          ? idBloqueio
-                          : undefined
+                        bloqueioSaida === undefined
+                          ? idVerificando
+                          : bloqueioSaida.length > 0
+                            ? idBloqueio
+                            : undefined
                       }
-                      className="w-full rounded-lg border border-transparent bg-primary px-4 py-4 text-base font-semibold text-on-primary disabled:cursor-not-allowed disabled:bg-chip disabled:text-chip-ink aria-disabled:cursor-not-allowed aria-disabled:border-muted-ink/40 aria-disabled:bg-chip aria-disabled:text-chip-ink foco-toque"
+                      className="w-full rounded-lg border border-transparent bg-primary px-4 py-4 text-base font-semibold text-on-primary aria-disabled:cursor-not-allowed aria-disabled:border-muted-ink/40 aria-disabled:bg-chip aria-disabled:text-chip-ink foco-toque"
                     >
                       Iniciar saída
                     </button>
@@ -888,71 +1059,76 @@ export function MotoristaPainel({
                 tem comodato ele vem logo depois do cartão do contrato; para os
                 demais fica no fim da tela. Discreto nos dois casos: ativar o
                 push não é a ação do dia, e o ouro é do botão principal. */}
+            {/* Uma frase para todos os botões que ainda esperam a resposta do
+                servidor — o mesmo papel do BloqueioDoPainel, enquanto ele
+                não pode falar. */}
+            {verificandoAcoes && !carregandoEstado && (
+              <p id={idVerificando} className="text-sm text-muted-ink">
+                Conferindo o que está liberado neste veículo…
+              </p>
+            )}
+
             {pushNoTopo && <AvisoPush token={tokenSessao} />}
 
-            {/* Fora daqui, "de saída" só sobrevive pra comodato: lá não existe
-                "Iniciar saída" pra encadear o checklist, então este botão é a
-                única porta de entrada. Com saída aberta (retorno) ou pool
-                sem viagem em andamento (onde "Iniciar saída" já encadeia o
-                checklist sozinho), manter os dois seria dois caminhos pro
-                mesmo lugar — e aqui é justamente redundante. */}
-            {permissoes.podePreencherChecklist && (aberta || comodato) && (
-              <button
-                onClick={preencherChecklistAvulso}
-                className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink foco-toque"
-              >
-                Preencher checklist {aberta ? "de retorno" : "de saída"}
-              </button>
+            {/* O que mais dá para registrar neste veículo, numa lista só em
+                vez de três botões brancos iguais disputando com a ação de ouro
+                do cartão de estado. A avaria vem primeiro e diz por quê: é a
+                única que nunca é bloqueada, e "aconteceu agora" não espera. */}
+            {(permissoes.podeComunicarAvaria ||
+              permissoes.podeAbastecer ||
+              permissoes.podeSolicitarManutencao) && (
+              <section aria-labelledby="titulo-outros" className="space-y-2 pt-2">
+                <h2 id="titulo-outros" className="text-base font-semibold">
+                  Outros registros
+                </h2>
+                {!estadoLivre && (
+                  <BloqueioDoPainel
+                    id="bloqueio-do-painel"
+                    bloqueios={bloqueiosVisiveis}
+                  />
+                )}
+                <ul className="divide-y divide-line/70 overflow-hidden rounded-card border border-line/70 bg-surface shadow-sm">
+                  {/* Avaria NUNCA é bloqueada pelo veículo, pelo comodato ou
+                      pela oficina. Só some se o perfil não tem a permissão (o
+                      servidor recusaria igual). */}
+                  {permissoes.podeComunicarAvaria && (
+                    <LinhaDeRegistro
+                      icone={CarFront}
+                      rotulo="Comunicar avaria"
+                      detalhe="Batida, pneu, vidro: pode registrar a qualquer hora."
+                      aoTocar={() => irPara("avaria")}
+                    />
+                  )}
+                  {/* Abastecer não depende de saída aberta: veículo em comodato
+                      abastece sem movimentação nenhuma — mas só o comodatário. */}
+                  {permissoes.podeAbastecer && (
+                    <LinhaDeRegistro
+                      icone={Fuel}
+                      rotulo="Registrar abastecimento"
+                      verificando={verificandoAcoes}
+                      bloqueado={bloqueioAbastecimento.length > 0}
+                      idVerificando={idVerificando}
+                      idBloqueio={idBloqueio}
+                      aoTocar={() => irPara("abastecimento")}
+                    />
+                  )}
+                  {/* Manutenção também não: o carro vai à oficina parado, e sob
+                      comodato quem o leva é o comodatário. */}
+                  {permissoes.podeSolicitarManutencao && (
+                    <LinhaDeRegistro
+                      icone={Wrench}
+                      rotulo="Registrar manutenção"
+                      verificando={verificandoAcoes}
+                      bloqueado={bloqueioManutencao.length > 0}
+                      idVerificando={idVerificando}
+                      idBloqueio={idBloqueio}
+                      aoTocar={() => irPara("manutencao")}
+                    />
+                  )}
+                </ul>
+              </section>
             )}
 
-            {/* Abastecer não depende de saída aberta: veículo em comodato
-                abastece sem movimentação nenhuma — mas só o comodatário. Para
-                os outros o botão fica desabilitado, e o bloco no topo explica. */}
-            {permissoes.podeAbastecer && (
-              <button
-                onClick={() => {
-                  if (bloqueioAbastecimento.length === 0) irPara("abastecimento");
-                }}
-                aria-disabled={bloqueioAbastecimento.length > 0 ? true : undefined}
-                aria-describedby={
-                  bloqueioAbastecimento.length > 0 ? idBloqueio : undefined
-                }
-                className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink aria-disabled:cursor-not-allowed aria-disabled:border-muted-ink/40 aria-disabled:bg-chip aria-disabled:text-chip-ink foco-toque"
-              >
-                Registrar abastecimento
-              </button>
-            )}
-
-            {/* Manutenção também não depende de saída aberta: o carro vai à
-                oficina parado, e sob comodato quem o leva é o comodatário —
-                para os outros, desabilitado, e o bloco no topo explica. */}
-            {permissoes.podeSolicitarManutencao && (
-              <button
-                onClick={() => {
-                  if (bloqueioManutencao.length === 0) irPara("manutencao");
-                }}
-                aria-disabled={bloqueioManutencao.length > 0 ? true : undefined}
-                aria-describedby={
-                  bloqueioManutencao.length > 0 ? idBloqueio : undefined
-                }
-                className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink aria-disabled:cursor-not-allowed aria-disabled:border-muted-ink/40 aria-disabled:bg-chip aria-disabled:text-chip-ink foco-toque"
-              >
-                Registrar manutenção
-              </button>
-            )}
-
-            {/* Avaria NUNCA é bloqueada pelo veículo, pelo comodato ou pela
-                oficina — "aconteceu agora" não espera a próxima saída nem a
-                vez de quem tem o contrato para ser relatado. Só some se o
-                perfil não tem a permissão (o servidor recusaria igual). */}
-            {permissoes.podeComunicarAvaria && (
-              <button
-                onClick={() => irPara("avaria")}
-                className="w-full rounded-lg border border-line bg-surface px-4 py-3.5 text-sm font-semibold text-ink foco-toque"
-              >
-                Comunicar avaria
-              </button>
-            )}
 
             <section className="rounded-2xl border border-line bg-surface p-4">
               <h2 className="text-sm font-semibold">Veículo</h2>
@@ -988,7 +1164,7 @@ export function MotoristaPainel({
                   <div className="flex items-baseline justify-between gap-2">
                     <h2 className="text-sm font-semibold">Combustível</h2>
                     {combustivel.consumoMedio !== undefined && (
-                      <span className="font-mono text-sm font-semibold">
+                      <span className="tabular-nums text-sm font-semibold">
                         {combustivel.consumoMedio.toLocaleString("pt-BR")} km/l
                       </span>
                     )}
@@ -1013,10 +1189,14 @@ export function MotoristaPainel({
                           {a.tanqueCheio ? "" : " (parcial)"}
                           {a.posto ? ` · ${a.posto}` : ""}
                         </span>
-                        <span className="shrink-0 font-mono">
+                        {/* Uma unidade só na coluna: km/l ou "sem medida",
+                            como no admin. O valor em R$ ali parecia um consumo. */}
+                        <span
+                          className={`shrink-0 tabular-nums ${a.consumoKmL === undefined ? "text-muted-ink" : ""}`}
+                        >
                           {a.consumoKmL !== undefined
                             ? `${a.consumoKmL.toLocaleString("pt-BR")} km/l`
-                            : formatarMoeda(a.valorTotal)}
+                            : "sem medida"}
                         </span>
                       </li>
                     ))}
@@ -1034,13 +1214,13 @@ export function MotoristaPainel({
                 <dl className="mt-3 grid grid-cols-2 gap-3">
                   <div>
                     <dt className="text-xs text-muted-ink">Saídas no mês</dt>
-                    <dd className="font-mono text-xl font-semibold">
+                    <dd className="tabular-nums text-xl font-semibold">
                       {meuResumo.saidasNoPeriodo}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-xs text-muted-ink">Km rodados</dt>
-                    <dd className="font-mono text-xl font-semibold">
+                    <dd className="tabular-nums text-xl font-semibold">
                       {meuResumo.kmNoPeriodo.toLocaleString("pt-BR")}
                     </dd>
                   </div>

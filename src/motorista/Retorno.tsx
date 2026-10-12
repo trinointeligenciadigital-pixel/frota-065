@@ -100,7 +100,7 @@ export function MotoristaRetorno({
           required
           autoFocus
           placeholder={String(Math.max(hodometroSaida, hodometroAtual))}
-          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink placeholder:text-muted-ink foco-campo"
+          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center tabular-nums text-2xl text-ink placeholder:text-muted-ink foco-campo"
         />
         <span className="text-xs text-muted-ink">
           Saída: {hodometroSaida.toLocaleString("pt-BR")} km.
@@ -112,17 +112,20 @@ export function MotoristaRetorno({
         </span>
       </label>
 
+      {/* Obrigatórios como na saída: sem o nível e a foto da volta, a
+          diferença de combustível da viagem é a palavra de um contra o outro. */}
       <Segmentado
         rotulo="Combustível na volta"
         opcoes={opcoesCombustivel}
         valor={combustivel}
         aoMudar={setCombustivel}
-        permiteLimpar
+        obrigatorio
       />
 
       <FotoCampo
         token={token}
         rotulo="Foto do painel"
+        obrigatoria
         storageId={fotoId}
         aoEnviar={setFotoId}
       />
@@ -149,9 +152,13 @@ export function MotoristaRetorno({
       <BarraFormulario
         rotuloEnviar="Finalizar retorno"
         enviando={enviando}
-        podeEnviar={Boolean(hodometro)}
-        faltando={faltandoDe([[!hodometro, "hodômetro"]])}
-        temTrabalho={Boolean(hodometro) || fotoId !== null}
+        podeEnviar={Boolean(hodometro) && Boolean(combustivel) && fotoId !== null}
+        faltando={faltandoDe([
+          [!hodometro, "hodômetro"],
+          [!combustivel, "combustível na volta"],
+          [fotoId === null, "foto do painel"],
+        ])}
+        temTrabalho={Boolean(hodometro) || Boolean(combustivel) || fotoId !== null}
         aoCancelar={() => {
           limparRascunho(chaveRascunho);
           aoCancelar();

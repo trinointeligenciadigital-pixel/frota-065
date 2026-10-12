@@ -26,7 +26,7 @@ import {
   rotuloSituacaoItem,
   rotuloStatusContrato,
   rotuloTipoChecklist,
-  itensChecklistPadrao,
+  rotuloItemChecklist,
 } from "../../ui/labels";
 import { EnvioArquivo } from "../EnvioArquivo";
 import {
@@ -39,9 +39,7 @@ import {
 
 // Chave vinda do banco é string: checklist antigo pode ter item que saiu da
 // lista padrão, e a tela mostra a chave crua em vez de quebrar.
-const rotuloItem = new Map<string, string>(
-  itensChecklistPadrao.map((i) => [i.chave, i.rotulo]),
-);
+const rotuloItem = new Map<string, string>(Object.entries(rotuloItemChecklist));
 
 export function ComodatoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
   const { id } = useParams<{ id: string }>();
@@ -224,7 +222,10 @@ export function ComodatoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
                           <span className="font-medium">
                             {rotuloItem.get(i.chave) ?? i.chave}
                           </span>{" "}
-                          — {rotuloSituacaoItem[i.situacao]}
+                          —{" "}
+                          {i.chave === "camara_fria" && i.situacao === "avaria"
+                            ? "Com problema"
+                            : rotuloSituacaoItem[i.situacao]}
                           {i.gravidade ? ` (${rotuloGravidade[i.gravidade]})` : ""}
                           {i.observacao ? `: ${i.observacao}` : ""}
                         </AlertaCard>

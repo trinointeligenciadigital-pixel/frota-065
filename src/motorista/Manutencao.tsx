@@ -232,7 +232,7 @@ export function MotoristaManutencao({
           inputMode="numeric"
           required
           placeholder={String(hodometroAtual)}
-          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center font-mono text-2xl text-ink placeholder:text-muted-ink foco-campo"
+          className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-center tabular-nums text-2xl text-ink placeholder:text-muted-ink foco-campo"
         />
         <span className="text-xs text-muted-ink">
           Último registrado: {hodometroAtual.toLocaleString("pt-BR")} km. Não
@@ -254,7 +254,7 @@ export function MotoristaManutencao({
               onChange={(e) => setCentavos(digitosParaCentavos(e.target.value))}
               inputMode="numeric"
               placeholder="0,00"
-              className="w-full bg-transparent py-3 text-right font-mono text-xl text-ink placeholder:text-muted-ink focus:outline-none"
+              className="w-full bg-transparent py-3 text-right tabular-nums text-xl text-ink placeholder:text-muted-ink focus:outline-none"
             />
           </div>
         </label>

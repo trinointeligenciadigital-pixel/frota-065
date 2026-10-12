@@ -29,10 +29,10 @@ import {
 import {
   corSituacaoPlano,
   corStatusVeiculo,
-  itensChecklistPadrao,
   mensagemErro,
   rotuloCombustivel,
   rotuloGravidade,
+  rotuloItemChecklist,
   rotuloMotivoEspera,
   rotuloResponsavel,
   rotuloSituacaoPlano,
@@ -717,12 +717,6 @@ function AvariasDoVeiculo({ veiculoId }: { veiculoId: Id<"veiculos"> }) {
     </SectionCard>
   );
 }
-
-// Rótulo dos 8 itens fixos do checklist — o mesmo conjunto usado no formulário
-// do motorista e no checklist de comodato do admin (`itensChecklistPadrao`).
-const rotuloItemChecklist: Record<string, string> = Object.fromEntries(
-  itensChecklistPadrao.map((i) => [i.chave, i.rotulo]),
-);
 
 // Checklists de saída/retorno/entrega/devolução. Antes desta tela, só o
 // checklist de comodato tinha onde aparecer (no contrato) — o de uso comum, e

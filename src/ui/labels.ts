@@ -432,6 +432,21 @@ export const itensChecklistPadrao = [
   { chave: "interior", rotulo: "Limpeza interna" },
 ] as const;
 
+// Só entra no checklist de veículo com baú refrigerado (`temCamaraFria`). A
+// pergunta é uma só — está gelando ou não —, então as respostas são as do
+// mundo dele, não "OK / Avaria / Falta": câmara fria não "falta" no veículo.
+export const itemCamaraFria = { chave: "camara_fria", rotulo: "Câmara fria" } as const;
+
+export const opcoesSituacaoCamaraFria = [
+  { valor: "ok", rotulo: "Funcionando" },
+  { valor: "avaria", rotulo: "Com problema" },
+] as const;
+
+/** Rótulo de qualquer item que pode aparecer num checklist gravado. */
+export const rotuloItemChecklist: Record<string, string> = Object.fromEntries(
+  [...itensChecklistPadrao, itemCamaraFria].map((i) => [i.chave, i.rotulo]),
+);
+
 export const rotuloSituacaoItem: Record<string, string> = {
   ok: "OK",
   avaria: "Avaria",

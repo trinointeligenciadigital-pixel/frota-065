@@ -179,6 +179,10 @@ export default defineSchema({
     fotoId: v.optional(v.id("_storage")),
     ativo: v.boolean(),
     observacoes: v.optional(v.string()),
+    // Baú refrigerado. Liga o item "Câmara fria" no checklist do motorista:
+    // gelo que chega derretido é perda de carga, e o estado do baú precisa
+    // ficar registrado na saída e no retorno. Ausente = não tem.
+    temCamaraFria: v.optional(v.boolean()),
   })
     .index("by_empresa", ["empresaId"])
     .index("by_empresa_placa", ["empresaId", "placa"])
