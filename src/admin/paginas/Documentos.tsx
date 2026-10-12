@@ -11,7 +11,6 @@ import {
   PageHeader,
   ActionBar,
   FormDialog,
-  StatusBadge,
   EmptyState,
   LoadingSkeleton,
   AlertaCard,
@@ -26,6 +25,7 @@ import {
   tiposDocumento,
 } from "../../ui/labels";
 import { EnvioArquivo } from "../EnvioArquivo";
+import { FormularioRenovacao, LinkArquivo, SeloSituacao } from "../documentos";
 
 type Tipo = (typeof tiposDocumento)[number]["valor"];
 
@@ -119,6 +119,7 @@ type Documento = {
   de: string;
   veiculoId?: Id<"veiculos">;
   motoristaId?: Id<"motoristas">;
+  arquivoId?: Id<"_storage">;
 };
 
 function LinhaDocumento({ documento: d }: { documento: Documento }) {
@@ -164,6 +165,12 @@ function LinhaDocumento({ documento: d }: { documento: Documento }) {
             {d.emissora ? ` · ${d.emissora}` : ""}
             {d.valor !== undefined ? ` · ${formatarMoeda(d.valor)}` : ""} · paga
             por {rotuloResponsavel[d.responsavelFinanceiro]?.toLowerCase()}
+            {d.arquivoId && (
+              <>
+                {" · "}
+                <LinkArquivo storageId={d.arquivoId} />
+              </>
+            )}
           </p>
         </div>
 
@@ -195,110 +202,6 @@ function LinhaDocumento({ documento: d }: { documento: Documento }) {
   );
 }
 
-// A situação sempre vem escrita junto da cor — sob sol, âmbar e verde viram o
-// mesmo cinza claro.
-function SeloSituacao({ situacao, dias }: { situacao: string; dias: number }) {
-  if (situacao === "renovado") return <StatusBadge status="neutral">Renovado</StatusBadge>;
-  if (situacao === "vencido") {
-    return (
-      <StatusBadge status="critical">
-        Vencido há {Math.abs(dias)} dia{Math.abs(dias) === 1 ? "" : "s"}
-      </StatusBadge>
-    );
-  }
-  if (situacao === "vencendo") {
-    return (
-      <StatusBadge status="warning">
-        {dias === 0 ? "Vence hoje" : `Vence em ${dias} dia${dias === 1 ? "" : "s"}`}
-      </StatusBadge>
-    );
-  }
-  return <StatusBadge status="success">Vigente</StatusBadge>;
-}
-
-// Renovar cria o documento novo e arquiva o antigo, com o vínculo entre os
-// dois. Editar a data do velho apagaria a história — e é a história que
-// responde "desde quando esse veículo está irregular?".
-function FormularioRenovacao({
-  documento: d,
-  aoTerminar,
-}: {
-  documento: Documento;
-  aoTerminar: () => void;
-}) {
-  const renovar = useMutation(api.documentos.renovar);
-  const [vencimento, setVencimento] = useState("");
-  const [identificador, setIdentificador] = useState(d.identificador ?? "");
-  const [centavos, setCentavos] = useState(d.valor ?? 0);
-  const [arquivoId, setArquivoId] = useState<Id<"_storage"> | null>(null);
-  const [erro, setErro] = useState<string | null>(null);
-  const [ocupado, setOcupado] = useState(false);
-
-  return (
-    <div className="mt-4 space-y-3 border-t border-line pt-4">
-      <p className="text-xs text-muted-ink">
-        O documento atual é arquivado como renovado e o novo entra no lugar,
-        ligado a ele.
-      </p>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Campo
-          label="Novo vencimento"
-          type="date"
-          value={vencimento}
-          onChange={(e) => setVencimento(e.target.value)}
-        />
-        <Campo
-          label="Identificador"
-          value={identificador}
-          onChange={(e) => setIdentificador(e.target.value)}
-        />
-        <Campo
-          label="Valor pago (R$)"
-          value={centavosParaTexto(centavos)}
-          onChange={(e) => setCentavos(digitosParaCentavos(e.target.value))}
-          inputMode="numeric"
-          className="text-right tabular-nums"
-        />
-      </div>
-      <EnvioArquivo
-        rotulo="Documento novo"
-        aceita="image/*,application/pdf"
-        storageId={arquivoId}
-        aoEnviar={setArquivoId}
-      />
-      {erro && <p className="text-sm text-crit">{erro}</p>}
-      <div className="flex gap-2">
-        <Botao
-          disabled={ocupado || !vencimento}
-          onClick={async () => {
-            setErro(null);
-            setOcupado(true);
-            try {
-              await renovar({
-                documentoId: d._id,
-                vencimentoEm: inputParaTimestamp(vencimento)!,
-                identificador: identificador || undefined,
-                valor: centavos > 0 ? centavos : undefined,
-                arquivoId: arquivoId ?? undefined,
-              });
-              aoTerminar();
-            } catch (err) {
-              setErro(mensagemErro(err));
-            } finally {
-              setOcupado(false);
-            }
-          }}
-        >
-          Registrar renovação
-        </Botao>
-        <Botao variante="secundario" onClick={aoTerminar}>
-          Cancelar
-        </Botao>
-      </div>
-    </div>
-  );
-}
-
 function NovoDocumento({ aoTerminar }: { aoTerminar: () => void }) {
   const registrar = useMutation(api.documentos.registrar);
   const veiculos = useQuery(api.veiculos.listar, {});
@@ -318,12 +221,11 @@ function NovoDocumento({ aoTerminar }: { aoTerminar: () => void }) {
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
 
-  // CNH é do motorista; CRLV, IPVA e licenciamento são do veículo. Deixar as
-  // duas listas abertas convida a cadastrar CRLV de pessoa.
+  // CRLV, IPVA e licenciamento são do veículo; deixar as duas listas abertas
+  // convida a cadastrar CRLV de pessoa. A CNH não entra aqui: nasce e se
+  // atualiza no cadastro do motorista, que é a data que recusa a saída.
   const tiposDoEscopo = tiposDocumento.filter((t) =>
-    escopo === "motorista"
-      ? t.valor === "cnh" || t.valor === "outro"
-      : t.valor !== "cnh",
+    escopo === "motorista" ? t.valor === "outro" : t.valor !== "cnh",
   );
 
   return (
@@ -336,7 +238,7 @@ function NovoDocumento({ aoTerminar }: { aoTerminar: () => void }) {
             const novo = e.target.value as "veiculo" | "motorista";
             setEscopo(novo);
             setAlvoId("");
-            setTipo(novo === "motorista" ? "cnh" : "crlv");
+            setTipo(novo === "motorista" ? "outro" : "crlv");
           }}
         >
           <option value="veiculo">Veículo</option>
@@ -415,6 +317,13 @@ function NovoDocumento({ aoTerminar }: { aoTerminar: () => void }) {
           ))}
         </Selecao>
       </div>
+
+      {escopo === "motorista" && (
+        <p className="text-xs text-muted-ink">
+          A CNH não se cadastra aqui: ela vem do cadastro do motorista, em
+          Motoristas → Editar, e aparece nesta lista sozinha.
+        </p>
+      )}
 
       <EnvioArquivo
         rotulo="Arquivo do documento"

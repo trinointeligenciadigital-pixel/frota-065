@@ -4,6 +4,7 @@ import type { MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireRole } from "./lib/auth";
 import { registrarLog } from "./lib/auditoria";
+import { sincronizarCnh } from "./documentos";
 import { cpfValido, normalizarCpf } from "./lib/cpf";
 import { criarHashPin, gerarPinProvisorio, validarFormatoPin } from "./lib/pin";
 
@@ -108,6 +109,8 @@ export const criar = mutation({
     cnhNumero: v.optional(v.string()),
     cnhCategoria: v.optional(v.string()),
     cnhValidade: v.optional(v.number()),
+    // Foto ou PDF da CNH: vai para o documento CNH que o cadastro mantém.
+    cnhArquivoId: v.optional(v.id("_storage")),
     observacoes: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -172,6 +175,8 @@ export const criar = mutation({
       depois: { nome, cpf, tipo: args.tipo },
     });
 
+    await sincronizarCnh(ctx, usuario, motoristaId, args.cnhArquivoId);
+
     // O PIN volta aqui e em nenhum outro lugar. Não vai para o log.
     return { motoristaId, pin };
   },
@@ -189,6 +194,8 @@ export const atualizar = mutation({
     cnhNumero: v.optional(v.string()),
     cnhCategoria: v.optional(v.string()),
     cnhValidade: v.optional(v.number()),
+    // Foto ou PDF da CNH: vai para o documento CNH que o cadastro mantém.
+    cnhArquivoId: v.optional(v.id("_storage")),
     observacoes: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -243,6 +250,8 @@ export const atualizar = mutation({
       antes,
       depois: { nome, tipo: args.tipo, perfilId, telefone },
     });
+
+    await sincronizarCnh(ctx, usuario, motorista._id, args.cnhArquivoId);
   },
 });
 

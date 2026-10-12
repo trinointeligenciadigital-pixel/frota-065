@@ -19,6 +19,7 @@ import {
   mascararTelefone,
 } from "../../ui/mascaras";
 import { PinProvisorio } from "../PinProvisorio";
+import { EnvioArquivo } from "../EnvioArquivo";
 
 type Tipo = "motorista" | "revendedor";
 
@@ -49,6 +50,8 @@ export function MotoristaForm() {
     cnhValidade: "",
     observacoes: "",
   });
+  // Foto ou PDF da CNH: vai para o documento CNH que o cadastro mantém.
+  const [cnhArquivoId, setCnhArquivoId] = useState<Id<"_storage"> | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   // PIN provisório do cadastro recém-criado. Existe só nesta tela, uma vez.
@@ -104,6 +107,7 @@ export function MotoristaForm() {
         cnhNumero: form.cnhNumero || undefined,
         cnhCategoria: form.cnhCategoria || undefined,
         cnhValidade: inputParaTimestamp(form.cnhValidade),
+        cnhArquivoId: cnhArquivoId ?? undefined,
         observacoes: form.observacoes || undefined,
       };
       if (editando && motoristaId) {
@@ -245,9 +249,17 @@ export function MotoristaForm() {
               label="CNH — validade (opcional)"
               value={form.cnhValidade}
               onChange={(e) => set("cnhValidade", e.target.value)}
-              hint="Aparece no painel do motorista quando estiver perto de vencer."
+              hint="É a data que recusa a saída quando vence. Salvar cria ou renova o documento CNH em Documentos."
             />
           </div>
+          {form.cnhValidade && (
+            <EnvioArquivo
+              rotulo="Foto ou PDF da CNH (opcional)"
+              aceita="image/*,application/pdf"
+              storageId={cnhArquivoId}
+              aoEnviar={setCnhArquivoId}
+            />
+          )}
           <Campo
             label="Observações (opcional)"
             value={form.observacoes}

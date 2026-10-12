@@ -10,6 +10,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { classificarFato } from "../../../convex/lib/fila";
 import { Botao, Campo } from "../../ui/primitives";
 import { QRCodeImg } from "../../ui/QRCode";
+import { DocumentosDoVeiculo } from "../documentos";
 import { formatarData, formatarDataHora } from "../../ui/datas";
 import { formatarMoeda } from "../../ui/moeda";
 import {
@@ -201,6 +202,8 @@ export function VeiculoDetalhe({ papel }: { papel: "admin" | "gestor" }) {
           />
         </SectionCard>
       </div>
+
+      <DocumentosDoVeiculo veiculoId={veiculo._id} />
 
       <HistoricoMovimentacoes veiculoId={veiculo._id} />
 

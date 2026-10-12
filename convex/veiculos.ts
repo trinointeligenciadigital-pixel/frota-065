@@ -2,6 +2,10 @@ import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireRole } from "./lib/auth";
 import { registrarLog } from "./lib/auditoria";
+import {
+  entradaDocumentoDoVeiculo,
+  registrarDocumentosDoVeiculo,
+} from "./documentos";
 import { statusOperacional } from "./lib/statusVeiculo";
 import { gerarToken } from "./lib/token";
 
@@ -87,6 +91,9 @@ export const criar = mutation({
     observacoes: v.optional(v.string()),
     fotoId: v.optional(v.id("_storage")),
     temCamaraFria: v.optional(v.boolean()),
+    // CRLV, licenciamento, IPVA e seguro preenchidos no próprio cadastro:
+    // nascem na mesma transação do veículo, ou nenhum dos dois nasce.
+    documentos: v.optional(v.array(entradaDocumentoDoVeiculo)),
   },
   handler: async (ctx, args) => {
     const usuario = await requireRole(ctx, ["admin", "gestor"]);
@@ -139,6 +146,13 @@ export const criar = mutation({
       depois: { placa, marca: args.marca, modelo: args.modelo },
     });
 
+    await registrarDocumentosDoVeiculo(
+      ctx,
+      usuario,
+      veiculoId,
+      args.documentos ?? [],
+    );
+
     return { veiculoId };
   },
 });
@@ -159,6 +173,9 @@ export const atualizar = mutation({
     // `null` remove a foto; ausente mantém a que está lá.
     fotoId: v.optional(v.union(v.id("_storage"), v.null())),
     temCamaraFria: v.optional(v.boolean()),
+    // CRLV, licenciamento, IPVA e seguro preenchidos no próprio cadastro:
+    // nascem na mesma transação do veículo, ou nenhum dos dois nasce.
+    documentos: v.optional(v.array(entradaDocumentoDoVeiculo)),
   },
   handler: async (ctx, args) => {
     const usuario = await requireRole(ctx, ["admin", "gestor"]);
@@ -223,6 +240,13 @@ export const atualizar = mutation({
         temCamaraFria: args.temCamaraFria ?? antes.temCamaraFria,
       },
     });
+
+    await registrarDocumentosDoVeiculo(
+      ctx,
+      usuario,
+      veiculo._id,
+      args.documentos ?? [],
+    );
   },
 });
 

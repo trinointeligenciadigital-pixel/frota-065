@@ -23,6 +23,7 @@ import {
   rotuloTipoMotorista,
 } from "../../ui/labels";
 import { PinProvisorio } from "../PinProvisorio";
+import { SituacaoDaCnh } from "../documentos";
 
 export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
   const { id } = useParams<{ id: string }>();
@@ -123,6 +124,7 @@ export function MotoristaDetalhe({ papel }: { papel: "admin" | "gestor" }) {
               valor={formatarData(m.cnhValidade)}
             />
           </dl>
+          <SituacaoDaCnh motoristaId={m._id} />
           {m.observacoes && (
             <p className="mt-4 rounded-lg bg-chip p-3 text-sm text-ink">
               {m.observacoes}

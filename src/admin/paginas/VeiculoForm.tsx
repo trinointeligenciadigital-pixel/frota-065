@@ -11,6 +11,11 @@ import {
 import { mascararChassi, mascararPlaca, mascararRenavam } from "../../ui/mascaras";
 import { mensagemErro, rotuloCombustivel, rotuloTipoVeiculo } from "../../ui/labels";
 import { EnvioArquivo } from "../EnvioArquivo";
+import {
+  DocumentosNoCadastro,
+  documentosDoRascunho,
+  rascunhoDocumentosVazio,
+} from "../documentos";
 import { Checkbox } from "@/components/ui/checkbox";
 
 type Tipo = "van" | "caminhonete" | "leve" | "caminhao" | "outro";
@@ -65,6 +70,9 @@ export function VeiculoForm() {
   // A foto vive fora do `form`: ela já subiu para o storage no momento em que
   // foi escolhida, e o resto do cadastro só é salvo no submit.
   const [fotoId, setFotoId] = useState<Id<"_storage"> | null>(null);
+  // Os documentos preenchidos aqui são salvos junto com o veículo, na mesma
+  // transação. Os já em vigor não entram no rascunho: renovam na própria linha.
+  const [documentos, setDocumentos] = useState(rascunhoDocumentosVazio);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
@@ -113,6 +121,7 @@ export function VeiculoForm() {
           observacoes: form.observacoes || undefined,
           fotoId,
           temCamaraFria: form.temCamaraFria,
+          documentos: documentosDoRascunho(documentos),
         });
         navigate(`/veiculos/${veiculoId}`);
       } else {
@@ -131,6 +140,7 @@ export function VeiculoForm() {
           observacoes: form.observacoes || undefined,
           fotoId: fotoId ?? undefined,
           temCamaraFria: form.temCamaraFria,
+          documentos: documentosDoRascunho(documentos),
         });
         navigate(`/veiculos/${novoId}`);
       }
@@ -262,6 +272,12 @@ export function VeiculoForm() {
             aceita="image/*"
             storageId={fotoId}
             aoEnviar={setFotoId}
+          />
+
+          <DocumentosNoCadastro
+            veiculoId={veiculoId}
+            rascunho={documentos}
+            aoMudar={setDocumentos}
           />
 
           {erro && (
