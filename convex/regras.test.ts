@@ -2728,3 +2728,176 @@ describe("câmara fria no cadastro do veículo", () => {
     expect(await lerCampo()).toBe("ausente");
   });
 });
+
+describe("documentos que nascem no cadastro", () => {
+  async function comGestora(t: ReturnType<typeof convexTest>) {
+    const base = await cenario(t);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("usuarios", {
+        clerkId: "clerk_admin",
+        empresaId: base.empresaId,
+        nome: "Gestora",
+        email: "gestora@065.com.br",
+        papel: "admin",
+        ativo: true,
+      });
+    });
+    return { base, comoAdmin: t.withIdentity({ subject: "clerk_admin" }) };
+  }
+
+  const veiculoNovo = {
+    placa: "QWE4R56",
+    tipo: "van" as const,
+    marca: "Fiat",
+    modelo: "Ducato",
+    ano: 2023,
+    combustivel: "diesel" as const,
+    hodometroAtual: 0,
+  };
+
+  const lerDocumentos = (t: ReturnType<typeof convexTest>) =>
+    t.run(async (ctx) => await ctx.db.query("documentos").collect());
+
+  test("o veículo nasce com os documentos preenchidos no cadastro", async () => {
+    const t = convexTest(schema, modules);
+    const { comoAdmin } = await comGestora(t);
+    const vence = Date.now() + 200 * DIA;
+
+    const { veiculoId } = await comoAdmin.mutation(api.veiculos.criar, {
+      ...veiculoNovo,
+      documentos: [
+        { tipo: "crlv", vencimentoEm: vence, responsavelFinanceiro: "empresa" },
+        {
+          tipo: "seguro",
+          vencimentoEm: vence,
+          identificador: "AP-123",
+          emissora: "Porto",
+          responsavelFinanceiro: "empresa",
+        },
+      ],
+    });
+
+    const docs = await lerDocumentos(t);
+    expect(docs.map((d) => d.tipo).sort()).toEqual(["crlv", "seguro"]);
+    expect(docs.every((d) => d.veiculoId === veiculoId && d.escopo === "veiculo")).toBe(true);
+    expect(docs.find((d) => d.tipo === "seguro")?.emissora).toBe("Porto");
+  });
+
+  test("tipo repetido recusa tudo: nem o veículo nasce", async () => {
+    const t = convexTest(schema, modules);
+    const { comoAdmin } = await comGestora(t);
+    const vence = Date.now() + 200 * DIA;
+
+    await expect(
+      comoAdmin.mutation(api.veiculos.criar, {
+        ...veiculoNovo,
+        documentos: [
+          { tipo: "ipva", vencimentoEm: vence, responsavelFinanceiro: "empresa" },
+          { tipo: "ipva", vencimentoEm: vence, responsavelFinanceiro: "empresa" },
+        ],
+      }),
+    ).rejects.toThrow("uma vez só");
+
+    const placas = await t.run(async (ctx) =>
+      (await ctx.db.query("veiculos").collect()).map((v) => v.placa),
+    );
+    expect(placas).not.toContain("QWE4R56");
+    expect(await lerDocumentos(t)).toHaveLength(0);
+  });
+
+  test("na edição, tipo que já está em vigor é renovado, não cadastrado de novo", async () => {
+    const t = convexTest(schema, modules);
+    const { base, comoAdmin } = await comGestora(t);
+    const vence = Date.now() + 200 * DIA;
+    const cadastro = {
+      veiculoId: base.veiculoId,
+      tipo: "van" as const,
+      marca: "Fiat",
+      modelo: "Ducato",
+      ano: 2022,
+      combustivel: "diesel" as const,
+    };
+
+    await comoAdmin.mutation(api.veiculos.atualizar, {
+      ...cadastro,
+      documentos: [{ tipo: "crlv", vencimentoEm: vence, responsavelFinanceiro: "empresa" }],
+    });
+    await expect(
+      comoAdmin.mutation(api.veiculos.atualizar, {
+        ...cadastro,
+        documentos: [{ tipo: "crlv", vencimentoEm: vence, responsavelFinanceiro: "empresa" }],
+      }),
+    ).rejects.toThrow("Renovar");
+    expect(await lerDocumentos(t)).toHaveLength(1);
+  });
+
+  test("a CNH do cadastro do motorista vira documento; validade maior renova, menor corrige", async () => {
+    const t = convexTest(schema, modules);
+    const { base, comoAdmin } = await comGestora(t);
+    const v1 = Date.now() + 100 * DIA;
+
+    const { motoristaId } = await comoAdmin.mutation(api.motoristas.criar, {
+      nome: "Carla",
+      cpf: "52998224725",
+      telefone: "65999990001",
+      tipo: "motorista",
+      cnhNumero: "123",
+      cnhValidade: v1,
+    });
+    let cnhs = (await lerDocumentos(t)).filter((d) => d.tipo === "cnh");
+    expect(cnhs).toHaveLength(1);
+    expect(cnhs[0]).toMatchObject({
+      motoristaId,
+      vencimentoEm: v1,
+      identificador: "123",
+      responsavelFinanceiro: "motorista",
+    });
+
+    const editar = (cnhValidade: number, cnhNumero = "123") =>
+      comoAdmin.mutation(api.motoristas.atualizar, {
+        motoristaId,
+        nome: "Carla",
+        telefone: "65999990001",
+        tipo: "motorista",
+        perfilId: base.perfilId,
+        cnhNumero,
+        cnhValidade,
+      });
+
+    // Renovou: o antigo fica como "renovado", ligado ao novo.
+    const v2 = v1 + 365 * DIA;
+    await editar(v2);
+    cnhs = (await lerDocumentos(t)).filter((d) => d.tipo === "cnh");
+    expect(cnhs).toHaveLength(2);
+    const antiga = cnhs.find((d) => d.vencimentoEm === v1)!;
+    const nova = cnhs.find((d) => d.vencimentoEm === v2)!;
+    expect(antiga.status).toBe("renovado");
+    expect(nova.substituiDocumentoId).toBe(antiga._id);
+
+    // Digitou errado: corrige no documento em vigor, sem novo registro.
+    const v2corrigida = v2 - 10 * DIA;
+    await editar(v2corrigida, "456");
+    cnhs = (await lerDocumentos(t)).filter((d) => d.tipo === "cnh");
+    expect(cnhs).toHaveLength(2);
+    expect(cnhs.find((d) => d._id === nova._id)).toMatchObject({
+      vencimentoEm: v2corrigida,
+      identificador: "456",
+    });
+
+    // Salvar sem mudar nada não mexe no documento.
+    await editar(v2corrigida, "456");
+    expect((await lerDocumentos(t)).filter((d) => d.tipo === "cnh")).toHaveLength(2);
+  });
+
+  test("motorista sem validade de CNH não ganha documento", async () => {
+    const t = convexTest(schema, modules);
+    const { comoAdmin } = await comGestora(t);
+    await comoAdmin.mutation(api.motoristas.criar, {
+      nome: "Duda",
+      cpf: "16899535009",
+      telefone: "65999990002",
+      tipo: "motorista",
+    });
+    expect(await lerDocumentos(t)).toHaveLength(0);
+  });
+});

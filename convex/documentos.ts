@@ -1,7 +1,7 @@
-import { ConvexError, v } from "convex/values";
+import { ConvexError, v, type Infer } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import type { QueryCtx } from "./_generated/server";
-import type { Doc } from "./_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
+import type { Doc, Id } from "./_generated/dataModel";
 import { requireRole, requireSessaoMotorista } from "./lib/auth";
 import { registrarLog } from "./lib/auditoria";
 import { DIA } from "./lib/multas";
@@ -74,6 +74,75 @@ async function validarVinculo(
   return { rotulo: motorista.nome };
 }
 
+type Usuario = Doc<"usuarios">;
+
+type NovoDocumento = {
+  escopo: "veiculo" | "motorista";
+  veiculoId?: Id<"veiculos">;
+  motoristaId?: Id<"motoristas">;
+  tipo: Doc<"documentos">["tipo"];
+  identificador?: string;
+  emissora?: string;
+  vencimentoEm: number;
+  valor?: number;
+  responsavelFinanceiro: Doc<"documentos">["responsavelFinanceiro"];
+  arquivoId?: Id<"_storage">;
+  observacoes?: string;
+};
+
+// O miolo de `registrar`, para o cadastro do veículo e do motorista criarem
+// documento na mesma transação em que criam o dono dele.
+export async function inserirDocumento(
+  ctx: MutationCtx,
+  usuario: Usuario,
+  args: NovoDocumento,
+) {
+  const vinculo = await validarVinculo(ctx, usuario.empresaId, args);
+
+  const agora = Date.now();
+  const { status } = situacaoPorVencimento(args.vencimentoEm, agora);
+
+  const documentoId = await ctx.db.insert("documentos", {
+    empresaId: usuario.empresaId,
+    escopo: args.escopo,
+    veiculoId: args.escopo === "veiculo" ? args.veiculoId : undefined,
+    motoristaId: args.escopo === "motorista" ? args.motoristaId : undefined,
+    tipo: args.tipo,
+    identificador: args.identificador?.trim() || undefined,
+    emissora: args.emissora?.trim() || undefined,
+    vencimentoEm: args.vencimentoEm,
+    valor: args.valor,
+    responsavelFinanceiro: args.responsavelFinanceiro,
+    arquivoId: args.arquivoId,
+    status,
+    observacoes: args.observacoes?.trim() || undefined,
+  });
+
+  // A CNH do motorista é a mesma data que o painel dele já mostra. Manter as
+  // duas em sincronia evita o caso pior: o app dizendo "CNH válida" enquanto
+  // o gestor olha um documento vencido no painel.
+  if (args.tipo === "cnh" && args.motoristaId) {
+    await ctx.db.patch(args.motoristaId, { cnhValidade: args.vencimentoEm });
+  }
+
+  await registrarLog(ctx, {
+    empresaId: usuario.empresaId,
+    tabela: "documentos",
+    registroId: documentoId,
+    acao: "criar",
+    autorTipo: "usuario",
+    autorId: usuario.clerkId,
+    depois: {
+      tipo: args.tipo,
+      de: vinculo.rotulo,
+      vencimentoEm: args.vencimentoEm,
+      identificador: args.identificador,
+    },
+  });
+
+  return { documentoId, status };
+}
+
 export const registrar = mutation({
   args: {
     escopo,
@@ -90,56 +159,81 @@ export const registrar = mutation({
   },
   handler: async (ctx, args) => {
     const usuario = await requireRole(ctx, ["admin", "gestor"]);
-    const vinculo = await validarVinculo(ctx, usuario.empresaId, args);
-
-    const agora = Date.now();
-    const { status } = situacaoPorVencimento(args.vencimentoEm, agora);
-
-    const documentoId = await ctx.db.insert("documentos", {
-      empresaId: usuario.empresaId,
-      escopo: args.escopo,
-      veiculoId: args.escopo === "veiculo" ? args.veiculoId : undefined,
-      motoristaId: args.escopo === "motorista" ? args.motoristaId : undefined,
-      tipo: args.tipo,
-      identificador: args.identificador?.trim() || undefined,
-      emissora: args.emissora?.trim() || undefined,
-      vencimentoEm: args.vencimentoEm,
-      valor: args.valor,
-      responsavelFinanceiro: args.responsavelFinanceiro,
-      arquivoId: args.arquivoId,
-      status,
-      observacoes: args.observacoes?.trim() || undefined,
-    });
-
-    // A CNH do motorista é a mesma data que o painel dele já mostra. Manter as
-    // duas em sincronia evita o caso pior: o app dizendo "CNH válida" enquanto
-    // o gestor olha um documento vencido no painel.
-    if (args.tipo === "cnh" && args.motoristaId) {
-      await ctx.db.patch(args.motoristaId, { cnhValidade: args.vencimentoEm });
-    }
-
-    await registrarLog(ctx, {
-      empresaId: usuario.empresaId,
-      tabela: "documentos",
-      registroId: documentoId,
-      acao: "criar",
-      autorTipo: "usuario",
-      autorId: usuario.clerkId,
-      depois: {
-        tipo: args.tipo,
-        de: vinculo.rotulo,
-        vencimentoEm: args.vencimentoEm,
-        identificador: args.identificador,
-      },
-    });
-
-    return { documentoId, status };
+    return await inserirDocumento(ctx, usuario, args);
   },
 });
 
 // Renovar é criar o novo e arquivar o antigo, com o vínculo entre os dois.
 // Editar a data do documento velho apagaria a história — e a história é o que
 // responde "desde quando esse veículo está irregular?".
+async function renovarDocumento(
+  ctx: MutationCtx,
+  usuario: Usuario,
+  anterior: Doc<"documentos">,
+  novo: {
+    vencimentoEm: number;
+    identificador?: string;
+    valor?: number;
+    arquivoId?: Id<"_storage">;
+  },
+) {
+  if (anterior.status === "renovado") {
+    throw new ConvexError("Este documento já foi renovado.");
+  }
+  if (novo.vencimentoEm <= anterior.vencimentoEm) {
+    throw new ConvexError(
+      "O novo vencimento precisa ser posterior ao anterior.",
+    );
+  }
+
+  const agora = Date.now();
+  const { status } = situacaoPorVencimento(novo.vencimentoEm, agora);
+
+  const novoId = await ctx.db.insert("documentos", {
+    empresaId: anterior.empresaId,
+    escopo: anterior.escopo,
+    veiculoId: anterior.veiculoId,
+    motoristaId: anterior.motoristaId,
+    tipo: anterior.tipo,
+    identificador: novo.identificador?.trim() || anterior.identificador,
+    emissora: anterior.emissora,
+    vencimentoEm: novo.vencimentoEm,
+    valor: novo.valor ?? anterior.valor,
+    responsavelFinanceiro: anterior.responsavelFinanceiro,
+    arquivoId: novo.arquivoId ?? undefined,
+    status,
+    substituiDocumentoId: anterior._id,
+  });
+
+  await ctx.db.patch(anterior._id, { status: "renovado" });
+
+  if (anterior.tipo === "cnh" && anterior.motoristaId) {
+    await ctx.db.patch(anterior.motoristaId, {
+      cnhValidade: novo.vencimentoEm,
+    });
+  }
+
+  await registrarLog(ctx, {
+    empresaId: usuario.empresaId,
+    tabela: "documentos",
+    registroId: novoId,
+    acao: "criar",
+    autorTipo: "usuario",
+    autorId: usuario.clerkId,
+    antes: {
+      vencimentoEm: anterior.vencimentoEm,
+      status: anterior.status,
+    },
+    depois: {
+      tipo: anterior.tipo,
+      vencimentoEm: novo.vencimentoEm,
+      substituiDocumentoId: anterior._id,
+    },
+  });
+
+  return { documentoId: novoId };
+}
+
 export const renovar = mutation({
   args: {
     documentoId: v.id("documentos"),
@@ -154,63 +248,165 @@ export const renovar = mutation({
     if (!anterior || anterior.empresaId !== usuario.empresaId) {
       throw new ConvexError("Documento não encontrado.");
     }
-    if (anterior.status === "renovado") {
-      throw new ConvexError("Este documento já foi renovado.");
-    }
-    if (args.vencimentoEm <= anterior.vencimentoEm) {
-      throw new ConvexError(
-        "O novo vencimento precisa ser posterior ao anterior.",
-      );
-    }
-
-    const agora = Date.now();
-    const { status } = situacaoPorVencimento(args.vencimentoEm, agora);
-
-    const novoId = await ctx.db.insert("documentos", {
-      empresaId: anterior.empresaId,
-      escopo: anterior.escopo,
-      veiculoId: anterior.veiculoId,
-      motoristaId: anterior.motoristaId,
-      tipo: anterior.tipo,
-      identificador: args.identificador?.trim() || anterior.identificador,
-      emissora: anterior.emissora,
-      vencimentoEm: args.vencimentoEm,
-      valor: args.valor ?? anterior.valor,
-      responsavelFinanceiro: anterior.responsavelFinanceiro,
-      arquivoId: args.arquivoId ?? undefined,
-      status,
-      substituiDocumentoId: anterior._id,
-    });
-
-    await ctx.db.patch(anterior._id, { status: "renovado" });
-
-    if (anterior.tipo === "cnh" && anterior.motoristaId) {
-      await ctx.db.patch(anterior.motoristaId, {
-        cnhValidade: args.vencimentoEm,
-      });
-    }
-
-    await registrarLog(ctx, {
-      empresaId: usuario.empresaId,
-      tabela: "documentos",
-      registroId: novoId,
-      acao: "criar",
-      autorTipo: "usuario",
-      autorId: usuario.clerkId,
-      antes: {
-        vencimentoEm: anterior.vencimentoEm,
-        status: anterior.status,
-      },
-      depois: {
-        tipo: anterior.tipo,
-        vencimentoEm: args.vencimentoEm,
-        substituiDocumentoId: anterior._id,
-      },
-    });
-
-    return { documentoId: novoId };
+    return await renovarDocumento(ctx, usuario, anterior, args);
   },
 });
+
+// ─────────────────────────────────────────────────────────────────────────
+// Documentos que nascem no cadastro
+// ─────────────────────────────────────────────────────────────────────────
+
+// Os do veículo que o cadastro pergunta, um por tipo. "Outro" fica na tela
+// Documentos: não tem linha fixa porque não tem nome fixo.
+export const entradaDocumentoDoVeiculo = v.object({
+  tipo: v.union(
+    v.literal("crlv"),
+    v.literal("licenciamento"),
+    v.literal("ipva"),
+    v.literal("seguro"),
+  ),
+  vencimentoEm: v.number(),
+  identificador: v.optional(v.string()),
+  emissora: v.optional(v.string()),
+  valor: v.optional(v.number()),
+  responsavelFinanceiro,
+  arquivoId: v.optional(v.id("_storage")),
+});
+
+const rotuloDoTipo: Record<Doc<"documentos">["tipo"], string> = {
+  crlv: "CRLV",
+  licenciamento: "licenciamento",
+  ipva: "IPVA",
+  seguro: "seguro",
+  cnh: "CNH",
+  outro: "documento",
+};
+
+async function documentosAtivos(
+  ctx: QueryCtx,
+  dono: { veiculoId: Id<"veiculos"> } | { motoristaId: Id<"motoristas"> },
+) {
+  const documentos =
+    "veiculoId" in dono
+      ? await ctx.db
+          .query("documentos")
+          .withIndex("by_veiculo", (q) => q.eq("veiculoId", dono.veiculoId))
+          .collect()
+      : await ctx.db
+          .query("documentos")
+          .withIndex("by_motorista", (q) =>
+            q.eq("motoristaId", dono.motoristaId),
+          )
+          .collect();
+  return documentos.filter((d) => d.status !== "renovado");
+}
+
+export async function registrarDocumentosDoVeiculo(
+  ctx: MutationCtx,
+  usuario: Usuario,
+  veiculoId: Id<"veiculos">,
+  entradas: Infer<typeof entradaDocumentoDoVeiculo>[],
+) {
+  const tipos = new Set(entradas.map((e) => e.tipo));
+  if (tipos.size !== entradas.length) {
+    throw new ConvexError("Cada tipo de documento entra uma vez só.");
+  }
+  if (entradas.length === 0) return;
+
+  // Documento em vigor se renova, não se cadastra de novo: dois CRLV ativos
+  // para a mesma placa e a tela não sabe qual vale.
+  const ativos = await documentosAtivos(ctx, { veiculoId });
+  for (const entrada of entradas) {
+    if (ativos.some((d) => d.tipo === entrada.tipo)) {
+      throw new ConvexError(
+        `Este veículo já tem ${rotuloDoTipo[entrada.tipo]} cadastrado. Use "Renovar".`,
+      );
+    }
+  }
+
+  for (const entrada of entradas) {
+    await inserirDocumento(ctx, usuario, {
+      ...entrada,
+      escopo: "veiculo",
+      veiculoId,
+    });
+  }
+}
+
+// A CNH tem dois endereços: o cadastro do motorista (`cnhValidade`, que é o
+// que recusa a saída) e o documento CNH (o que a tela Documentos e os avisos
+// mostram). O cadastro manda; o documento acompanha.
+//
+// Validade maior é renovação — o documento antigo fica, como "renovado", e a
+// história de quando a CNH esteve vencida sobrevive. Validade menor ou igual
+// é correção de digitação, e corrige no próprio documento.
+export async function sincronizarCnh(
+  ctx: MutationCtx,
+  usuario: Usuario,
+  motoristaId: Id<"motoristas">,
+  arquivoId?: Id<"_storage">,
+) {
+  const motorista = await ctx.db.get(motoristaId);
+  if (!motorista) return;
+  const validade = motorista.cnhValidade;
+  if (validade === undefined) {
+    if (arquivoId) {
+      throw new ConvexError("Informe a validade da CNH para anexar o arquivo.");
+    }
+    return;
+  }
+  const numero = motorista.cnhNumero?.trim() || undefined;
+
+  const ativa = (await documentosAtivos(ctx, { motoristaId }))
+    .filter((d) => d.tipo === "cnh")
+    .sort((a, b) => b.vencimentoEm - a.vencimentoEm)[0];
+
+  if (!ativa) {
+    await inserirDocumento(ctx, usuario, {
+      escopo: "motorista",
+      motoristaId,
+      tipo: "cnh",
+      identificador: numero,
+      vencimentoEm: validade,
+      responsavelFinanceiro: "motorista",
+      arquivoId,
+    });
+    return;
+  }
+
+  if (validade > ativa.vencimentoEm) {
+    await renovarDocumento(ctx, usuario, ativa, {
+      vencimentoEm: validade,
+      identificador: numero,
+      arquivoId,
+    });
+    return;
+  }
+
+  const mudancas: Partial<Doc<"documentos">> = {};
+  if (validade !== ativa.vencimentoEm) {
+    mudancas.vencimentoEm = validade;
+    mudancas.status = situacaoPorVencimento(validade, Date.now()).status;
+  }
+  if (numero !== ativa.identificador) mudancas.identificador = numero;
+  if (arquivoId && arquivoId !== ativa.arquivoId) mudancas.arquivoId = arquivoId;
+  if (Object.keys(mudancas).length === 0) return;
+
+  await ctx.db.patch(ativa._id, mudancas);
+  await registrarLog(ctx, {
+    empresaId: usuario.empresaId,
+    tabela: "documentos",
+    registroId: ativa._id,
+    acao: "alterar",
+    autorTipo: "usuario",
+    autorId: usuario.clerkId,
+    antes: {
+      vencimentoEm: ativa.vencimentoEm,
+      identificador: ativa.identificador,
+    },
+    depois: mudancas,
+  });
+}
 
 export const atualizar = mutation({
   args: {
